@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2563EB">
   <style>body{margin:0}[hidden]{display:none!important}</style>
-  <link rel="stylesheet" href="./styles.css?v=67">
+  <link rel="stylesheet" href="./styles.css?v=68">
 <title>TOEIC Prep Hub — Complete TOEIC Learning Platform</title>
 <meta name="description" content="Master TOEIC across 45 topics with vocabulary, word families, sentence translations, listening drills, Cambridge pronunciation, and core grammar.">
 <meta property="og:title" content="TOEIC Prep Hub — Complete TOEIC Learning Platform">
@@ -6800,6 +6800,7 @@ const RecorderManager = (function() {
     const endOffset = range.endOffset;
 
     let wrapped = 0;
+    const touchedParents = new Set();
     for (let i = 0; i < textNodes.length; i++) {
       let node = textNodes[i];
       let start = (node === startContainer) ? startOffset : 0;
@@ -6815,6 +6816,7 @@ const RecorderManager = (function() {
       // If already inside a user-hl mark, just recolor it
       if (parent.matches && parent.matches('mark.user-hl')) {
         parent.dataset.hlColor = chosenColor;
+        if (parent.parentNode) touchedParents.add(parent.parentNode);
         wrapped++;
         continue;
       }
@@ -6825,8 +6827,31 @@ const RecorderManager = (function() {
       mark.title = 'Click in Highlight Mode to remove';
       parent.insertBefore(mark, node);
       mark.appendChild(node);
+      touchedParents.add(parent);
       wrapped++;
     }
+
+    // Merge immediately adjacent <mark class="user-hl"> siblings of the same color
+    touchedParents.forEach((p) => {
+      let child = p.firstChild;
+      while (child) {
+        const next = child.nextSibling;
+        if (
+          child.nodeType === 1 &&
+          next &&
+          next.nodeType === 1 &&
+          child.matches('mark.user-hl') &&
+          next.matches('mark.user-hl') &&
+          child.dataset.hlColor === next.dataset.hlColor
+        ) {
+          while (next.firstChild) child.appendChild(next.firstChild);
+          p.removeChild(next);
+          child.normalize();
+          continue;
+        }
+        child = next;
+      }
+    });
 
     try {
       const sel = window.getSelection();

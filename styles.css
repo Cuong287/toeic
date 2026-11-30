@@ -5941,18 +5941,44 @@ mark.ets-hl {
 }
 
 .sel-btn.btn-hl {
-  background: rgba(254, 240, 138, 0.22);
-  color: #FEF08A;
+  background: #FEF08A;
+  color: #854D0E;
+  border: 1px solid #FACC15;
 }
 
 .sel-btn.btn-hl:hover {
-  background: rgba(254, 240, 138, 0.36);
+  background: #FDE047;
+  color: #713F12;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .sel-btn.btn-hl {
+    background: rgba(250, 204, 21, 0.22);
+    color: #FEF08A;
+    border-color: rgba(250, 204, 21, 0.45);
+  }
+  :root:not([data-theme="light"]) .sel-btn.btn-hl:hover {
+    background: rgba(250, 204, 21, 0.34);
+  }
+}
+
+:root[data-theme="dark"] .sel-btn.btn-hl {
+  background: rgba(250, 204, 21, 0.22);
+  color: #FEF08A;
+  border-color: rgba(250, 204, 21, 0.45);
+}
+
+:root[data-theme="dark"] .sel-btn.btn-hl:hover {
+  background: rgba(250, 204, 21, 0.34);
 }
 
 mark.user-hl {
-  padding: 0 2px;
-  border-radius: 3px;
+  padding: 0;
+  margin: 0;
+  border-radius: 2px;
   color: #0F172A;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
   transition: box-shadow 0.12s ease, opacity 0.12s ease;
 }
 

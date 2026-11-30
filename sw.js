@@ -1,5 +1,5 @@
 // TOEIC Prep Hub: lưu trang để mở được khi mất mạng. Audio luôn tải từ mạng.
-const V = 'so-tu-toeic-v67';
+const V = 'so-tu-toeic-v68';
 const CORE = [
   './',
   './index.html',
@@ -85,10 +85,10 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  // 3. Navigation và index.html: Network-first với fallback cache
+  // 3. Navigation và index.html: Network-first (bypass HTTP cache 10 phút của GitHub Pages)
   if (r.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('index.html')) {
     e.respondWith(
-      fetch(r).then(res => {
+      fetch(r, { cache: 'no-cache' }).then(res => {
         if (res.ok) {
           const c = res.clone();
           caches.open(V).then(x => x.put('./index.html', c));
@@ -100,13 +100,10 @@ self.addEventListener('fetch', e => {
   }
 
   // 4. Các file script và style cùng origin (JS, MJS, CSS):
-  // Network-first với cache fallback.
-  // Đảm bảo mỗi khi mở/refresh (F5), trình duyệt luôn nhận được code JS mới nhất,
-  // loại bỏ hoàn toàn nguy cơ lệch version ES module exports/imports.
-  // Khi offline, tự động fallback về cache đã lưu.
+  // Network-first (bypass HTTP cache) với cache fallback khi offline.
   if (url.origin === location.origin && (url.pathname.endsWith('.js') || url.pathname.endsWith('.mjs') || url.pathname.endsWith('.css'))) {
     e.respondWith(
-      fetch(r).then(res => {
+      fetch(r, { cache: 'no-cache' }).then(res => {
         if (res.ok) {
           const c = res.clone();
           caches.open(V).then(x => x.put(r, c));

@@ -2148,6 +2148,10 @@ function renderExamRoom(box) {
                 : ''
             }
             <span class="hint" id="ets-progress-text" style="font-weight:700;font-variant-numeric:tabular-nums">${answeredCount}/${totalCount}</span>
+            <button type="button" class="btn ghost hl-toggle-btn ${window.toeicHighlight && window.toeicHighlight.isEnabled() ? 'is-active' : ''}" id="ets-hl-mode-btn" aria-pressed="${Boolean(window.toeicHighlight && window.toeicHighlight.isEnabled())}" title="Highlight Mode (Alt+H)">
+              ${SVG.highlighter}
+              <span>Highlight</span>
+            </button>
             <button type="button" class="btn ghost ets-cbt-palette-btn" id="ets-palette-toggle" aria-expanded="${session.paletteOpen}" aria-label="Toggle Questions">
               ${SVG.grid}
               <span>Questions</span>
@@ -2475,12 +2479,19 @@ function applyPassageHighlight(docPane) {
   if (!docPane || typeof window === 'undefined' || !window.getSelection) return;
   const sel = window.getSelection();
   if (!sel || sel.isCollapsed || !sel.rangeCount) {
-    appShowToast('Select text in the passage first to highlight.');
+    if (window.toeicHighlight) {
+      window.toeicHighlight.toggle();
+    } else {
+      appShowToast('Select text in the passage first to highlight.');
+    }
     return;
   }
   const range = sel.getRangeAt(0);
   if (!docPane.contains(range.commonAncestorContainer)) {
     appShowToast('Select text inside the passage pane.');
+    return;
+  }
+  if (window.toeicHighlight && window.toeicHighlight.highlightRange(range, undefined, docPane)) {
     return;
   }
   try {
@@ -2489,23 +2500,17 @@ function applyPassageHighlight(docPane) {
     range.surroundContents(mark);
     sel.removeAllRanges();
   } catch {
-    // Fallback when selection spans multiple elements: extract and wrap text cleanly
-    try {
-      const frag = range.extractContents();
-      const mark = document.createElement('mark');
-      mark.className = 'ets-hl';
-      mark.appendChild(frag);
-      range.insertNode(mark);
-      sel.removeAllRanges();
-    } catch {
-      appShowToast('Could not highlight across that selection.');
-    }
+    appShowToast('Could not highlight across that selection.');
   }
 }
 
 function clearPassageHighlights(docPane) {
   if (!docPane) return;
-  const marks = Array.from(docPane.querySelectorAll('mark.ets-hl'));
+  if (window.toeicHighlight) {
+    window.toeicHighlight.clearAll(docPane);
+    return;
+  }
+  const marks = Array.from(docPane.querySelectorAll('mark.ets-hl, mark.user-hl'));
   marks.forEach((mark) => {
     const parent = mark.parentNode;
     if (!parent) return;

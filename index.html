@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2563EB">
   <style>body{margin:0}[hidden]{display:none!important}</style>
-  <link rel="stylesheet" href="./styles.css?v=58">
+  <link rel="stylesheet" href="./styles.css?v=67">
 <title>TOEIC Prep Hub — Complete TOEIC Learning Platform</title>
 <meta name="description" content="Master TOEIC across 45 topics with vocabulary, word families, sentence translations, listening drills, Cambridge pronunciation, and core grammar.">
 <meta property="og:title" content="TOEIC Prep Hub — Complete TOEIC Learning Platform">
@@ -53,6 +53,9 @@
           <b>TOEIC Prep Hub</b>
         </a>
         <div class="brand-actions">
+          <button class="theme-btn hl-toggle-btn" id="hl-btn-side" style="padding:4px 7px" title="Highlight Mode (Alt+H)" aria-label="Toggle Highlight Mode" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
+          </button>
           <button class="theme-btn" id="theme-btn-side" title="Switch Theme">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
             <span>Light Mode</span>
@@ -161,6 +164,10 @@
         </div>
 
         <div class="mobile-top-actions">
+          <button class="theme-btn hl-toggle-btn mobile-theme-icon-btn" id="hl-btn-mob" style="padding:5px 8px" title="Highlight Mode" aria-label="Toggle Highlight Mode" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
+            <span>Highlight</span>
+          </button>
           <button class="theme-btn mobile-theme-icon-btn" id="theme-btn-mob" style="padding:5px 8px" title="Toggle Theme" aria-label="Toggle Theme">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
             <span>Theme</span>
@@ -6207,6 +6214,10 @@ const RecorderManager = (function() {
   }
 
   function handleSelection() {
+    if (window.toeicHighlight && window.toeicHighlight.isEnabled()) {
+      removePopover();
+      return;
+    }
     const sel = window.getSelection();
     if (!sel || sel.isCollapsed) return;
 
@@ -6222,6 +6233,7 @@ const RecorderManager = (function() {
     try {
       range = sel.getRangeAt(0);
     } catch(e) { return; }
+    const savedRange = range.cloneRange();
 
     const rect = range.getBoundingClientRect();
     if (!rect || (rect.width === 0 && rect.height === 0)) return;
@@ -6253,6 +6265,10 @@ const RecorderManager = (function() {
         <button class="sel-btn btn-trans" id="sel-trans" title="${isVietnamese ? 'Translate to English' : 'Translate to Vietnamese'}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
           <span>${isVietnamese ? 'Translate (EN)' : 'Translate'}</span>
+        </button>
+        <button class="sel-btn btn-hl" id="sel-hl" title="Highlight selected text">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
+          <span>Highlight</span>
         </button>
         <button class="sel-btn btn-star ${isAlreadyStarred ? 'is-saved' : ''}" id="sel-star" title="${isAlreadyStarred ? 'Saved in Saved Vocabulary' : 'Save to Saved Vocabulary'}">
           <svg viewBox="0 0 24 24" fill="${isAlreadyStarred ? '#FBBF24' : 'none'}" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
@@ -6533,6 +6549,17 @@ const RecorderManager = (function() {
       }
     });
 
+    const hlPopBtn = popover.querySelector('#sel-hl');
+    if (hlPopBtn) {
+      hlPopBtn.onclick = (e) => {
+        e.stopPropagation();
+        if (window.toeicHighlight) {
+          window.toeicHighlight.highlightRange(savedRange);
+        }
+        removePopover();
+      };
+    }
+
     popover.querySelector('#sel-close').onclick = (e) => {
       e.stopPropagation();
       removePopover();
@@ -6621,13 +6648,287 @@ const RecorderManager = (function() {
   updateThemeUI(currentTheme);
 
   document.addEventListener('click', (e) => {
-    const btn = e.target.closest('.theme-btn');
+    const btn = e.target.closest('.theme-btn:not(.hl-toggle-btn)');
     if (btn) {
       e.preventDefault();
       const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
       updateThemeUI(nextTheme);
     }
   });
+})();
+
+// ---------- Global Highlight Mode (4 Colors, Multi-node Safe) ----------
+(function initGlobalHighlightMode() {
+  const COLORS = [
+    { id: 'yellow', label: 'Yellow', hex: '#FEF08A' },
+    { id: 'green',  label: 'Green',  hex: '#BBF7D0' },
+    { id: 'blue',   label: 'Blue',   hex: '#BFDBFE' },
+    { id: 'pink',   label: 'Pink',   hex: '#FBCFE8' },
+  ];
+  let enabled = false;
+  let activeColor = 'yellow';
+  try {
+    const saved = localStorage.getItem('toeic45_hl_color');
+    if (saved && COLORS.some(c => c.id === saved)) activeColor = saved;
+  } catch(e) {}
+
+  let hlSeq = 0;
+  let toolbar = null;
+
+  function ensureToolbar() {
+    if (toolbar) return toolbar;
+    toolbar = document.createElement('div');
+    toolbar.id = 'hl-toolbar';
+    toolbar.className = 'hl-toolbar';
+    toolbar.hidden = true;
+    toolbar.setAttribute('role', 'toolbar');
+    toolbar.setAttribute('aria-label', 'Highlight Mode Toolbar');
+    toolbar.innerHTML = `
+      <span class="hl-tb-label">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
+        <span>Highlight</span>
+      </span>
+      <div class="hl-swatches" role="radiogroup" aria-label="Highlight color">
+        ${COLORS.map(c => `<button type="button" class="hl-swatch hl-swatch-${c.id}" data-hl-color="${c.id}" title="${c.label}" aria-label="${c.label} highlighter" aria-checked="${c.id === activeColor}"></button>`).join('')}
+      </div>
+      <span class="hl-tb-hint">Drag to mark · Click mark to erase</span>
+      <button type="button" class="hl-tb-btn" id="hl-tb-clear" title="Clear all highlights on this page">Clear <span id="hl-tb-count"></span></button>
+      <button type="button" class="hl-tb-btn hl-tb-done" id="hl-tb-done" title="Exit Highlight Mode (Esc)">Done</button>
+    `;
+    document.body.appendChild(toolbar);
+
+    toolbar.addEventListener('click', (e) => {
+      const sw = e.target.closest('[data-hl-color]');
+      if (sw) {
+        setColor(sw.dataset.hlColor);
+        return;
+      }
+      if (e.target.closest('#hl-tb-clear')) {
+        clearAll();
+        return;
+      }
+      if (e.target.closest('#hl-tb-done')) {
+        setEnabled(false);
+      }
+    });
+    return toolbar;
+  }
+
+  function syncUI() {
+    document.body.classList.toggle('hl-mode-on', enabled);
+    document.body.dataset.hlColor = activeColor;
+    document.querySelectorAll('.hl-toggle-btn').forEach(btn => {
+      btn.classList.toggle('is-active', enabled);
+      btn.setAttribute('aria-pressed', String(enabled));
+    });
+    const tb = ensureToolbar();
+    tb.hidden = !enabled;
+    tb.querySelectorAll('[data-hl-color]').forEach(sw => {
+      const isAct = sw.dataset.hlColor === activeColor;
+      sw.classList.toggle('is-active', isAct);
+      sw.setAttribute('aria-checked', String(isAct));
+    });
+    updateCount();
+  }
+
+  function updateCount() {
+    if (!toolbar) return;
+    const panel = document.getElementById('panel') || document.body;
+    const ids = new Set();
+    let legacy = 0;
+    panel.querySelectorAll('mark.user-hl, mark.ets-hl').forEach(m => {
+      if (m.dataset.hlId) ids.add(m.dataset.hlId);
+      else legacy++;
+    });
+    const total = ids.size + legacy;
+    const countEl = toolbar.querySelector('#hl-tb-count');
+    if (countEl) countEl.textContent = total ? `(${total})` : '';
+  }
+
+  function setEnabled(on) {
+    enabled = Boolean(on);
+    syncUI();
+  }
+
+  function toggle() {
+    setEnabled(!enabled);
+  }
+
+  function setColor(color) {
+    if (!COLORS.some(c => c.id === color)) return;
+    activeColor = color;
+    try { localStorage.setItem('toeic45_hl_color', color); } catch(e) {}
+    syncUI();
+  }
+
+  function isExcludedElement(el) {
+    if (!el || el.nodeType !== 1) return false;
+    return Boolean(el.closest('input, textarea, select, button, script, style, .sel-popover, .hl-toolbar, .ets-exam-bar, .ets-palette-sidebar, .side'));
+  }
+
+  function highlightRange(range, color, rootEl) {
+    if (!range || range.collapsed) return false;
+    const scope = rootEl || document.getElementById('panel') || document.body;
+    if (!scope.contains(range.commonAncestorContainer)) return false;
+
+    const chosenColor = color || activeColor;
+    const hlId = 'hl-' + (++hlSeq) + '-' + Date.now();
+
+    const walker = document.createTreeWalker(
+      range.commonAncestorContainer.nodeType === 3 ? range.commonAncestorContainer.parentNode : range.commonAncestorContainer,
+      NodeFilter.SHOW_TEXT,
+      {
+        acceptNode(node) {
+          if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+          if (isExcludedElement(node.parentElement)) return NodeFilter.FILTER_REJECT;
+          try {
+            if (!range.intersectsNode(node)) return NodeFilter.FILTER_REJECT;
+          } catch { return NodeFilter.FILTER_REJECT; }
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      }
+    );
+
+    const textNodes = [];
+    let cur;
+    while ((cur = walker.nextNode())) textNodes.push(cur);
+    if (!textNodes.length) return false;
+
+    const startContainer = range.startContainer;
+    const startOffset = range.startOffset;
+    const endContainer = range.endContainer;
+    const endOffset = range.endOffset;
+
+    let wrapped = 0;
+    for (let i = 0; i < textNodes.length; i++) {
+      let node = textNodes[i];
+      let start = (node === startContainer) ? startOffset : 0;
+      let end = (node === endContainer) ? endOffset : node.nodeValue.length;
+      if (end <= start) continue;
+
+      // Split end first, then start, so offsets stay valid
+      if (end < node.nodeValue.length) node.splitText(end);
+      if (start > 0) node = node.splitText(start);
+
+      const parent = node.parentNode;
+      if (!parent) continue;
+      // If already inside a user-hl mark, just recolor it
+      if (parent.matches && parent.matches('mark.user-hl')) {
+        parent.dataset.hlColor = chosenColor;
+        wrapped++;
+        continue;
+      }
+      const mark = document.createElement('mark');
+      mark.className = 'user-hl';
+      mark.dataset.hlColor = chosenColor;
+      mark.dataset.hlId = hlId;
+      mark.title = 'Click in Highlight Mode to remove';
+      parent.insertBefore(mark, node);
+      mark.appendChild(node);
+      wrapped++;
+    }
+
+    try {
+      const sel = window.getSelection();
+      if (sel) sel.removeAllRanges();
+    } catch {}
+    updateCount();
+    return wrapped > 0;
+  }
+
+  function unwrapMark(mark) {
+    const parent = mark && mark.parentNode;
+    if (!parent) return;
+    while (mark.firstChild) parent.insertBefore(mark.firstChild, mark);
+    parent.removeChild(mark);
+    parent.normalize();
+  }
+
+  function removeHighlightEl(mark) {
+    if (!mark) return;
+    const id = mark.dataset.hlId;
+    if (id) {
+      document.querySelectorAll(`mark.user-hl[data-hl-id="${CSS.escape(id)}"]`).forEach(unwrapMark);
+    } else {
+      unwrapMark(mark);
+    }
+    updateCount();
+  }
+
+  function clearAll(rootEl) {
+    const scope = rootEl || document.getElementById('panel') || document.body;
+    scope.querySelectorAll('mark.user-hl, mark.ets-hl').forEach(unwrapMark);
+    updateCount();
+  }
+
+  function applySelectionInMode() {
+    if (!enabled) return;
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+    const range = sel.getRangeAt(0);
+    highlightRange(range, activeColor);
+  }
+
+  document.addEventListener('click', (e) => {
+    const toggleBtn = e.target.closest('.hl-toggle-btn');
+    if (toggleBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      toggle();
+      return;
+    }
+    if (enabled) {
+      const mark = e.target.closest('mark.user-hl, mark.ets-hl');
+      if (mark) {
+        const sel = window.getSelection();
+        if (!sel || sel.isCollapsed) {
+          e.preventDefault();
+          e.stopPropagation();
+          removeHighlightEl(mark);
+        }
+      }
+    }
+  });
+
+  document.addEventListener('mouseup', (e) => {
+    if (!enabled) return;
+    if (toolbar && toolbar.contains(e.target)) return;
+    setTimeout(applySelectionInMode, 10);
+  });
+
+  document.addEventListener('touchend', (e) => {
+    if (!enabled) return;
+    if (toolbar && toolbar.contains(e.target)) return;
+    setTimeout(applySelectionInMode, 160);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    const tag = (document.activeElement && document.activeElement.tagName) || '';
+    const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (document.activeElement && document.activeElement.isContentEditable);
+    if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'h' && !typing) {
+      e.preventDefault();
+      toggle();
+    } else if (e.key === 'Escape' && enabled) {
+      setEnabled(false);
+    }
+  });
+
+  window.addEventListener('hashchange', () => setTimeout(updateCount, 100));
+
+  window.toeicHighlight = {
+    toggle,
+    setEnabled,
+    setColor,
+    highlightRange,
+    removeHighlightEl,
+    clearAll,
+    updateCount,
+    syncUI,
+    isEnabled: () => enabled,
+    getColor: () => activeColor,
+  };
+
+  syncUI();
 })();
 </script>
 

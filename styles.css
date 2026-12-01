@@ -5984,6 +5984,7 @@ mark.user-hl {
 
 mark.user-hl[data-hl-color="yellow"] { background: #FEF08A; }
 mark.user-hl[data-hl-color="green"]  { background: #BBF7D0; }
+mark.user-hl[data-hl-color="aqua"]   { background: #84CECF; }
 mark.user-hl[data-hl-color="blue"]   { background: #BFDBFE; }
 mark.user-hl[data-hl-color="pink"]   { background: #FBCFE8; }
 
@@ -5991,6 +5992,7 @@ mark.user-hl[data-hl-color="pink"]   { background: #FBCFE8; }
   :root:not([data-theme="light"]) mark.user-hl { color: inherit; }
   :root:not([data-theme="light"]) mark.user-hl[data-hl-color="yellow"] { background: rgba(250, 204, 21, 0.32); }
   :root:not([data-theme="light"]) mark.user-hl[data-hl-color="green"]  { background: rgba(74, 222, 128, 0.28); }
+  :root:not([data-theme="light"]) mark.user-hl[data-hl-color="aqua"]   { background: rgba(132, 206, 207, 0.36); }
   :root:not([data-theme="light"]) mark.user-hl[data-hl-color="blue"]   { background: rgba(96, 165, 250, 0.32); }
   :root:not([data-theme="light"]) mark.user-hl[data-hl-color="pink"]   { background: rgba(244, 114, 182, 0.30); }
 }
@@ -5998,6 +6000,7 @@ mark.user-hl[data-hl-color="pink"]   { background: #FBCFE8; }
 :root[data-theme="dark"] mark.user-hl { color: inherit; }
 :root[data-theme="dark"] mark.user-hl[data-hl-color="yellow"] { background: rgba(250, 204, 21, 0.32); }
 :root[data-theme="dark"] mark.user-hl[data-hl-color="green"]  { background: rgba(74, 222, 128, 0.28); }
+:root[data-theme="dark"] mark.user-hl[data-hl-color="aqua"]   { background: rgba(132, 206, 207, 0.36); }
 :root[data-theme="dark"] mark.user-hl[data-hl-color="blue"]   { background: rgba(96, 165, 250, 0.32); }
 :root[data-theme="dark"] mark.user-hl[data-hl-color="pink"]   { background: rgba(244, 114, 182, 0.30); }
 
@@ -6014,6 +6017,7 @@ body.hl-mode-on mark.ets-hl:hover {
 
 body.hl-mode-on[data-hl-color="yellow"] #panel ::selection { background: #FEF08A; color: #0F172A; }
 body.hl-mode-on[data-hl-color="green"]  #panel ::selection { background: #BBF7D0; color: #0F172A; }
+body.hl-mode-on[data-hl-color="aqua"]   #panel ::selection { background: #84CECF; color: #0F172A; }
 body.hl-mode-on[data-hl-color="blue"]   #panel ::selection { background: #BFDBFE; color: #0F172A; }
 body.hl-mode-on[data-hl-color="pink"]   #panel ::selection { background: #FBCFE8; color: #0F172A; }
 
@@ -6071,6 +6075,7 @@ body.hl-mode-on[data-hl-color="pink"]   #panel ::selection { background: #FBCFE8
 
 .hl-swatch-yellow { background: #FDE047; }
 .hl-swatch-green  { background: #86EFAC; }
+.hl-swatch-aqua   { background: #84CECF; }
 .hl-swatch-blue   { background: #93C5FD; }
 .hl-swatch-pink   { background: #F9A8D4; }
 

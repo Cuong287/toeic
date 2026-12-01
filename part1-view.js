@@ -1,5 +1,5 @@
 // part1-view.js - Giao diện Luyện từ vựng Part 1 qua tranh ảnh (Picture Description & ETS Drill)
-import { PART1_TOPICS } from './part1-data.js?v=47';
+import { PART1_TOPICS } from './part1-data.js?v=70';
 
 let appStore = null;
 let appEsc = null;
@@ -176,9 +176,10 @@ function getSceneDrillContext(currentScene) {
   if (!scDrillState.bySub) scDrillState.bySub = {};
   const activeDrillIdx = Math.min(scDrillState.subIdx, Math.max(0, allDrills.length - 1));
   if (!scDrillState.bySub[activeDrillIdx]) {
+    const migrateLegacy = activeDrillIdx === 0 && Object.keys(scDrillState.bySub).length === 0;
     scDrillState.bySub[activeDrillIdx] = {
-      selected: scDrillState.selected || null,
-      isSubmitted: scDrillState.isSubmitted || false
+      selected: migrateLegacy ? (scDrillState.selected || null) : null,
+      isSubmitted: migrateLegacy ? Boolean(scDrillState.isSubmitted) : false
     };
   }
   const activeDrill = allDrills[activeDrillIdx] || currentScene.drill;
@@ -785,7 +786,6 @@ function bindPart1Events(container, currentScene) {
       if (curDrillState.isSubmitted) return;
       const optId = btn.getAttribute('data-select-opt');
       curDrillState.selected = optId;
-      scDrillState.selected = optId;
 
       container.querySelectorAll('.part1-option-item').forEach((item) => {
         item.classList.toggle('is-selected', item.dataset.optId === optId);
@@ -804,8 +804,6 @@ function bindPart1Events(container, currentScene) {
         return;
       }
       curDrillState.isSubmitted = true;
-      scDrillState.selected = curDrillState.selected;
-      scDrillState.isSubmitted = true;
       stopSequentialDrill();
       renderPart1(container);
     });
@@ -816,8 +814,6 @@ function bindPart1Events(container, currentScene) {
     retryDrillBtn.addEventListener('click', () => {
       curDrillState.selected = null;
       curDrillState.isSubmitted = false;
-      scDrillState.selected = null;
-      scDrillState.isSubmitted = false;
       stopSequentialDrill();
       renderPart1(container);
     });

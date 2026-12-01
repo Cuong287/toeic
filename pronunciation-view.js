@@ -1,5 +1,5 @@
 // pronunciation-view.js - Pronunciation Module (50 Cambridge Units, IPA, Minimal Pairs, Rules)
-import { IPA_DATA, MINIMAL_PAIRS, PRONUN_UNITS } from './pronunciation-data.js?v=40';
+import { IPA_DATA, MINIMAL_PAIRS, PRONUN_UNITS } from './pronunciation-data.js?v=70';
 
 let store = null;
 let esc = s => s;
@@ -73,7 +73,7 @@ export function playCambridgeTrack(cdNum, trackName, label, btnEl, playerContain
   }).catch(err => {
     console.error('Cambridge audio error:', err);
     if (btnEl) btnEl.innerHTML = btnEl.dataset.origLabel || `Original Audio`;
-    showToast(`Audio file ${audioPath} not found. Please ensure it is located in web/audio/pronun/cd${cdNum}/`);
+    if (showToast) showToast(`Audio file ${audioPath} not found. Please ensure it is located in web/audio/pronun/cd${cdNum}/`);
   });
 
   audio.ontimeupdate = () => {
@@ -155,13 +155,32 @@ export function playCambridgeSegment(cdNum, trackName, startSec, endSec, code, b
   currentCambridgeTrackKey = null;
   currentCambridgeSegmentCode = code;
 
-  audio.currentTime = startSec;
-  audio.play().then(() => {
-    if (btnEl) btnEl.classList.add('playing');
-  }).catch(err => {
-    console.error('Audio play error:', err);
-    showToast(`Unable to play audio segment ${code} from ${audioPath}`);
-  });
+  const startPlayback = () => {
+    if (currentCambridgeAudio !== audio) return;
+    try {
+      audio.currentTime = startSec;
+    } catch (e) {}
+    audio.play().then(() => {
+      if (currentCambridgeAudio === audio && btnEl) btnEl.classList.add('playing');
+    }).catch(err => {
+      console.error('Audio play error:', err);
+      if (showToast) showToast(`Unable to play audio segment ${code} from ${audioPath}`);
+    });
+  };
+
+  if (audio.readyState >= 1) {
+    startPlayback();
+  } else {
+    audio.addEventListener('loadedmetadata', startPlayback, { once: true });
+    audio.addEventListener('error', () => {
+      if (currentCambridgeAudio === audio) {
+        currentCambridgeAudio = null;
+        currentCambridgeSegmentCode = null;
+      }
+      if (btnEl) btnEl.classList.remove('playing');
+      if (showToast) showToast(`Unable to play audio segment ${code} from ${audioPath}`);
+    }, { once: true });
+  }
 
   audio.ontimeupdate = () => {
     if (audio.currentTime >= endSec) {
@@ -191,7 +210,7 @@ let unitExState = {}; // { [unitId]: { [exId]: { answers: {}, checked: false, up
 export function getUnitExState(unitId) {
   const key = String(unitId);
   if (!unitExState[key]) {
-    const saved = store.get('pronun_ex:' + key, null);
+    const saved = store ? store.get('pronun_ex:' + key, null) : null;
     unitExState[key] = (saved && typeof saved === 'object') ? saved : {};
   }
   return unitExState[key];
@@ -203,7 +222,7 @@ export function saveUnitExState(unitId, exId) {
   if (exId && uState[exId]) {
     uState[exId].updatedAt = Date.now();
   }
-  store.set('pronun_ex:' + key, uState);
+  if (store) store.set('pronun_ex:' + key, uState);
   const badge = document.querySelector('#pronun-autosave-badge');
   if (badge) {
     badge.textContent = '✓ Auto-saved at ' + new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -211,6 +230,8 @@ export function saveUnitExState(unitId, exId) {
   }
 }
 let listenPairsPlayed = {}; // stores randomly played word per drill
+let playAllPairToken = 0;
+let isPlayingAllPairs = false;
 let earQuizWord = null;
 let earQuizPair = null;
 
@@ -374,7 +395,7 @@ function renderIpaTab(container) {
     </div>
   `;
 
-  container.querySelector('#btn-spk-sample').onclick = () => speak(curIpa.sample);
+  container.querySelector('#btn-spk-sample').onclick = () => { if (speak) speak(curIpa.sample); };
 
   container.querySelectorAll('.ipa-filter-bar button').forEach(b => {
     b.onclick = () => {
@@ -480,17 +501,48 @@ function renderPairsTab(container) {
     </div>
   `;
 
+  // Cancel any in-flight play-all loop when switching pairs
+  playAllPairToken++;
+  isPlayingAllPairs = false;
+
   container.querySelector('#pair-select').onchange = (e) => {
+    playAllPairToken++;
+    isPlayingAllPairs = false;
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (err) {}
     curSelectedPairId = e.target.value;
     renderPairsTab(container);
   };
 
-  container.querySelector('#btn-play-all-pair').onclick = async () => {
-    for (const it of curPair.items) {
-      speak(it.w1);
-      await new Promise(r => setTimeout(r, 900));
-      speak(it.w2);
-      await new Promise(r => setTimeout(r, 1200));
+  const playAllPairBtn = container.querySelector('#btn-play-all-pair');
+  playAllPairBtn.onclick = async () => {
+    if (isPlayingAllPairs) {
+      playAllPairToken++;
+      isPlayingAllPairs = false;
+      try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (err) {}
+      const labelSpan = playAllPairBtn.querySelector('span');
+      if (labelSpan) labelSpan.textContent = 'Play All Pairs';
+      return;
+    }
+
+    const myToken = ++playAllPairToken;
+    isPlayingAllPairs = true;
+    const labelSpan = playAllPairBtn.querySelector('span');
+    if (labelSpan) labelSpan.textContent = 'Stop Playing';
+
+    try {
+      for (const it of curPair.items) {
+        if (myToken !== playAllPairToken || !container.isConnected) break;
+        if (speak) speak(it.w1);
+        await new Promise(r => setTimeout(r, 900));
+        if (myToken !== playAllPairToken || !container.isConnected) break;
+        if (speak) speak(it.w2);
+        await new Promise(r => setTimeout(r, 1200));
+      }
+    } finally {
+      if (myToken === playAllPairToken) {
+        isPlayingAllPairs = false;
+        if (labelSpan && playAllPairBtn.isConnected) labelSpan.textContent = 'Play All Pairs';
+      }
     }
   };
 
@@ -500,8 +552,8 @@ function renderPairsTab(container) {
 }
 
 window.playPairCompare = function(w1, w2) {
-  speak(w1);
-  setTimeout(() => speak(w2), 800);
+  if (speak) speak(w1);
+  setTimeout(() => { if (speak) speak(w2); }, 800);
 };
 
 function setupEarQuiz(quizBox, pair) {
@@ -523,9 +575,11 @@ function setupEarQuiz(quizBox, pair) {
     <div id="quiz-feedback" style="margin-top:10px;font-weight:600;min-height:24px"></div>
   `;
 
-  quizBox.querySelector('#btn-quiz-spk').onclick = () => speak(targetWord);
+  quizBox.querySelector('#btn-quiz-spk').onclick = () => { if (speak) speak(targetWord); };
   // Auto speak on first load
-  setTimeout(() => speak(targetWord), 300);
+  setTimeout(() => {
+    if (quizBox.isConnected && speak) speak(targetWord);
+  }, 300);
 
   function checkAns(selected) {
     const fb = quizBox.querySelector('#quiz-feedback');
@@ -986,18 +1040,22 @@ function renderUnitExercises(u, box, container) {
   `;
 
   box.querySelector('#btn-reset-exercises').onclick = async () => {
-    const ok = await confirmModal({
+    const ok = confirmModal ? await confirmModal({
       title: 'Reset Unit Exercises?',
       message: 'Are you sure you want to reset all exercise answers for this unit?',
       confirmText: 'Reset',
       cancelText: 'Cancel',
       danger: true
-    });
+    }) : true;
     if (ok) {
       unitExState[String(u.id)] = {};
-      store.set('pronun_ex:' + u.id, {});
+      if (store) store.set('pronun_ex:' + u.id, {});
+      const prefix = `${u.id}_`;
+      Object.keys(listenPairsPlayed).forEach(k => {
+        if (k.startsWith(prefix)) delete listenPairsPlayed[k];
+      });
       renderUnitsTab(container);
-      showToast('Reset exercises for Unit ' + u.id);
+      if (showToast) showToast('Reset exercises for Unit ' + u.id);
     }
   };
 
@@ -1366,6 +1424,283 @@ function renderSingleExercise(u, ex, exIdx, uState) {
     `;
   }
 
+  if (ex.type === 'letters_sounds_table') {
+    const items = ex.items || [];
+    const correctCount = st.checked ? items.filter((it, idx) => {
+      const lVal = String(st.answers[`letters_${idx}`] ?? '').trim();
+      const sVal = String(st.answers[`sounds_${idx}`] ?? '').trim();
+      return Number(lVal) === it.letters && Number(sVal) === it.sounds;
+    }).length : 0;
+
+    return `
+      <div class="unit-ex-card" id="ex-card-${ex.id}">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px;border-bottom:1px solid var(--line);padding-bottom:10px">
+          <div>
+            <div style="font-size:17px;font-weight:800;color:var(--ink)">${esc(ex.title)}</div>
+            <div style="font-size:13.5px;color:var(--muted);margin-top:2px">${esc(ex.instruction)}</div>
+          </div>
+          ${st.checked ? `<span class="badge" style="background:var(--good);color:#fff;padding:4px 10px;font-weight:700">${correctCount}/${items.length} Correct</span>` : ''}
+        </div>
+
+        ${exAudioBar}
+
+        <div style="overflow-x:auto;margin-bottom:16px">
+          <table style="width:100%;border-collapse:collapse;font-size:14px">
+            <thead>
+              <tr style="background:var(--sunk);border-bottom:1.5px solid var(--line);text-align:left">
+                <th style="padding:10px 12px;font-weight:800">Word</th>
+                <th style="padding:10px 12px;font-weight:800;width:130px">Letters</th>
+                <th style="padding:10px 12px;font-weight:800;width:130px">Sounds</th>
+                ${st.checked ? `<th style="padding:10px 12px;font-weight:800">Explanation</th>` : ''}
+              </tr>
+            </thead>
+            <tbody>
+              ${items.map((it, idx) => {
+                const lKey = `letters_${idx}`;
+                const sKey = `sounds_${idx}`;
+                const lVal = st.answers[lKey] ?? '';
+                const sVal = st.answers[sKey] ?? '';
+                const lRight = st.checked && lVal !== '' && Number(lVal) === it.letters;
+                const lWrong = st.checked && !lRight;
+                const sRight = st.checked && sVal !== '' && Number(sVal) === it.sounds;
+                const sWrong = st.checked && !sRight;
+                return `
+                  <tr style="border-bottom:1px solid var(--line)">
+                    <td style="padding:10px 12px;font-weight:800">
+                      <div style="display:inline-flex;align-items:center;gap:8px">
+                        <span>${idx + 1}. ${esc(it.w)}</span>
+                        <button type="button" class="icon-btn" data-say="${esc(it.w)}" title="Listen to ${esc(it.w)}" aria-label="Listen to ${esc(it.w)}">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                        </button>
+                      </div>
+                    </td>
+                    <td style="padding:8px 12px">
+                      <div style="display:inline-flex;align-items:center;gap:6px">
+                        <input type="number" min="1" max="20" class="unit-blank-input unit-u1-input ${lRight ? 'correct' : (lWrong ? 'wrong' : '')}"
+                          data-ex-id="${ex.id}" data-ans-key="${lKey}" value="${esc(lVal)}" placeholder="?"
+                          style="width:64px;text-align:center" />
+                        ${lWrong ? `<span style="font-size:12px;font-weight:700;color:var(--bad)">(${it.letters})</span>` : ''}
+                      </div>
+                    </td>
+                    <td style="padding:8px 12px">
+                      <div style="display:inline-flex;align-items:center;gap:6px">
+                        <input type="number" min="1" max="20" class="unit-blank-input unit-u1-input ${sRight ? 'correct' : (sWrong ? 'wrong' : '')}"
+                          data-ex-id="${ex.id}" data-ans-key="${sKey}" value="${esc(sVal)}" placeholder="?"
+                          style="width:64px;text-align:center" />
+                        ${sWrong ? `<span style="font-size:12px;font-weight:700;color:var(--bad)">(${it.sounds})</span>` : ''}
+                      </div>
+                    </td>
+                    ${st.checked ? `<td style="padding:8px 12px;font-size:12.5px;color:var(--muted)">${esc(it.explain || '')}</td>` : ''}
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <button type="button" class="btn primary btn-check-u1" data-ex-id="${ex.id}" style="padding:8px 18px;font-weight:700">
+            ${st.checked ? 'Re-check' : 'Check Answers'}
+          </button>
+          <button type="button" class="btn ghost btn-reset-u1" data-ex-id="${ex.id}" style="padding:8px 14px;font-size:13px">
+            Reset
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  if (ex.type === 'ipa_to_spelling') {
+    const items = ex.items || [];
+    const correctCount = st.checked ? items.filter((it, idx) => {
+      const val = String(st.answers[`ipa_${idx}`] ?? '').trim().toLowerCase();
+      return val === it.answer.toLowerCase();
+    }).length : 0;
+
+    return `
+      <div class="unit-ex-card" id="ex-card-${ex.id}">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px;border-bottom:1px solid var(--line);padding-bottom:10px">
+          <div>
+            <div style="font-size:17px;font-weight:800;color:var(--ink)">${esc(ex.title)}</div>
+            <div style="font-size:13.5px;color:var(--muted);margin-top:2px">${esc(ex.instruction)}</div>
+          </div>
+          ${st.checked ? `<span class="badge" style="background:var(--good);color:#fff;padding:4px 10px;font-weight:700">${correctCount}/${items.length} Correct</span>` : ''}
+        </div>
+
+        ${exAudioBar}
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(240px, 1fr));gap:10px;margin-bottom:16px">
+          ${items.map((it, idx) => {
+            const key = `ipa_${idx}`;
+            const val = st.answers[key] ?? '';
+            const isRight = st.checked && val.trim().toLowerCase() === it.answer.toLowerCase();
+            const isWrong = st.checked && !isRight;
+            return `
+              <div style="background:var(--sunk);border:1px solid ${isRight ? 'var(--good)' : (isWrong ? 'var(--bad)' : 'var(--line)')};border-radius:8px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                <div style="display:flex;align-items:center;gap:6px">
+                  <span style="font-weight:800;color:var(--muted);font-size:12.5px">${idx + 1}.</span>
+                  <span style="font-size:16px;font-weight:800;color:var(--accent)">${esc(it.ipa)}</span>
+                  <button type="button" class="icon-btn" data-say="${esc(it.answer)}" title="Listen to pronunciation" aria-label="Listen">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                  </button>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px">
+                  <input type="text" class="unit-blank-input unit-u1-input ${isRight ? 'correct' : (isWrong ? 'wrong' : '')}"
+                    data-ex-id="${ex.id}" data-ans-key="${key}" value="${esc(val)}"
+                    placeholder="Type word..." autocomplete="off" autocapitalize="none"
+                    style="width:105px;max-width:100%" />
+                  ${isRight ? `<span style="color:var(--good);font-weight:800">✓</span>` : ''}
+                  ${isWrong ? `<span style="font-size:12px;font-weight:700;color:var(--bad)">(${esc(it.answer)})</span>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <button type="button" class="btn primary btn-check-u1" data-ex-id="${ex.id}" style="padding:8px 18px;font-weight:700">
+            ${st.checked ? 'Re-check' : 'Check Answers'}
+          </button>
+          <button type="button" class="btn ghost btn-reset-u1" data-ex-id="${ex.id}" style="padding:8px 14px;font-size:13px">
+            Reset
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  if (ex.type === 'odd_one_out') {
+    const groups = ex.groups || [];
+    const correctCount = st.checked ? groups.filter((grp, gIdx) => st.answers[`odd_${gIdx}`] === grp.correct).length : 0;
+
+    return `
+      <div class="unit-ex-card" id="ex-card-${ex.id}">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px;border-bottom:1px solid var(--line);padding-bottom:10px">
+          <div>
+            <div style="font-size:17px;font-weight:800;color:var(--ink)">${esc(ex.title)}</div>
+            <div style="font-size:13.5px;color:var(--muted);margin-top:2px">${esc(ex.instruction)}</div>
+          </div>
+          ${st.checked ? `<span class="badge" style="background:var(--good);color:#fff;padding:4px 10px;font-weight:700">${correctCount}/${groups.length} Correct</span>` : ''}
+        </div>
+
+        ${exAudioBar}
+
+        <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:16px">
+          ${groups.map((grp, gIdx) => {
+            const key = `odd_${gIdx}`;
+            const userChoice = st.answers[key] || '';
+            const isRight = st.checked && userChoice === grp.correct;
+            const isWrong = st.checked && !isRight;
+            return `
+              <div style="background:var(--sunk);border:1.5px solid ${isRight ? 'var(--good)' : (isWrong ? 'var(--bad)' : 'var(--line)')};border-radius:8px;padding:12px 14px">
+                <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+                  <span style="font-weight:800;font-size:13.5px;color:var(--accent)">Group ${gIdx + 1}:</span>
+                  ${isRight ? `<span style="color:var(--good);font-weight:700;font-size:12.5px">✓ Correct</span>` : ''}
+                  ${isWrong ? `<span style="color:var(--bad);font-weight:700;font-size:12.5px">✕ Correct answer: "${esc(grp.correct)}"</span>` : ''}
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px">
+                  ${grp.options.map(opt => {
+                    const isSelected = userChoice === opt;
+                    let cls = isSelected ? 'primary' : 'ghost';
+                    let extraStyle = '';
+                    if (st.checked) {
+                      if (opt === grp.correct) {
+                        extraStyle = 'border-color:var(--good);background:var(--good-soft);color:var(--good);';
+                      } else if (isSelected && opt !== grp.correct) {
+                        extraStyle = 'border-color:var(--bad);background:var(--bad-soft);color:var(--bad);';
+                      }
+                    }
+                    return `
+                      <button type="button" class="btn ${cls} btn-odd-choice"
+                        data-ex-id="${ex.id}" data-ans-key="${key}" data-word="${esc(opt)}"
+                        style="font-size:14px;font-weight:700;padding:6px 14px;${extraStyle}">
+                        ${esc(opt)}
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+                ${st.checked && grp.explain ? `
+                  <div style="margin-top:8px;font-size:12.5px;color:var(--muted)">
+                    <strong>Explanation:</strong> ${esc(grp.explain)}
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <button type="button" class="btn primary btn-check-u1" data-ex-id="${ex.id}" style="padding:8px 18px;font-weight:700">
+            ${st.checked ? 'Re-check' : 'Check Answers'}
+          </button>
+          <button type="button" class="btn ghost btn-reset-u1" data-ex-id="${ex.id}" style="padding:8px 14px;font-size:13px">
+            Reset
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  if (ex.type === 'rhyme_words') {
+    const items = ex.items || [];
+    const correctCount = st.checked ? items.filter((it, idx) => {
+      const val = String(st.answers[`rhyme_${idx}`] ?? '').trim().toLowerCase();
+      return val === it.answer.toLowerCase();
+    }).length : 0;
+
+    return `
+      <div class="unit-ex-card" id="ex-card-${ex.id}">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px;border-bottom:1px solid var(--line);padding-bottom:10px">
+          <div>
+            <div style="font-size:17px;font-weight:800;color:var(--ink)">${esc(ex.title)}</div>
+            <div style="font-size:13.5px;color:var(--muted);margin-top:2px">${esc(ex.instruction)}</div>
+          </div>
+          ${st.checked ? `<span class="badge" style="background:var(--good);color:#fff;padding:4px 10px;font-weight:700">${correctCount}/${items.length} Correct</span>` : ''}
+        </div>
+
+        ${exAudioBar}
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(260px, 1fr));gap:10px;margin-bottom:16px">
+          ${items.map((it, idx) => {
+            const key = `rhyme_${idx}`;
+            const val = st.answers[key] ?? '';
+            const isRight = st.checked && val.trim().toLowerCase() === it.answer.toLowerCase();
+            const isWrong = st.checked && !isRight;
+            return `
+              <div style="background:var(--sunk);border:1px solid ${isRight ? 'var(--good)' : (isWrong ? 'var(--bad)' : 'var(--line)')};border-radius:8px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                <div style="display:flex;align-items:center;gap:6px">
+                  <span style="font-weight:800;color:var(--muted);font-size:12.5px">${idx + 1}.</span>
+                  <span style="font-size:15px;font-weight:800;color:var(--ink)">${esc(it.word)}</span>
+                  <button type="button" class="icon-btn" data-say="${esc(it.word)}" title="Listen to ${esc(it.word)}" aria-label="Listen to ${esc(it.word)}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                  </button>
+                  <span style="font-size:12.5px;color:var(--accent);font-weight:700;background:var(--accent-soft);padding:2px 6px;border-radius:4px">${esc(it.prefix)}</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px">
+                  <input type="text" class="unit-blank-input unit-u1-input ${isRight ? 'correct' : (isWrong ? 'wrong' : '')}"
+                    data-ex-id="${ex.id}" data-ans-key="${key}" value="${esc(val)}"
+                    placeholder="${esc(it.prefix)}" autocomplete="off" autocapitalize="none"
+                    style="width:95px;max-width:100%" />
+                  ${isRight ? `<span style="color:var(--good);font-weight:800">✓</span>` : ''}
+                  ${isWrong ? `<span style="font-size:12px;font-weight:700;color:var(--bad)">(${esc(it.answer)})</span>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <button type="button" class="btn primary btn-check-u1" data-ex-id="${ex.id}" style="padding:8px 18px;font-weight:700">
+            ${st.checked ? 'Re-check' : 'Check Answers'}
+          </button>
+          <button type="button" class="btn ghost btn-reset-u1" data-ex-id="${ex.id}" style="padding:8px 14px;font-size:13px">
+            Reset
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
   return `
     <div class="unit-ex-card">
       <div style="font-size:16px;font-weight:800;margin-bottom:4px">${esc(ex.title)}</div>
@@ -1435,7 +1770,7 @@ function bindAllExerciseEvents(u, box, container) {
         const chk = exCard ? exCard.querySelector('.chk-speak-on-fill') : null;
         const isAudioBusy = (currentCambridgeAudio && !currentCambridgeAudio.paused) ||
                             (window.speechSynthesis && window.speechSynthesis.speaking);
-        if (chk && chk.checked && !isAudioBusy) {
+        if (chk && chk.checked && !isAudioBusy && speak) {
           speak(w);
         }
       }
@@ -1498,7 +1833,7 @@ function bindAllExerciseEvents(u, box, container) {
       saveUnitExState(u.id, exId);
       const isAudioBusy = (currentCambridgeAudio && !currentCambridgeAudio.paused) ||
                           (window.speechSynthesis && window.speechSynthesis.speaking);
-      if (!isAudioBusy) {
+      if (!isAudioBusy && speak) {
         speak(word);
       }
       renderUnitsTab(container);
@@ -1543,9 +1878,12 @@ function bindAllExerciseEvents(u, box, container) {
       const key = b.dataset.drillKey;
       const wordA = b.dataset.wordA;
       const wordB = b.dataset.wordB;
-      const chosenWord = Math.random() < 0.5 ? wordA : wordB;
-      listenPairsPlayed[key] = chosenWord;
-      speak(chosenWord);
+      let chosenWord = listenPairsPlayed[key];
+      if (!chosenWord) {
+        chosenWord = Math.random() < 0.5 ? wordA : wordB;
+        listenPairsPlayed[key] = chosenWord;
+      }
+      if (speak) speak(chosenWord);
     };
   });
 
@@ -1567,6 +1905,55 @@ function bindAllExerciseEvents(u, box, container) {
       const exId = b.dataset.exId;
       if (!uState[exId]) uState[exId] = { answers: {}, checked: false };
       uState[exId].checked = true;
+      saveUnitExState(u.id, exId);
+      renderUnitsTab(container);
+    };
+  });
+
+  // 6. Unit 1 Exercises (letters_sounds_table, ipa_to_spelling, odd_one_out, rhyme_words)
+  box.querySelectorAll('.unit-u1-input').forEach(inp => {
+    inp.oninput = () => {
+      const exId = inp.dataset.exId;
+      const key = inp.dataset.ansKey;
+      if (exId && key) {
+        if (!uState[exId]) uState[exId] = { answers: {}, checked: false };
+        uState[exId].answers[key] = inp.value;
+        saveUnitExState(u.id, exId);
+      }
+    };
+  });
+
+  box.querySelectorAll('.btn-odd-choice').forEach(b => {
+    b.onclick = () => {
+      const exId = b.dataset.exId;
+      const key = b.dataset.ansKey;
+      const word = b.dataset.word;
+      if (!uState[exId]) uState[exId] = { answers: {}, checked: false };
+      uState[exId].answers[key] = word;
+      saveUnitExState(u.id, exId);
+      const isAudioBusy = (currentCambridgeAudio && !currentCambridgeAudio.paused) ||
+                          (window.speechSynthesis && window.speechSynthesis.speaking);
+      if (!isAudioBusy && speak) {
+        speak(word);
+      }
+      renderUnitsTab(container);
+    };
+  });
+
+  box.querySelectorAll('.btn-check-u1').forEach(b => {
+    b.onclick = () => {
+      const exId = b.dataset.exId;
+      if (!uState[exId]) uState[exId] = { answers: {}, checked: false };
+      uState[exId].checked = true;
+      saveUnitExState(u.id, exId);
+      renderUnitsTab(container);
+    };
+  });
+
+  box.querySelectorAll('.btn-reset-u1').forEach(b => {
+    b.onclick = () => {
+      const exId = b.dataset.exId;
+      uState[exId] = { answers: {}, checked: false };
       saveUnitExState(u.id, exId);
       renderUnitsTab(container);
     };

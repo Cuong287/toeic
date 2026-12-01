@@ -52,13 +52,17 @@ export function getHomeworkTargetLabel(type, targetId) {
 // Fetch all assignments
 export async function getHomeworkAssignments() {
   let list = [];
+  let fetchedFromCloud = false;
   try {
     if (fbDb && firestoreModules) {
       const snap = await firestoreModules.getDocs(firestoreModules.collection(fbDb, 'assignments')).catch(() => null);
-      if (snap && !snap.empty) {
-        snap.forEach(d => {
-          list.push({ id: d.id, ...d.data() });
-        });
+      if (snap !== null) {
+        fetchedFromCloud = true;
+        if (!snap.empty) {
+          snap.forEach(d => {
+            list.push({ id: d.id, ...d.data() });
+          });
+        }
       }
     }
   } catch (e) {
@@ -66,10 +70,10 @@ export async function getHomeworkAssignments() {
   }
 
   const localList = store ? store.get('assignments_cache', []) : [];
-  if (list.length === 0 && localList.length > 0) {
+  if (fetchedFromCloud) {
+    if (store) store.set('assignments_cache', list);
+  } else if (localList.length > 0) {
     list = localList;
-  } else if (list.length > 0 && store) {
-    store.set('assignments_cache', list);
   }
 
   list.sort((a, b) => {

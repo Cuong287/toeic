@@ -1,5 +1,5 @@
 // practice-view.js - Giao diện Reflex Translation & Drills từ 01._Practice.pdf
-import { PRACTICE_UNITS, PRACTICE_PARAGRAPHS, PRACTICE_TENSES } from './practice-data.js?v=39';
+import { PRACTICE_UNITS, PRACTICE_PARAGRAPHS, PRACTICE_TENSES } from './practice-data.js?v=70';
 
 let appStore = null;
 let appEsc = null;
@@ -326,6 +326,22 @@ function buildCheckAnswerHtml(evalResult, refText, userVal) {
   `;
 }
 
+function buildOfflineNoticeHtml(userVal) {
+  const esc = appEsc || (s => String(s ?? ''));
+  return `
+    <div style="background:var(--warn-soft);border:1.5px solid var(--warn);border-radius:10px;padding:12px 14px;font-size:13.5px">
+      <div style="font-weight:700;color:var(--warn);margin-bottom:4px">
+        Offline / translation service unavailable — please check manually
+      </div>
+      ${userVal ? `
+        <div style="font-size:13px;color:var(--ink);margin-top:4px">
+          <span style="color:var(--muted);font-weight:600">Your input:</span> "${esc(userVal)}"
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
 // Helper to translate Vietnamese prompt to English if reference is missing
 async function fetchSuggestedTranslation(viText) {
   try {
@@ -590,6 +606,7 @@ function updateUnitStatsUI(container, currentUnit) {
   // Reveal Answer Event
   container.querySelectorAll('.btn-reveal-item').forEach(btn => {
     btn.onclick = async () => {
+      if (btn.disabled) return;
       const itemId = Number(btn.dataset.id);
       const viText = btn.dataset.vi;
       let ref = btn.dataset.ref;
@@ -608,18 +625,29 @@ function updateUnitStatsUI(container, currentUnit) {
       btn.textContent = 'Hide';
 
       if (!ref) {
+        btn.disabled = true;
         chkBox.innerHTML = '<div class="hint" style="padding:10px 14px;background:var(--sunk);border-radius:8px">Loading reference translation...</div>';
-        ref = await fetchSuggestedTranslation(viText);
+        try {
+          ref = await fetchSuggestedTranslation(viText);
+        } finally {
+          btn.disabled = false;
+        }
+        if (!container.isConnected || !chkBox.isConnected) return;
+      }
+
+      if (!ref) {
+        chkBox.innerHTML = buildOfflineNoticeHtml('');
+        return;
       }
 
       chkBox.innerHTML = `
         <div style="background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:13.5px">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
             <span style="font-weight:700;color:var(--good)">REFERENCE ANSWER:</span>
-            ${ref ? `<button class="btn ghost btn-speak-ref" data-say="${esc(ref)}" title="Listen to reference" style="padding:2px 8px;font-size:11.5px">Listen</button>` : ''}
+            <button class="btn ghost btn-speak-ref" data-say="${esc(ref)}" title="Listen to reference" style="padding:2px 8px;font-size:11.5px">Listen</button>
           </div>
           <div style="font-size:15px;font-weight:700;color:var(--ink)">
-            ${esc(ref || 'Reference answer being updated')}
+            ${esc(ref)}
           </div>
         </div>
       `;
@@ -634,6 +662,7 @@ function updateUnitStatsUI(container, currentUnit) {
   // Check Answer Event
   container.querySelectorAll('.btn-check-item').forEach(btn => {
     btn.onclick = async () => {
+      if (btn.disabled) return;
       const itemId = Number(btn.dataset.id);
       const viText = btn.dataset.vi;
       let ref = btn.dataset.ref;
@@ -662,17 +691,31 @@ function updateUnitStatsUI(container, currentUnit) {
         return;
       }
 
+      btn.disabled = true;
       chkBox.style.display = 'block';
       chkBox.dataset.revealed = 'false';
       chkBox.innerHTML = '<div class="hint" style="padding:10px 14px;background:var(--sunk);border-radius:8px">Analyzing and evaluating translation...</div>';
-      btn.textContent = 'Hide Answer';
-      uState.checked[itemId] = true;
+      btn.textContent = 'Checking...';
 
-      if (!ref) {
-        ref = await fetchSuggestedTranslation(viText);
+      let evalRes = null;
+      try {
+        if (!ref) {
+          ref = await fetchSuggestedTranslation(viText);
+        }
+        if (!container.isConnected || !chkBox.isConnected) return;
+        if (!ref) {
+          chkBox.innerHTML = buildOfflineNoticeHtml(userVal);
+          btn.textContent = 'Hide Answer';
+          return;
+        }
+        evalRes = await evaluateTranslation(userVal, ref, viText);
+      } finally {
+        btn.disabled = false;
+        if (btn.textContent === 'Checking...') btn.textContent = 'Hide Answer';
       }
 
-      const evalRes = await evaluateTranslation(userVal, ref, viText);
+      if (!container.isConnected || !chkBox.isConnected || !evalRes) return;
+      uState.checked[itemId] = true;
       evalRes.ref = ref;
       uState.eval = uState.eval || {};
       uState.eval[itemId] = evalRes;
@@ -917,6 +960,7 @@ function renderParasSection(container) {
   // Reveal Passage Section Event
   container.querySelectorAll('.btn-reveal-para-seg').forEach(btn => {
     btn.onclick = async () => {
+      if (btn.disabled) return;
       const segId = Number(btn.dataset.seg);
       const viText = btn.dataset.vi;
       const chkBox = container.querySelector('#check-para-box-' + segId);
@@ -932,18 +976,31 @@ function renderParasSection(container) {
       chkBox.style.display = 'block';
       chkBox.dataset.revealed = 'true';
       btn.textContent = 'Hide';
-      chkBox.innerHTML = '<div class="hint" style="padding:10px 14px;background:var(--sunk);border-radius:8px">Loading reference translation...</div>';
+      let ref = btn.dataset.en;
+      if (!ref) {
+        btn.disabled = true;
+        chkBox.innerHTML = '<div class="hint" style="padding:10px 14px;background:var(--sunk);border-radius:8px">Loading reference translation...</div>';
+        try {
+          ref = await fetchSuggestedTranslation(viText);
+        } finally {
+          btn.disabled = false;
+        }
+        if (!container.isConnected || !chkBox.isConnected) return;
+      }
 
-      const ref = btn.dataset.en || await fetchSuggestedTranslation(viText);
+      if (!ref) {
+        chkBox.innerHTML = buildOfflineNoticeHtml('');
+        return;
+      }
 
       chkBox.innerHTML = `
         <div style="background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:13.5px">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
             <span style="font-weight:700;color:var(--good)">REFERENCE ANSWER:</span>
-            ${ref ? `<button class="btn ghost btn-speak-ref" data-say="${esc(ref)}" title="Listen to reference" style="padding:2px 8px;font-size:11.5px">Listen</button>` : ''}
+            <button class="btn ghost btn-speak-ref" data-say="${esc(ref)}" title="Listen to reference" style="padding:2px 8px;font-size:11.5px">Listen</button>
           </div>
           <div style="font-size:15px;font-weight:700;color:var(--ink)">
-            ${esc(ref || 'Reference answer being updated')}
+            ${esc(ref)}
           </div>
         </div>
       `;
@@ -958,6 +1015,7 @@ function renderParasSection(container) {
   // Check Answer Event
   container.querySelectorAll('.btn-check-para-seg').forEach(btn => {
     btn.onclick = async () => {
+      if (btn.disabled) return;
       const segId = Number(btn.dataset.seg);
       const viText = btn.dataset.vi;
       const chkBox = container.querySelector('#check-para-box-' + segId);
@@ -985,14 +1043,32 @@ function renderParasSection(container) {
         return;
       }
 
+      btn.disabled = true;
       chkBox.style.display = 'block';
       chkBox.dataset.revealed = 'false';
       chkBox.innerHTML = '<div class="hint" style="padding:10px 14px;background:var(--sunk);border-radius:8px">Analyzing and evaluating translation...</div>';
-      btn.textContent = 'Hide Answer';
-      pState.checked[segId] = true;
+      btn.textContent = 'Checking...';
 
-      const ref = btn.dataset.en || await fetchSuggestedTranslation(viText);
-      const evalRes = await evaluateTranslation(userVal, ref, viText);
+      let ref = btn.dataset.en;
+      let evalRes = null;
+      try {
+        if (!ref) {
+          ref = await fetchSuggestedTranslation(viText);
+        }
+        if (!container.isConnected || !chkBox.isConnected) return;
+        if (!ref) {
+          chkBox.innerHTML = buildOfflineNoticeHtml(userVal);
+          btn.textContent = 'Hide Answer';
+          return;
+        }
+        evalRes = await evaluateTranslation(userVal, ref, viText);
+      } finally {
+        btn.disabled = false;
+        if (btn.textContent === 'Checking...') btn.textContent = 'Hide Answer';
+      }
+
+      if (!container.isConnected || !chkBox.isConnected || !evalRes) return;
+      pState.checked[segId] = true;
       evalRes.ref = ref;
       pState.eval = pState.eval || {};
       pState.eval[segId] = evalRes;
@@ -1206,6 +1282,7 @@ function renderTensesSection(container) {
   // Reveal Tense Event
   container.querySelectorAll('.btn-reveal-tense').forEach(btn => {
     btn.onclick = async () => {
+      if (btn.disabled) return;
       const itemId = Number(btn.dataset.id);
       const viText = btn.dataset.vi;
       const chkBox = container.querySelector('#check-tense-box-' + itemId);
@@ -1221,18 +1298,31 @@ function renderTensesSection(container) {
       chkBox.style.display = 'block';
       chkBox.dataset.revealed = 'true';
       btn.textContent = 'Hide';
-      chkBox.innerHTML = '<div class="hint" style="padding:10px 14px;background:var(--sunk);border-radius:8px">Loading reference translation...</div>';
+      let ref = btn.dataset.en;
+      if (!ref) {
+        btn.disabled = true;
+        chkBox.innerHTML = '<div class="hint" style="padding:10px 14px;background:var(--sunk);border-radius:8px">Loading reference translation...</div>';
+        try {
+          ref = await fetchSuggestedTranslation(viText);
+        } finally {
+          btn.disabled = false;
+        }
+        if (!container.isConnected || !chkBox.isConnected) return;
+      }
 
-      const ref = btn.dataset.en || await fetchSuggestedTranslation(viText);
+      if (!ref) {
+        chkBox.innerHTML = buildOfflineNoticeHtml('');
+        return;
+      }
 
       chkBox.innerHTML = `
         <div style="background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:13.5px">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
             <span style="font-weight:700;color:var(--good)">REFERENCE ANSWER:</span>
-            ${ref ? `<button class="btn ghost btn-speak-ref" data-say="${esc(ref)}" title="Listen to reference" style="padding:2px 8px;font-size:11.5px">Listen</button>` : ''}
+            <button class="btn ghost btn-speak-ref" data-say="${esc(ref)}" title="Listen to reference" style="padding:2px 8px;font-size:11.5px">Listen</button>
           </div>
           <div style="font-size:15px;font-weight:700;color:var(--ink)">
-            ${esc(ref || 'Reference answer being updated')}
+            ${esc(ref)}
           </div>
         </div>
       `;
@@ -1247,6 +1337,7 @@ function renderTensesSection(container) {
   // Check Answer Event
   container.querySelectorAll('.btn-check-tense').forEach(btn => {
     btn.onclick = async () => {
+      if (btn.disabled) return;
       const itemId = Number(btn.dataset.id);
       const viText = btn.dataset.vi;
       const chkBox = container.querySelector('#check-tense-box-' + itemId);
@@ -1274,14 +1365,32 @@ function renderTensesSection(container) {
         return;
       }
 
+      btn.disabled = true;
       chkBox.style.display = 'block';
       chkBox.dataset.revealed = 'false';
       chkBox.innerHTML = '<div class="hint" style="padding:10px 14px;background:var(--sunk);border-radius:8px">Analyzing and evaluating translation...</div>';
-      btn.textContent = 'Hide Answer';
-      tState.checked[itemId] = true;
+      btn.textContent = 'Checking...';
 
-      const ref = btn.dataset.en || await fetchSuggestedTranslation(viText);
-      const evalRes = await evaluateTranslation(userVal, ref, viText);
+      let ref = btn.dataset.en;
+      let evalRes = null;
+      try {
+        if (!ref) {
+          ref = await fetchSuggestedTranslation(viText);
+        }
+        if (!container.isConnected || !chkBox.isConnected) return;
+        if (!ref) {
+          chkBox.innerHTML = buildOfflineNoticeHtml(userVal);
+          btn.textContent = 'Hide Answer';
+          return;
+        }
+        evalRes = await evaluateTranslation(userVal, ref, viText);
+      } finally {
+        btn.disabled = false;
+        if (btn.textContent === 'Checking...') btn.textContent = 'Hide Answer';
+      }
+
+      if (!container.isConnected || !chkBox.isConnected || !evalRes) return;
+      tState.checked[itemId] = true;
       evalRes.ref = ref;
       tState.eval = tState.eval || {};
       tState.eval[itemId] = evalRes;

@@ -1655,8 +1655,9 @@ export const GRAMMAR_TOPICS = [
       {
         "id": "modal_verbs_q21",
         "num": 21,
-        "stem": "Peter ---- come with us tonight, but he isn’t very sure. a, must",
+        "stem": "Peter ---- come with us tonight, but he isn’t very sure.",
         "options": {
+          "A": "must",
           "B": "may",
           "C": "can",
           "D": "will"
@@ -2914,11 +2915,12 @@ export const GRAMMAR_TOPICS = [
         "stem": "The presentation was --- seamlessly, giving an impressive image of the team.",
         "options": {
           "A": "conduct",
-          "D": "conductor",
-          "C": "conducting"
+          "B": "conducted",
+          "C": "conducting",
+          "D": "conductor"
         },
         "answer": "B",
-        "explanation": "Chủ ngữ 'The presentation' là vật nên sau 'was' cần quá khứ phân từ (V-ed) để tạo thể bị động 'was conducted' (được tiến hành). Lưu ý: đáp án B ('conducted') bị thiếu trong dữ liệu đề bài."
+        "explanation": "Chủ ngữ 'The presentation' là vật nên sau 'was' cần quá khứ phân từ (V-ed) để tạo thể bị động 'was conducted' (được tiến hành)."
       },
       {
         "id": "parts_of_speech_1_q74",
@@ -4041,7 +4043,8 @@ export const GRAMMAR_TOPICS = [
         "options": {
           "A": "length",
           "B": "lengthen",
-          "C": "lengthened"
+          "C": "lengthened",
+          "D": "lengthy"
         },
         "answer": "B",
         "explanation": "Cấu trúc 'decide to + V0' nên cần động từ nguyên mẫu 'lengthen' (kéo dài)."
@@ -4391,7 +4394,8 @@ export const GRAMMAR_TOPICS = [
         "options": {
           "A": "suggestions",
           "B": "suggest",
-          "C": "suggestible"
+          "C": "suggestible",
+          "D": "suggesting"
         },
         "answer": "A",
         "explanation": "Cấu trúc 'find + O (cụm danh từ) + to be + adj'. Cần một danh từ hoàn thiện cụm danh từ 'Lola’s restaurant ----', nên chọn 'suggestions' (những gợi ý về nhà hàng của Lola)."
@@ -5530,7 +5534,8 @@ export const GRAMMAR_TOPICS = [
         "options": {
           "A": "prevention",
           "B": "preventable",
-          "C": "prevent"
+          "C": "prevent",
+          "D": "preventive"
         },
         "answer": "C",
         "explanation": "Sau 'to' trong cấu trúc động từ nguyên mẫu (to-infinitive) cần một động từ nguyên thể. 'Prevent' (ngăn ngừa) phù hợp với cấu trúc 'prevent sth from V-ing'."
@@ -5885,12 +5890,12 @@ export const GRAMMAR_TOPICS = [
       {
         "id": "pronouns_q1",
         "num": 1,
-        "stem": "​Which thief got a fright? ---- with the money.",
+        "stem": "Which thief got a fright? ---- with the money.",
         "options": {
-          "A": "​He",
-          "B": "​Him",
-          "C": "​That",
-          "D": "​The one"
+          "A": "He",
+          "B": "Him",
+          "C": "That",
+          "D": "The one"
         },
         "answer": "D",
         "explanation": "Dùng đại từ thay thế 'The one' để thay cho danh từ đếm được số ít 'thief' đã nhắc trước đó và được bổ nghĩa bởi cụm giới từ 'with the money'."
@@ -5898,12 +5903,12 @@ export const GRAMMAR_TOPICS = [
       {
         "id": "pronouns_q2",
         "num": 2,
-        "stem": "Erna's friends will be on the coast. That's where ​of them will be.",
+        "stem": "Erna's friends will be on the coast. That's where ------- of them will be.",
         "options": {
-          "A": "​more",
-          "B": "​the most",
-          "C": "​most",
-          "D": "​the more"
+          "A": "more",
+          "B": "the most",
+          "C": "most",
+          "D": "the more"
         },
         "answer": "C",
         "explanation": "Cấu trúc 'most of + đại từ tân ngữ' (most of them) mang nghĩa 'hầu hết họ'; không dùng 'the most of' hay 'more/the more' trong ngữ cảnh không có so sánh."
@@ -5912,19 +5917,24 @@ export const GRAMMAR_TOPICS = [
         "id": "pronouns_q3",
         "num": 3,
         "stem": "Which boxes contained clothing?",
-        "options": {},
+        "options": {
+          "A": "The ones",
+          "B": "The one",
+          "C": "That one",
+          "D": "This one"
+        },
         "answer": "A",
-        "explanation": "Câu hỏi bị thiếu các phương án lựa chọn (options trống) nên tạm chọn A. Về ngữ pháp, vì 'boxes' là danh từ số nhiều nên câu trả lời thường dùng đại từ thay thế số nhiều như 'The ones' hoặc 'Those'."
+        "explanation": "Vì 'boxes' là danh từ số nhiều nên dùng đại từ thay thế số nhiều 'The ones' (những cái đó)."
       },
       {
         "id": "pronouns_q4",
         "num": 4,
-        "stem": "​He wasn’t noticed by​as he crept off the boat.",
+        "stem": "He wasn’t noticed by ------- as he crept off the boat.",
         "options": {
-          "A": "​no one",
-          "B": "​none",
-          "C": "​anyone",
-          "D": "​not one"
+          "A": "no one",
+          "B": "none",
+          "C": "anyone",
+          "D": "not one"
         },
         "answer": "C",
         "explanation": "Câu đã mang nghĩa phủ định ('wasn’t noticed') nên dùng đại từ bất định 'anyone' để tránh lỗi phủ định kép (loại no one, none, not one)."
@@ -5932,12 +5942,12 @@ export const GRAMMAR_TOPICS = [
       {
         "id": "pronouns_q5",
         "num": 5,
-        "stem": "​John is a cousin of ----.",
+        "stem": "John is a cousin of ----.",
         "options": {
-          "A": "​him",
-          "B": "​his",
-          "C": "​he",
-          "D": "​himself"
+          "A": "him",
+          "B": "his",
+          "C": "he",
+          "D": "himself"
         },
         "answer": "B",
         "explanation": "Cấu trúc sở hữu kép 'a/an + danh từ + of + đại từ sở hữu'; 'his' thay cho 'his cousins' (một người anh/em họ của anh ấy)."
@@ -5947,10 +5957,10 @@ export const GRAMMAR_TOPICS = [
         "num": 6,
         "stem": "John, what is that noise? Is there --- on the street?",
         "options": {
-          "A": "​something",
-          "B": "​nothing",
-          "C": "​anything",
-          "D": "​none thing"
+          "A": "something",
+          "B": "nothing",
+          "C": "anything",
+          "D": "none thing"
         },
         "answer": "C",
         "explanation": "Trong câu nghi vấn ('Is there...?'), dùng đại từ bất định 'anything' để hỏi xem có thứ gì đó hay không."
@@ -5960,10 +5970,10 @@ export const GRAMMAR_TOPICS = [
         "num": 7,
         "stem": "Please take these papers and give --- to me.",
         "options": {
-          "A": "​them",
-          "B": "​it",
-          "C": "​one",
-          "D": "​that"
+          "A": "them",
+          "B": "it",
+          "C": "one",
+          "D": "that"
         },
         "answer": "A",
         "explanation": "Chỗ trống làm tân ngữ cho động từ 'give' và thay thế cho danh từ số nhiều 'these papers', nên dùng đại từ tân ngữ số nhiều 'them'."
@@ -5971,12 +5981,12 @@ export const GRAMMAR_TOPICS = [
       {
         "id": "pronouns_q8",
         "num": 8,
-        "stem": "​Tom asked Ann and​about the new theater.",
+        "stem": "Tom asked Ann and ------- about the new theater.",
         "options": {
-          "A": "​I",
-          "B": "​my",
-          "C": "​me",
-          "D": "​self"
+          "A": "I",
+          "B": "my",
+          "C": "me",
+          "D": "self"
         },
         "answer": "C",
         "explanation": "Chỗ trống đứng sau động từ 'asked' (cùng với 'Ann') đóng vai trò tân ngữ nên phải dùng đại từ nhân xưng tân ngữ 'me'."
@@ -5984,12 +5994,12 @@ export const GRAMMAR_TOPICS = [
       {
         "id": "pronouns_q9",
         "num": 9,
-        "stem": "​Janie and --- live in an apartment.",
+        "stem": "Janie and --- live in an apartment.",
         "options": {
-          "A": "​me",
-          "B": "​my",
-          "C": "​self",
-          "D": "​I"
+          "A": "me",
+          "B": "my",
+          "C": "self",
+          "D": "I"
         },
         "answer": "D",
         "explanation": "Chỗ trống đứng trước động từ chính 'live' (cùng với 'Janie') đóng vai trò chủ ngữ nên phải dùng đại từ nhân xưng chủ ngữ 'I'."
@@ -5999,10 +6009,10 @@ export const GRAMMAR_TOPICS = [
         "num": 10,
         "stem": "Tom is going to lose --- job.",
         "options": {
-          "A": "​him",
-          "B": "​his",
-          "C": "​he",
-          "D": "​he’s"
+          "A": "him",
+          "B": "his",
+          "C": "he",
+          "D": "he’s"
         },
         "answer": "B",
         "explanation": "Trước danh từ 'job' cần một tính từ sở hữu tương ứng với chủ ngữ 'Tom', do đó chọn 'his'."
@@ -6010,12 +6020,12 @@ export const GRAMMAR_TOPICS = [
       {
         "id": "pronouns_q11",
         "num": 11,
-        "stem": "A very large snake killed​victims.",
+        "stem": "A very large snake killed ------- victims.",
         "options": {
-          "A": "​its",
-          "B": "​his",
-          "C": "​her",
-          "D": "​it"
+          "A": "its",
+          "B": "his",
+          "C": "her",
+          "D": "it"
         },
         "answer": "A",
         "explanation": "Trước danh từ 'victims' cần một tính từ sở hữu tương ứng với chủ ngữ chỉ động vật số ít 'A very large snake', do đó chọn 'its'."
@@ -6025,10 +6035,10 @@ export const GRAMMAR_TOPICS = [
         "num": 12,
         "stem": "I don’t want you to pay for me. I’ll pay for -----",
         "options": {
-          "A": "​me",
-          "B": "​yourself",
-          "C": "​myself",
-          "D": "​mine"
+          "A": "me",
+          "B": "yourself",
+          "C": "myself",
+          "D": "mine"
         },
         "answer": "C",
         "explanation": "Chủ ngữ ('I') và tân ngữ chỉ cùng một người nên dùng đại từ phản thân tương ứng là 'myself' (tự trả tiền cho bản thân)."
@@ -6038,10 +6048,10 @@ export const GRAMMAR_TOPICS = [
         "num": 13,
         "stem": "It’s our own fault. We blame ---",
         "options": {
-          "A": "​our",
-          "B": "​us",
-          "C": "​ourselves",
-          "D": "​ours"
+          "A": "our",
+          "B": "us",
+          "C": "ourselves",
+          "D": "ours"
         },
         "answer": "C",
         "explanation": "Chủ ngữ ('We') và tân ngữ chỉ cùng một đối tượng nên dùng đại từ phản thân 'ourselves' (chúng tôi tự trách bản thân mình)."
@@ -6051,10 +6061,10 @@ export const GRAMMAR_TOPICS = [
         "num": 14,
         "stem": "Tom and Ann stood in front of the mirror and looked at ----",
         "options": {
-          "A": "​each other",
-          "B": "​themselves",
-          "C": "​them",
-          "D": "​herself"
+          "A": "each other",
+          "B": "themselves",
+          "C": "them",
+          "D": "herself"
         },
         "answer": "B",
         "explanation": "Tom và Ann đứng trước gương và nhìn thấy hình ảnh của chính mình trong gương, nên dùng đại từ phản thân số nhiều 'themselves'."
@@ -6064,10 +6074,10 @@ export const GRAMMAR_TOPICS = [
         "num": 15,
         "stem": "Tom looked at Ann, Ann looked at Tom. They looked at -----",
         "options": {
-          "A": "​themselves",
-          "B": "​them",
-          "C": "​each other",
-          "D": "​together"
+          "A": "themselves",
+          "B": "them",
+          "C": "each other",
+          "D": "together"
         },
         "answer": "C",
         "explanation": "Tom nhìn Ann và Ann nhìn Tom là hành động tác động qua lại giữa hai người, nên dùng đại từ tương hỗ 'each other' (lẫn nhau)."
@@ -6075,12 +6085,12 @@ export const GRAMMAR_TOPICS = [
       {
         "id": "pronouns_q16",
         "num": 16,
-        "stem": "James is very interested in Mathematics and​applications.",
+        "stem": "James is very interested in Mathematics and ------- applications.",
         "options": {
-          "A": "​its",
-          "B": "​their",
-          "C": "​them",
-          "D": "​it"
+          "A": "its",
+          "B": "their",
+          "C": "them",
+          "D": "it"
         },
         "answer": "A",
         "explanation": "Mathematics là danh từ chỉ môn học (số ít không đếm được), nên cần tính từ sở hữu số ít 'its' đứng trước danh từ 'applications'."
@@ -6090,10 +6100,10 @@ export const GRAMMAR_TOPICS = [
         "num": 17,
         "stem": "My picture is different from ---",
         "options": {
-          "A": "​them",
-          "B": "​theirs",
-          "C": "​they",
-          "D": "​themselves"
+          "A": "them",
+          "B": "theirs",
+          "C": "they",
+          "D": "themselves"
         },
         "answer": "B",
         "explanation": "Cần đại từ sở hữu 'theirs' (= their picture) đứng sau giới từ 'from' để so sánh tương đương với 'My picture'."
@@ -6103,10 +6113,10 @@ export const GRAMMAR_TOPICS = [
         "num": 18,
         "stem": "He asked --- to leave the office then.",
         "options": {
-          "A": "​our",
-          "B": "​we",
-          "C": "​us",
-          "D": "​ours"
+          "A": "our",
+          "B": "we",
+          "C": "us",
+          "D": "ours"
         },
         "answer": "C",
         "explanation": "Theo cấu trúc 'ask + O + to-V', vị trí sau động từ 'asked' cần một đại từ tân ngữ là 'us'."
@@ -6116,10 +6126,10 @@ export const GRAMMAR_TOPICS = [
         "num": 19,
         "stem": "Mr. Scott has a garage. It is ---",
         "options": {
-          "A": "​to him",
-          "B": "​of him",
-          "C": "​of his",
-          "D": "​his"
+          "A": "to him",
+          "B": "of him",
+          "C": "of his",
+          "D": "his"
         },
         "answer": "D",
         "explanation": "Cần đại từ sở hữu 'his' (= his garage) đứng độc lập sau động từ 'is' để chỉ sự sở hữu."
@@ -6127,12 +6137,12 @@ export const GRAMMAR_TOPICS = [
       {
         "id": "pronouns_q20",
         "num": 20,
-        "stem": "​Did--- happen? No, nothing happened.",
+        "stem": "Did--- happen? No, nothing happened.",
         "options": {
-          "A": "​nothing",
-          "B": "​anything",
-          "C": "​any",
-          "D": "​a thing"
+          "A": "nothing",
+          "B": "anything",
+          "C": "any",
+          "D": "a thing"
         },
         "answer": "B",
         "explanation": "Trong câu nghi vấn (Did ... happen?), dùng đại từ bất định 'anything' để hỏi về sự việc nào đó."
@@ -6142,10 +6152,10 @@ export const GRAMMAR_TOPICS = [
         "num": 21,
         "stem": "Neither of us spoke = We ---",
         "options": {
-          "A": "​neither spoke",
-          "B": "​either spoke",
-          "C": "​both didn’t speak",
-          "D": "​neither didn’t speak"
+          "A": "neither spoke",
+          "B": "either spoke",
+          "C": "both didn’t speak",
+          "D": "neither didn’t speak"
         },
         "answer": "C",
         "explanation": "'Neither of us spoke' (không ai trong hai chúng tôi nói) tương đương với 'We both didn't speak'; loại D vì phủ định kép, loại A vì sai cấu trúc vị trí của 'neither', loại B vì sai nghĩa."
@@ -6155,10 +6165,10 @@ export const GRAMMAR_TOPICS = [
         "num": 22,
         "stem": "This note is only a reminder. It’s ----",
         "options": {
-          "A": "​nothing",
-          "B": "​no one",
-          "C": "​anything",
-          "D": "​everything"
+          "A": "nothing",
+          "B": "no one",
+          "C": "anything",
+          "D": "everything"
         },
         "answer": "A",
         "explanation": "Dựa vào ngữ cảnh (chỉ là một lời nhắc, không có gì quan trọng), cần đại từ bất định chỉ vật mang nghĩa phủ định 'nothing'; 'no one' dùng cho người, 'anything' và 'everything' không hợp nghĩa/ngữ pháp."
@@ -6166,12 +6176,12 @@ export const GRAMMAR_TOPICS = [
       {
         "id": "pronouns_q23",
         "num": 23,
-        "stem": "I am only interested in doing nothing. That’s​I’m interested in.",
+        "stem": "I am only interested in doing nothing. That’s ------- I’m interested in.",
         "options": {
-          "A": "​only",
-          "B": "​the one",
-          "C": "​anything",
-          "D": "​the only"
+          "A": "only",
+          "B": "the one",
+          "C": "anything",
+          "D": "the only"
         },
         "answer": "B",
         "explanation": "Cần cụm đại từ 'the one' làm tiền ngữ cho mệnh đề quan hệ rút gọn '(that) I'm interested in'; 'only' và 'the only' thiếu danh từ đi kèm, còn 'anything' không phù hợp ngữ cảnh."
@@ -6179,12 +6189,12 @@ export const GRAMMAR_TOPICS = [
       {
         "id": "pronouns_q24",
         "num": 24,
-        "stem": "The porter and I looked at each other,​both smiled.",
+        "stem": "The porter and I looked at each other, ------- both smiled.",
         "options": {
-          "A": "​I",
-          "B": "​he",
-          "C": "​we",
-          "D": "​they"
+          "A": "I",
+          "B": "he",
+          "C": "we",
+          "D": "they"
         },
         "answer": "C",
         "explanation": "Đại từ nhân xưng làm chủ ngữ thay thế cho 'The porter and I' (ngôi thứ nhất số nhiều) là 'we' ('we both smiled')."
@@ -6194,10 +6204,10 @@ export const GRAMMAR_TOPICS = [
         "num": 25,
         "stem": "Do you like my picture? It’s ----",
         "options": {
-          "A": "​a new",
-          "B": "​one new",
-          "C": "​new one",
-          "D": "​a new one"
+          "A": "a new",
+          "B": "one new",
+          "C": "new one",
+          "D": "a new one"
         },
         "answer": "D",
         "explanation": "Dùng đại từ 'one' để thay thế cho danh từ đếm được số ít 'picture'; khi có tính từ 'new' đứng trước cần thêm mạo từ 'a' tạo thành 'a new one'."
@@ -6205,12 +6215,12 @@ export const GRAMMAR_TOPICS = [
       {
         "id": "pronouns_q26",
         "num": 26,
-        "stem": "I doubt whether​could read your letter, your hand writing is really terrible.",
+        "stem": "I doubt whether ------- could read your letter, your hand writing is really terrible.",
         "options": {
-          "A": "​somebody",
-          "B": "​anybody",
-          "C": "​nobody",
-          "D": "​everybody"
+          "A": "somebody",
+          "B": "anybody",
+          "C": "nobody",
+          "D": "everybody"
         },
         "answer": "B",
         "explanation": "Sau động từ và liên từ mang nghĩa nghi ngờ ('doubt whether'), dùng đại từ bất định nhóm 'any-' là 'anybody'."
@@ -6220,10 +6230,10 @@ export const GRAMMAR_TOPICS = [
         "num": 27,
         "stem": "They told --- there was nothing to be affair of.",
         "options": {
-          "A": "​them",
-          "B": "​their",
-          "C": "​they",
-          "D": "​themselves"
+          "A": "them",
+          "B": "their",
+          "C": "they",
+          "D": "themselves"
         },
         "answer": "D",
         "explanation": "Chủ ngữ 'They' thực hiện hành động hướng về chính mình (tự nhủ với bản thân) nên phải dùng đại từ phản thân 'themselves'."
@@ -6231,12 +6241,12 @@ export const GRAMMAR_TOPICS = [
       {
         "id": "pronouns_q28",
         "num": 28,
-        "stem": "There isn’t​in the next room.",
+        "stem": "There isn’t ------- in the next room.",
         "options": {
-          "A": "​nobody",
-          "B": "​no one",
-          "C": "​any one",
-          "D": "​someone"
+          "A": "nobody",
+          "B": "no one",
+          "C": "any one",
+          "D": "someone"
         },
         "answer": "C",
         "explanation": "Trong câu phủ định ('There isn't'), dùng 'any one' để tránh lỗi phủ định kép (loại 'nobody', 'no one') và thay cho 'someone'."
@@ -6246,10 +6256,10 @@ export const GRAMMAR_TOPICS = [
         "num": 29,
         "stem": "Have you learned by heart all those five poems? I have learned",
         "options": {
-          "A": "​both of them",
-          "B": "​either of them",
-          "C": "​neither of them",
-          "D": "​none of them"
+          "A": "both of them",
+          "B": "either of them",
+          "C": "neither of them",
+          "D": "none of them"
         },
         "answer": "D",
         "explanation": "'All those five poems' gồm 5 bài thơ (từ 3 đối tượng trở lên) nên dùng 'none of them'; 'both', 'either' và 'neither' chỉ dùng cho 2 đối tượng."
@@ -6259,10 +6269,10 @@ export const GRAMMAR_TOPICS = [
         "num": 30,
         "stem": "They compete ----",
         "options": {
-          "A": "​against one another",
-          "B": "​the one against the other",
-          "C": "​each against the other",
-          "D": "​against each other"
+          "A": "against one another",
+          "B": "the one against the other",
+          "C": "each against the other",
+          "D": "against each other"
         },
         "answer": "D",
         "explanation": "Cụm động từ 'compete against' đi cùng đại từ tương hỗ tạo thành 'compete against each other' (cạnh tranh lẫn nhau), là cách dùng chuẩn và phổ biến nhất; loại B và C vì sai trật tự giới từ."
@@ -6272,9 +6282,10 @@ export const GRAMMAR_TOPICS = [
         "num": 31,
         "stem": "She gives her children everything ---- they want.",
         "options": {
-          "A": "​that",
-          "B": "​who",
-          "C": "what"
+          "A": "that",
+          "B": "who",
+          "C": "what",
+          "D": "which"
         },
         "answer": "A",
         "explanation": "Sau đại từ bất định 'everything', dùng đại từ quan hệ 'that' để giới thiệu mệnh đề quan hệ xác định (không dùng 'who' cho vật hay 'what' khi đã có tiền ngữ)."
@@ -6284,10 +6295,10 @@ export const GRAMMAR_TOPICS = [
         "num": 32,
         "stem": "Tell me --- you want and I will try to help you.",
         "options": {
-          "A": "​that",
-          "B": "​what",
-          "C": "​who",
-          "D": "​which"
+          "A": "that",
+          "B": "what",
+          "C": "who",
+          "D": "which"
         },
         "answer": "B",
         "explanation": "Cần đại từ quan hệ không có tiền ngữ mang nghĩa 'điều mà' (= the thing that) làm tân ngữ cho động từ 'tell', nên chọn 'what'."
@@ -6297,10 +6308,10 @@ export const GRAMMAR_TOPICS = [
         "num": 33,
         "stem": "The place --- we spent our holiday was really beautiful",
         "options": {
-          "A": "​what",
-          "B": "​who",
-          "C": "​where",
-          "D": "​which"
+          "A": "what",
+          "B": "who",
+          "C": "where",
+          "D": "which"
         },
         "answer": "C",
         "explanation": "Mệnh đề 'we spent our holiday' đã đầy đủ chủ ngữ và tân ngữ, không có giới từ chỉ nơi chốn phía sau, nên cần trạng từ quan hệ 'where' (= at/in which) thay cho 'the place'."
@@ -6310,10 +6321,10 @@ export const GRAMMAR_TOPICS = [
         "num": 34,
         "stem": "What was the name of the girl ---- passport was stolen?",
         "options": {
-          "A": "​whose",
-          "B": "​who",
-          "C": "​which",
-          "D": "​when"
+          "A": "whose",
+          "B": "who",
+          "C": "which",
+          "D": "when"
         },
         "answer": "A",
         "explanation": "Đứng trước danh từ 'passport' để chỉ mối quan hệ sở hữu với danh từ chỉ người 'the girl' (hộ chiếu của cô gái), nên dùng đại từ quan hệ sở hữu 'whose'."
@@ -6321,12 +6332,12 @@ export const GRAMMAR_TOPICS = [
       {
         "id": "pronouns_q35",
         "num": 35,
-        "stem": "The bed​I slept in was too soft.",
+        "stem": "The bed ------- I slept in was too soft.",
         "options": {
-          "A": "​who",
-          "B": "​which",
-          "C": "​where",
-          "D": "​when"
+          "A": "who",
+          "B": "which",
+          "C": "where",
+          "D": "when"
         },
         "answer": "B",
         "explanation": "Đã có giới từ 'in' sau động từ 'slept', nên không dùng 'where' mà phải dùng đại từ quan hệ 'which' để thay thế cho danh từ chỉ vật 'the bed' và làm tân ngữ cho giới từ 'in'."
@@ -6336,10 +6347,10 @@ export const GRAMMAR_TOPICS = [
         "num": 36,
         "stem": "Nora is the only person ---- understands me.",
         "options": {
-          "A": "​which",
-          "B": "​who",
-          "C": "​what",
-          "D": "​whose"
+          "A": "which",
+          "B": "who",
+          "C": "what",
+          "D": "whose"
         },
         "answer": "B",
         "explanation": "Cần đại từ quan hệ thay thế cho danh từ chỉ người 'the only person' và làm chủ ngữ cho động từ 'understands'; trong 4 đáp án chỉ có 'who' phù hợp."
@@ -6347,12 +6358,12 @@ export const GRAMMAR_TOPICS = [
       {
         "id": "pronouns_q37",
         "num": 37,
-        "stem": "The hotel​we stayed was not clean.",
+        "stem": "The hotel ------- we stayed was not clean.",
         "options": {
-          "A": "​who",
-          "B": "​that",
-          "C": "​what",
-          "D": "​whom"
+          "A": "who",
+          "B": "that",
+          "C": "what",
+          "D": "whom"
         },
         "answer": "B",
         "explanation": "Loại trừ: 'who/whom' chỉ dùng cho người, 'what' không đứng sau danh từ tiền ngữ 'the hotel'. Do đó chỉ có 'that' có thể đóng vai trò đại từ/trạng từ quan hệ bổ nghĩa cho 'the hotel'."
@@ -6362,10 +6373,10 @@ export const GRAMMAR_TOPICS = [
         "num": 38,
         "stem": "The reason --- I called him was to invite him to a party.",
         "options": {
-          "A": "​what",
-          "B": "​when",
-          "C": "​why",
-          "D": "​which"
+          "A": "what",
+          "B": "when",
+          "C": "why",
+          "D": "which"
         },
         "answer": "C",
         "explanation": "Cấu trúc 'The reason why + S + V' dùng trạng từ quan hệ 'why' để chỉ lý do."
@@ -6373,12 +6384,12 @@ export const GRAMMAR_TOPICS = [
       {
         "id": "pronouns_q39",
         "num": 39,
-        "stem": "The dress didn’t fit her, so she took it back to the shop​she had bought it.",
+        "stem": "The dress didn’t fit her, so she took it back to the shop ------- she had bought it.",
         "options": {
-          "A": "​where",
-          "B": "​which",
-          "C": "​what",
-          "D": "​when"
+          "A": "where",
+          "B": "which",
+          "C": "what",
+          "D": "when"
         },
         "answer": "A",
         "explanation": "Mệnh đề 'she had bought it' đã đầy đủ thành phần và không có giới từ chỉ địa điểm đi kèm, nên dùng trạng từ quan hệ 'where' (= at/in which) để bổ nghĩa cho 'the shop'."
@@ -6386,12 +6397,12 @@ export const GRAMMAR_TOPICS = [
       {
         "id": "pronouns_q40",
         "num": 40,
-        "stem": "Everybody​went to the party enjoyed it very much,",
+        "stem": "Everybody ------- went to the party enjoyed it very much,",
         "options": {
-          "A": "​that",
-          "B": "​whose",
-          "C": "​which",
-          "D": "​when"
+          "A": "that",
+          "B": "whose",
+          "C": "which",
+          "D": "when"
         },
         "answer": "A",
         "explanation": "Sau đại từ bất định chỉ người 'everybody' và làm chủ ngữ cho động từ 'went', trong các lựa chọn chỉ có đại từ quan hệ 'that' là chính xác ('which' dùng cho vật, 'whose' cần danh từ theo sau, 'when' chỉ thời gian)."
@@ -6401,10 +6412,10 @@ export const GRAMMAR_TOPICS = [
         "num": 41,
         "stem": "Ms. Durkin asked for volunteers to help --- with the employee fitness program. (101 ETS1 2019)",
         "options": {
-          "A": "​she",
-          "B": "​her",
-          "C": "​hers",
-          "D": "​herself"
+          "A": "she",
+          "B": "her",
+          "C": "hers",
+          "D": "herself"
         },
         "answer": "B",
         "explanation": "Sau ngoại động từ 'help' cần một đại từ tân ngữ. Chủ thể thực hiện hành động 'help' là 'volunteers' (khác với Ms. Durkin) nên dùng 'her', không dùng đại từ phản thân 'herself'."
@@ -6414,10 +6425,10 @@ export const GRAMMAR_TOPICS = [
         "num": 42,
         "stem": "Mr. Singh took notes on --- the focus group discussed during the morning session. (125 ETS1 2019)",
         "options": {
-          "A": "​each",
-          "B": "​several",
-          "C": "​another",
-          "D": "​everything"
+          "A": "each",
+          "B": "several",
+          "C": "another",
+          "D": "everything"
         },
         "answer": "D",
         "explanation": "Cần một đại từ đứng sau giới từ 'on' và trước mệnh đề quan hệ lược bỏ 'that' ('the focus group discussed'). 'Everything' (mọi thứ) là phù hợp nhất về cả ngữ pháp lẫn ngữ nghĩa."
@@ -6425,12 +6436,12 @@ export const GRAMMAR_TOPICS = [
       {
         "id": "pronouns_q43",
         "num": 43,
-        "stem": "Zypo has just signed a lease agreement with the law firm​offices are on the third floor. (128 ETS1 2019)",
+        "stem": "Zypo has just signed a lease agreement with the law firm ------- offices are on the third floor. (128 ETS1 2019)",
         "options": {
-          "A": "​how",
-          "B": "​what",
-          "C": "​whose",
-          "D": "​whatever"
+          "A": "how",
+          "B": "what",
+          "C": "whose",
+          "D": "whatever"
         },
         "answer": "C",
         "explanation": "Đứng giữa hai danh từ 'the law firm' và 'offices' để chỉ sự sở hữu (văn phòng của công ty luật), nên chọn đại từ quan hệ sở hữu 'whose'."
@@ -6440,10 +6451,10 @@ export const GRAMMAR_TOPICS = [
         "num": 44,
         "stem": "Ms. May will be attending the conference with --- marketing team. (101 ETS2 2019)",
         "options": {
-          "A": "​she",
-          "B": "​her",
-          "C": "​hers",
-          "D": "​herself"
+          "A": "she",
+          "B": "her",
+          "C": "hers",
+          "D": "herself"
         },
         "answer": "B",
         "explanation": "Đứng trước cụm danh từ 'marketing team' cần một tính từ sở hữu để bổ nghĩa, nên chọn 'her'."
@@ -6453,10 +6464,10 @@ export const GRAMMAR_TOPICS = [
         "num": 45,
         "stem": "Daniel, the chief supply officer, asked that --- be given full responsibility for approving all invoices. (115 ETS2 2019)",
         "options": {
-          "A": "​he",
-          "B": "​him",
-          "C": "​his",
-          "D": "​himself"
+          "A": "he",
+          "B": "him",
+          "C": "his",
+          "D": "himself"
         },
         "answer": "A",
         "explanation": "Cấu trúc giả định 'ask that + S + V (nguyên mẫu)'. Chỗ trống đứng trước động từ 'be given' đóng vai trò chủ ngữ thay thế cho 'Daniel', nên chọn đại từ chủ ngữ 'he'."
@@ -6466,10 +6477,10 @@ export const GRAMMAR_TOPICS = [
         "num": 46,
         "stem": "The second training session is for employees --- responsibilities include processing payroll forms. (127 ETS2 2019)",
         "options": {
-          "A": "​whose",
-          "B": "​which",
-          "C": "​what",
-          "D": "​who"
+          "A": "whose",
+          "B": "which",
+          "C": "what",
+          "D": "who"
         },
         "answer": "A",
         "explanation": "Cần đại từ quan hệ chỉ sự sở hữu đứng trước danh từ 'responsibilities' (trách nhiệm của các nhân viên) nên chọn 'whose'."
@@ -6479,10 +6490,10 @@ export const GRAMMAR_TOPICS = [
         "num": 47,
         "stem": "The regional manager will arrive tomorrow, so please ensure that all --- documents are ready. (101 ETS4 2019)",
         "options": {
-          "A": "​she",
-          "B": "​her",
-          "C": "​hers",
-          "D": "​herself"
+          "A": "she",
+          "B": "her",
+          "C": "hers",
+          "D": "herself"
         },
         "answer": "B",
         "explanation": "Trước danh từ 'documents' cần một tính từ sở hữu để bổ nghĩa nên chọn 'her' (tất cả tài liệu của cô ấy)."
@@ -6492,10 +6503,10 @@ export const GRAMMAR_TOPICS = [
         "num": 48,
         "stem": "Most senior managers approved the architect’s proposal for the office layout, although --- expressed concerns about the cost. (127 ETS4 2019)",
         "options": {
-          "A": "​one",
-          "B": "​one another",
-          "C": "​each other",
-          "D": "​other"
+          "A": "one",
+          "B": "one another",
+          "C": "each other",
+          "D": "other"
         },
         "answer": "A",
         "explanation": "Sau liên từ 'although' và trước động từ 'expressed' cần một đại từ làm chủ ngữ; 'one' (một người trong số các quản lý cấp cao) là đáp án đúng, còn 'one another'/'each other' chỉ làm tân ngữ và 'other' cần danh từ theo sau."
@@ -6505,10 +6516,10 @@ export const GRAMMAR_TOPICS = [
         "num": 49,
         "stem": "Here at Bari Club, --- help members find quality merchandise at the lowest possible prices. (106 ETS2 2019)",
         "options": {
-          "A": "​us",
-          "B": "​our",
-          "C": "​we",
-          "D": "​ourselves"
+          "A": "us",
+          "B": "our",
+          "C": "we",
+          "D": "ourselves"
         },
         "answer": "C",
         "explanation": "Đứng trước động từ chính 'help' cần một đại từ nhân xưng làm chủ ngữ nên chọn 'we'."
@@ -6518,10 +6529,10 @@ export const GRAMMAR_TOPICS = [
         "num": 50,
         "stem": "According to Florida Digital Designer Magazine, many graphic designers do not consider --- to be traditional artists. (108 ETS3 2019)",
         "options": {
-          "A": "​it",
-          "B": "​their",
-          "C": "​themselves",
-          "D": "​itself"
+          "A": "it",
+          "B": "their",
+          "C": "themselves",
+          "D": "itself"
         },
         "answer": "C",
         "explanation": "Chủ ngữ 'many graphic designers' (số nhiều) và tân ngữ chỉ cùng một đối tượng nên dùng đại từ phản thân 'themselves' (tự coi bản thân họ)."
@@ -6531,10 +6542,10 @@ export const GRAMMAR_TOPICS = [
         "num": 51,
         "stem": "Of all the truck models available today, it can be difficult to figure out --- would best suit your company’s needs. (115 ETS3 2019).",
         "options": {
-          "A": "​when",
-          "B": "​why",
-          "C": "​which",
-          "D": "​where"
+          "A": "when",
+          "B": "why",
+          "C": "which",
+          "D": "where"
         },
         "answer": "C",
         "explanation": "Mệnh đề danh ngữ sau 'figure out' cần một đại từ nghi vấn làm chủ ngữ cho động từ 'would best suit' (chỉ sự lựa chọn trong các mẫu xe tải) nên chọn 'which'."
@@ -6544,10 +6555,10 @@ export const GRAMMAR_TOPICS = [
         "num": 52,
         "stem": "A marketing campaign was designed to target --- of the three demographics we identified. (117 ETS5 2019)",
         "options": {
-          "A": "​which",
-          "B": "​other",
-          "C": "​either",
-          "D": "​each"
+          "A": "which",
+          "B": "other",
+          "C": "either",
+          "D": "each"
         },
         "answer": "D",
         "explanation": "Cấu trúc 'each of + danh từ số nhiều' (mỗi/từng nhóm trong số 3 nhóm nhân khẩu học). Loại 'either' vì chỉ dùng cho 2 đối tượng."
@@ -6557,10 +6568,10 @@ export const GRAMMAR_TOPICS = [
         "num": 53,
         "stem": "Green Grocer customers should request assistance from staff instead of removing products from the top shelves -- - (119 ETS5 2019)",
         "options": {
-          "A": "​themselves",
-          "B": "​their own",
-          "C": "​them",
-          "D": "​their"
+          "A": "themselves",
+          "B": "their own",
+          "C": "them",
+          "D": "their"
         },
         "answer": "A",
         "explanation": "Dùng đại từ phản thân 'themselves' ở cuối câu để nhấn mạnh chủ ngữ số nhiều 'customers' tự mình thực hiện hành động thay vì nhờ nhân viên."
@@ -6570,10 +6581,10 @@ export const GRAMMAR_TOPICS = [
         "num": 54,
         "stem": "Deltran analytics software can help --- identify issues, predicts trends, and improve business. (103 ETS6 2019)",
         "options": {
-          "A": "​you",
-          "B": "​your",
-          "C": "​yours",
-          "D": "​yourself"
+          "A": "you",
+          "B": "your",
+          "C": "yours",
+          "D": "yourself"
         },
         "answer": "A",
         "explanation": "Theo cấu trúc 'help + tân ngữ + V nguyên mẫu', chủ ngữ là 'software' khác đối tượng tân ngữ nên dùng đại từ tân ngữ 'you' (không dùng 'yourself')."
@@ -6583,10 +6594,10 @@ export const GRAMMAR_TOPICS = [
         "num": 55,
         "stem": "Most of the people --- attended yesterday’s workshop have already submitted their feedback. (124 ETS6 2019)",
         "options": {
-          "A": "​who",
-          "B": "​those",
-          "C": "​whose",
-          "D": "​some"
+          "A": "who",
+          "B": "those",
+          "C": "whose",
+          "D": "some"
         },
         "answer": "A",
         "explanation": "Cần đại từ quan hệ chỉ người làm chủ ngữ cho động từ 'attended' để bổ nghĩa cho 'the people' nên chọn 'who'."
@@ -6596,10 +6607,10 @@ export const GRAMMAR_TOPICS = [
         "num": 56,
         "stem": "If --- are not satisfied with an item, return it for a full refund within 30 days of purchase. (101 ETS7 2019)",
         "options": {
-          "A": "​you",
-          "B": "​your",
-          "C": "​yours",
-          "D": "​yourself"
+          "A": "you",
+          "B": "your",
+          "C": "yours",
+          "D": "yourself"
         },
         "answer": "A",
         "explanation": "Sau liên từ 'If' và trước động từ 'are' cần một đại từ nhân xưng làm chủ ngữ nên chọn 'you'."
@@ -6609,10 +6620,10 @@ export const GRAMMAR_TOPICS = [
         "num": 57,
         "stem": "Aaron’s new book features photographs of homes designed and built by the homeowners -----. (113 ETS7 2019)",
         "options": {
-          "A": "​itself",
-          "B": "​himself",
-          "C": "​themselves",
-          "D": "​ourselves"
+          "A": "itself",
+          "B": "himself",
+          "C": "themselves",
+          "D": "ourselves"
         },
         "answer": "C",
         "explanation": "Cần đại từ phản thân nhấn mạnh tương ứng với danh từ số nhiều ngôi thứ ba 'the homeowners' nên chọn 'themselves' (do chính các chủ nhà thiết kế và xây dựng)."
@@ -6622,10 +6633,10 @@ export const GRAMMAR_TOPICS = [
         "num": 58,
         "stem": "Assistant managers are largely responsible for the day-to-day operations in --- departments. (113 ETS8 2019)",
         "options": {
-          "A": "​theirs",
-          "B": "​them",
-          "C": "​their",
-          "D": "​they"
+          "A": "theirs",
+          "B": "them",
+          "C": "their",
+          "D": "they"
         },
         "answer": "C",
         "explanation": "Trước danh từ 'departments' cần một tính từ sở hữu tương ứng với chủ ngữ số nhiều 'Assistant managers' nên chọn 'their'."
@@ -6635,10 +6646,10 @@ export const GRAMMAR_TOPICS = [
         "num": 59,
         "stem": "--- has time at the end of the day should make sure that all the file cabinets are locked. (117 ETS8 2019)",
         "options": {
-          "A": "​whom",
-          "B": "​who",
-          "C": "​whoever",
-          "D": "​whose"
+          "A": "whom",
+          "B": "who",
+          "C": "whoever",
+          "D": "whose"
         },
         "answer": "C",
         "explanation": "Cần đại từ quan hệ phức hợp 'whoever' (= bất kỳ ai) vừa làm chủ ngữ cho động từ 'has', vừa dẫn dắt mệnh đề danh ngữ làm chủ ngữ cho 'should make sure'."
@@ -6648,10 +6659,10 @@ export const GRAMMAR_TOPICS = [
         "num": 60,
         "stem": "Every batch of sauce at Generita’s Bistro is processed meticulously by ----- expert chefs. (101 ETS9 2019)",
         "options": {
-          "A": "​they",
-          "B": "​their",
-          "C": "​them",
-          "D": "​themselves"
+          "A": "they",
+          "B": "their",
+          "C": "them",
+          "D": "themselves"
         },
         "answer": "B",
         "explanation": "Trước cụm danh từ 'expert chefs' cần một tính từ sở hữu nên chọn 'their' (các đầu bếp chuyên nghiệp của họ)."
@@ -6661,10 +6672,10 @@ export const GRAMMAR_TOPICS = [
         "num": 61,
         "stem": "Cook the meat for 30 minutes to ensure --- readiness to be eaten. (113 ETS9 2019)",
         "options": {
-          "A": "​both",
-          "B": "​this",
-          "C": "​its",
-          "D": "​that"
+          "A": "both",
+          "B": "this",
+          "C": "its",
+          "D": "that"
         },
         "answer": "C",
         "explanation": "Trước danh từ 'readiness' cần một tính từ sở hữu quy chiếu về danh từ số ít/không đếm được 'the meat' -> chọn 'its' (độ chín sẵn sàng của nó)."
@@ -6672,12 +6683,12 @@ export const GRAMMAR_TOPICS = [
       {
         "id": "pronouns_q62",
         "num": 62,
-        "stem": "Because Mount Akoyola is so challenging for climbers,​have reached its peak. (120 ETS9 2019(",
+        "stem": "Because Mount Akoyola is so challenging for climbers, ------- have reached its peak. (120 ETS9 2019(",
         "options": {
-          "A": "​any",
-          "B": "​either",
-          "C": "​other",
-          "D": "​few"
+          "A": "any",
+          "B": "either",
+          "C": "other",
+          "D": "few"
         },
         "answer": "D",
         "explanation": "Cần một đại từ bất định làm chủ ngữ cho động từ số nhiều 'have reached' và phù hợp ngữ cảnh ngọn núi rất thử thách -> chọn 'few' (rất ít người leo núi)."
@@ -6685,12 +6696,12 @@ export const GRAMMAR_TOPICS = [
       {
         "id": "pronouns_q63",
         "num": 63,
-        "stem": "Staff members may reserve the conference room​they need it. (123 ETS9 2019)",
+        "stem": "Staff members may reserve the conference room ------- they need it. (123 ETS9 2019)",
         "options": {
-          "A": "​somewhere",
-          "B": "​whatever",
-          "C": "​everything",
-          "D": "​anytime"
+          "A": "somewhere",
+          "B": "whatever",
+          "C": "everything",
+          "D": "anytime"
         },
         "answer": "D",
         "explanation": "Cần từ nối giữa hai mệnh đề diễn tả thời gian ('bất cứ khi nào họ cần') -> chọn 'anytime' (đóng vai trò như liên từ 'whenever')."
@@ -6700,10 +6711,10 @@ export const GRAMMAR_TOPICS = [
         "num": 64,
         "stem": "Please contact the product distributor, not the retail store, if --- need replacement. (101 ETS10 2019)",
         "options": {
-          "A": "​your",
-          "B": "​you",
-          "C": "​yourself",
-          "D": "​yours"
+          "A": "your",
+          "B": "you",
+          "C": "yourself",
+          "D": "yours"
         },
         "answer": "B",
         "explanation": "Sau liên từ 'if' và trước động từ 'need' cần một đại từ nhân xưng làm chủ ngữ -> chọn 'you'."
@@ -6711,12 +6722,12 @@ export const GRAMMAR_TOPICS = [
       {
         "id": "pronouns_q65",
         "num": 65,
-        "stem": "Kespi Brand cookies, delicious by​, are even better when paired with a glass of milk. (111 ETS10 2019)",
+        "stem": "Kespi Brand cookies, delicious by -------, are even better when paired with a glass of milk. (111 ETS10 2019)",
         "options": {
-          "A": "​they",
-          "B": "​theirs",
-          "C": "​them",
-          "D": "​themselves"
+          "A": "they",
+          "B": "theirs",
+          "C": "them",
+          "D": "themselves"
         },
         "answer": "D",
         "explanation": "Cấu trúc 'by oneself' (tự bản thân nó / dùng riêng một mình). Quy chiếu về danh từ số nhiều 'cookies' -> chọn đại từ phản thân 'themselves'."
@@ -6726,10 +6737,10 @@ export const GRAMMAR_TOPICS = [
         "num": 66,
         "stem": "Ambassador Chaturvedi wrote in his memoir that his parents taught him to do each job well, --- it was. (121 ETS10 2019).",
         "options": {
-          "A": "​whoever",
-          "B": "​anyone",
-          "C": "​everything",
-          "D": "​whatever"
+          "A": "whoever",
+          "B": "anyone",
+          "C": "everything",
+          "D": "whatever"
         },
         "answer": "D",
         "explanation": "Cần đại từ quan hệ kép chỉ vật/việc mang nghĩa 'bất kể công việc đó là gì' (quy chiếu về 'each job') -> chọn 'whatever'."
@@ -6739,10 +6750,10 @@ export const GRAMMAR_TOPICS = [
         "num": 67,
         "stem": "Hemlin Corporation is looking for a sales representative --- primary role will be expanding business in the northwest region. (125 ETS10 2019).",
         "options": {
-          "A": "​that",
-          "B": "​whose",
-          "C": "​who",
-          "D": "​which"
+          "A": "that",
+          "B": "whose",
+          "C": "who",
+          "D": "which"
         },
         "answer": "B",
         "explanation": "Trước cụm danh từ 'primary role' cần đại từ quan hệ chỉ sở hữu cho danh từ 'a sales representative' -> chọn 'whose' (vai trò chính của người đại diện đó)."
@@ -6752,10 +6763,10 @@ export const GRAMMAR_TOPICS = [
         "num": 68,
         "stem": "Many people at the company have industry experience, but only a handful of --- can see the future important of current trends.(106 ETS1 2018)",
         "options": {
-          "A": "​we",
-          "B": "​us",
-          "C": "​our",
-          "D": "​ourselves"
+          "A": "we",
+          "B": "us",
+          "C": "our",
+          "D": "ourselves"
         },
         "answer": "B",
         "explanation": "Sau giới từ 'of' (trong cụm 'a handful of') cần một đại từ tân ngữ (chủ ngữ không phải 'we' nên không dùng đại từ phản thân) -> chọn 'us'."
@@ -6765,10 +6776,10 @@ export const GRAMMAR_TOPICS = [
         "num": 69,
         "stem": "The Neighborhood Involvement Program honors residents --- volunteer their time to help Egin City. (111 ETS1 2018)",
         "options": {
-          "A": "​for",
-          "B": "​who",
-          "C": "​those",
-          "D": "​as"
+          "A": "for",
+          "B": "who",
+          "C": "those",
+          "D": "as"
         },
         "answer": "B",
         "explanation": "Cần đại từ quan hệ chỉ người thay thế cho 'residents' và làm chủ ngữ cho động từ 'volunteer' -> chọn 'who'."
@@ -6776,12 +6787,12 @@ export const GRAMMAR_TOPICS = [
       {
         "id": "pronouns_q70",
         "num": 70,
-        "stem": "Board members are free to discussed the issues among​before the formal votes are taken. (126 ETS1 2018)",
+        "stem": "Board members are free to discussed the issues among ------- before the formal votes are taken. (126 ETS1 2018)",
         "options": {
-          "A": "​themselves",
-          "B": "​theirs",
-          "C": "​theirs",
-          "D": "​they"
+          "A": "themselves",
+          "B": "theirs",
+          "C": "theirs",
+          "D": "they"
         },
         "answer": "A",
         "explanation": "Cụm từ 'among themselves' (giữa họ với nhau / trong nội bộ), dùng đại từ phản thân quy chiếu lại chủ ngữ số nhiều 'Board members' -> chọn 'themselves'."
@@ -6791,10 +6802,10 @@ export const GRAMMAR_TOPICS = [
         "num": 71,
         "stem": "The president of Somchai Bank rides --- bicycle to work every day, except when it rains. (103 ETS2 2018)",
         "options": {
-          "A": "​he",
-          "B": "​him",
-          "C": "​his",
-          "D": "​himself"
+          "A": "he",
+          "B": "him",
+          "C": "his",
+          "D": "himself"
         },
         "answer": "C",
         "explanation": "Trước danh từ 'bicycle' cần một tính từ sở hữu quy chiếu về chủ ngữ 'The president' -> chọn 'his'."
@@ -6804,10 +6815,10 @@ export const GRAMMAR_TOPICS = [
         "num": 72,
         "stem": "A rise in energy prices will mostly effect businesses --- energy consumption is high. (124 ETS2 2018)",
         "options": {
-          "A": "​its",
-          "B": "​which",
-          "C": "​whose",
-          "D": "​more"
+          "A": "its",
+          "B": "which",
+          "C": "whose",
+          "D": "more"
         },
         "answer": "C",
         "explanation": "Trước cụm danh từ 'energy consumption' cần đại từ quan hệ sở hữu cho danh từ 'businesses' -> chọn 'whose' (mức tiêu thụ năng lượng của các doanh nghiệp đó)."
@@ -6817,10 +6828,10 @@ export const GRAMMAR_TOPICS = [
         "num": 73,
         "stem": "Mr. Okello’s promotion means that --- will supervise a larger team. (103 ETS3 2018)",
         "options": {
-          "A": "​he",
-          "B": "​his",
-          "C": "​him",
-          "D": "​himself"
+          "A": "he",
+          "B": "his",
+          "C": "him",
+          "D": "himself"
         },
         "answer": "A",
         "explanation": "Sau liên từ 'that' và trước động từ 'will supervise' cần một đại từ nhân xưng làm chủ ngữ thay cho 'Mr. Okello' -> chọn 'he'."
@@ -6830,10 +6841,10 @@ export const GRAMMAR_TOPICS = [
         "num": 74,
         "stem": "Ultrora Action’s T-Pro tennis shoe is the lightest --- on the market right now. (106 ETS3 2018)",
         "options": {
-          "A": "​that",
-          "B": "​any",
-          "C": "​one",
-          "D": "​either"
+          "A": "that",
+          "B": "any",
+          "C": "one",
+          "D": "either"
         },
         "answer": "C",
         "explanation": "Sau tính từ so sánh nhất 'the lightest' cần đại từ thay thế cho danh từ đếm được số ít 'tennis shoe' đã nhắc trước đó -> chọn 'one'."
@@ -6843,10 +6854,10 @@ export const GRAMMAR_TOPICS = [
         "num": 75,
         "stem": "Sales clerks at Sylla bazaar receive additional pay when --- work in the evening. (101 ETS4 2018)",
         "options": {
-          "A": "​their",
-          "B": "​they",
-          "C": "​theirs",
-          "D": "​them"
+          "A": "their",
+          "B": "they",
+          "C": "theirs",
+          "D": "them"
         },
         "answer": "B",
         "explanation": "Sau liên từ 'when' và trước động từ 'work' cần một đại từ nhân xưng làm chủ ngữ thay cho 'Sales clerks' -> chọn 'they'."
@@ -6856,10 +6867,10 @@ export const GRAMMAR_TOPICS = [
         "num": 76,
         "stem": "--- of Mitech Andu’s international performances was filmed for the documentary. (128 ETS4 2018)",
         "options": {
-          "A": "​All",
-          "B": "​Others",
-          "C": "​Their own",
-          "D": "​Each one"
+          "A": "All",
+          "B": "Others",
+          "C": "Their own",
+          "D": "Each one"
         },
         "answer": "D",
         "explanation": "Động từ chính của câu chia ở số ít (was filmed), nên chủ ngữ phải là đại từ số ít. Cấu trúc 'Each one of + danh từ số nhiều' đi với động từ số ít ('Mỗi một trong số các buổi biểu diễn...')."
@@ -6869,10 +6880,10 @@ export const GRAMMAR_TOPICS = [
         "num": 77,
         "stem": "Mr. Choi wants to know when the illustrations will be ready for ---review. (102 ETS5 2018)",
         "options": {
-          "A": "​he",
-          "B": "​his",
-          "C": "​him",
-          "D": "​himself"
+          "A": "he",
+          "B": "his",
+          "C": "him",
+          "D": "himself"
         },
         "answer": "B",
         "explanation": "Trước danh từ 'review' (sự xem xét) cần một tính từ sở hữu để bổ nghĩa. Dựa vào chủ ngữ 'Mr. Choi', chọn 'his' (for his review)."
@@ -6880,12 +6891,12 @@ export const GRAMMAR_TOPICS = [
       {
         "id": "pronouns_q78",
         "num": 78,
-        "stem": "The course taught by Prof. Brennink is intended for​interested in medical or health-related careers. (112 ETS5 2018)",
+        "stem": "The course taught by Prof. Brennink is intended for ------- interested in medical or health-related careers. (112 ETS5 2018)",
         "options": {
-          "A": "​either",
-          "B": "​those",
-          "C": "​which",
-          "D": "​whom"
+          "A": "either",
+          "B": "those",
+          "C": "which",
+          "D": "whom"
         },
         "answer": "B",
         "explanation": "Sau giới từ 'for' cần một đại từ làm tân ngữ đi với cụm phân từ rút gọn 'interested in...'. Đại từ chỉ định 'those' mang nghĩa 'những người' (rút gọn của 'those who are interested in') là đáp án chính xác."
@@ -8859,9 +8870,9 @@ export const GRAMMAR_TOPICS = [
         "num": 6,
         "stem": ".“ Those eggs of different colors are very artistic.” “Yes, they_______ in Russia”",
         "options": {
-          "A": "were painted ​",
-          "B": "were paint ​",
-          "C": "were painting ​",
+          "A": "were painted",
+          "B": "were paint",
+          "C": "were painting",
           "D": "painted"
         },
         "answer": "A",
@@ -8872,9 +8883,9 @@ export const GRAMMAR_TOPICS = [
         "num": 7,
         "stem": "“David is in prison for smoking drugs” “He _____ that it was against the law.”",
         "options": {
-          "A": "is telling​",
-          "B": "was told​",
-          "C": "told ​",
+          "A": "is telling",
+          "B": "was told",
+          "C": "told",
           "D": "tells"
         },
         "answer": "B",
@@ -8885,9 +8896,9 @@ export const GRAMMAR_TOPICS = [
         "num": 8,
         "stem": "“The maintenance people didn’t remove the chairs from ballroom” “ Don’t the worry. They_______ them before the dance begins”",
         "options": {
-          "A": "will have been moved​",
+          "A": "will have been moved",
           "B": "will have moved",
-          "C": "were moved​",
+          "C": "were moved",
           "D": "moved"
         },
         "answer": "B",
@@ -8911,9 +8922,9 @@ export const GRAMMAR_TOPICS = [
         "num": 10,
         "stem": "These students _______so much that they feel very tired and bored.",
         "options": {
-          "A": "are made to study  ​",
+          "A": "are made to study",
           "B": "are made study",
-          "C": "are making to study  ​",
+          "C": "are making to study",
           "D": "are made to be studied"
         },
         "answer": "A",
@@ -8924,7 +8935,7 @@ export const GRAMMAR_TOPICS = [
         "num": 11,
         "stem": "I_______ in the lounge for ten minutes.",
         "options": {
-          "A": "was told waiting          ​",
+          "A": "was told waiting",
           "B": "was told to wait",
           "C": "was telling to be waited",
           "D": "was told to be waited"
@@ -8937,9 +8948,9 @@ export const GRAMMAR_TOPICS = [
         "num": 12,
         "stem": "The students _______to be at school at 8 am",
         "options": {
-          "A": "tell    ​",
-          "B": "told  ​",
-          "C": "have told ​",
+          "A": "tell",
+          "B": "told",
+          "C": "have told",
           "D": "were told"
         },
         "answer": "D",
@@ -8950,9 +8961,9 @@ export const GRAMMAR_TOPICS = [
         "num": 13,
         "stem": "Our children _______to school by bus every morning.",
         "options": {
-          "A": "take     ​",
-          "B": "are taken  ​",
-          "C": "have taken​",
+          "A": "take",
+          "B": "are taken",
+          "C": "have taken",
           "D": "are taking"
         },
         "answer": "B",
@@ -8963,9 +8974,9 @@ export const GRAMMAR_TOPICS = [
         "num": 14,
         "stem": "Bicycles _______in the driveway.",
         "options": {
-          "A": "must not leave      ​",
+          "A": "must not leave",
           "B": "must not be leaving",
-          "C": "must not be left     ​",
+          "C": "must not be left",
           "D": "must not have left"
         },
         "answer": "C",
@@ -8978,7 +8989,7 @@ export const GRAMMAR_TOPICS = [
         "options": {
           "A": "is going to be performed",
           "B": "has been performed",
-          "C": "will be performing       ​",
+          "C": "will be performing",
           "D": "will have performed"
         },
         "answer": "A",
@@ -8989,9 +9000,9 @@ export const GRAMMAR_TOPICS = [
         "num": 16,
         "stem": "Reagan _______an actor years ago.",
         "options": {
-          "A": "is said to be​",
-          "B": "was said being​",
-          "C": "was said have been     ​",
+          "A": "is said to be",
+          "B": "was said being",
+          "C": "was said have been",
           "D": "is said to have been"
         },
         "answer": "D",
@@ -9002,9 +9013,9 @@ export const GRAMMAR_TOPICS = [
         "num": 17,
         "stem": "I hate _______ personal questions by nearly acquainted friends.",
         "options": {
-          "A": "to be asking ​",
-          "B": "to be asked   ​",
-          "C": "being asking  ​",
+          "A": "to be asking",
+          "B": "to be asked",
+          "C": "being asking",
           "D": "of asking"
         },
         "answer": "B",
@@ -9015,9 +9026,9 @@ export const GRAMMAR_TOPICS = [
         "num": 18,
         "stem": "All bottles _______ before transportation.",
         "options": {
-          "A": "frozen    ​",
-          "B": "were froze ​",
-          "C": "were frozen​",
+          "A": "frozen",
+          "B": "were froze",
+          "C": "were frozen",
           "D": "are froze"
         },
         "answer": "C",
@@ -9041,9 +9052,9 @@ export const GRAMMAR_TOPICS = [
         "num": 20,
         "stem": "English has become a second language in countries  like India, Nigeria or Singapore where_______ for administration, broadcasting and education.",
         "options": {
-          "A": "is used    ​",
+          "A": "is used",
           "B": "it is used",
-          "C": "used      ​",
+          "C": "used",
           "D": "being used"
         },
         "answer": "B",
@@ -9054,9 +9065,9 @@ export const GRAMMAR_TOPICS = [
         "num": 21,
         "stem": "The telephone _______by Alexander Graham Bell.",
         "options": {
-          "A": "is invented  ​",
-          "B": "is inventing  ​",
-          "C": "invented   ​",
+          "A": "is invented",
+          "B": "is inventing",
+          "C": "invented",
           "D": "was invented"
         },
         "answer": "D",
@@ -9067,9 +9078,9 @@ export const GRAMMAR_TOPICS = [
         "num": 22,
         "stem": "Lots of houses _______by the earthquake.",
         "options": {
-          "A": "are destroying​",
+          "A": "are destroying",
           "B": "destroyed",
-          "C": "were destroyed​",
+          "C": "were destroyed",
           "D": "were destroying"
         },
         "answer": "C",
@@ -9080,9 +9091,9 @@ export const GRAMMAR_TOPICS = [
         "num": 23,
         "stem": "In the Us the first stage of compulsory education _______ as elementary education .",
         "options": {
-          "A": "to be generally known ​",
+          "A": "to be generally known",
           "B": "is generally known",
-          "C": "generally known         ​",
+          "C": "generally known",
           "D": "is generally knowing"
         },
         "answer": "B",
@@ -9106,9 +9117,9 @@ export const GRAMMAR_TOPICS = [
         "num": 25,
         "stem": "_______students required to wear uniforms at all times?",
         "options": {
-          "A": "Are    ​",
-          "B": "Do ​",
-          "C": "Did     ​",
+          "A": "Are",
+          "B": "Do",
+          "C": "Did",
           "D": "Will"
         },
         "answer": "A",
@@ -9133,8 +9144,9 @@ export const GRAMMAR_TOPICS = [
         "stem": "What he has done to me_______.",
         "options": {
           "A": "cannot forgive",
-          "B": "cannot be forgiven​",
-          "C": "cannot forgive ​ d cannot be forgiving"
+          "B": "cannot be forgiven",
+          "C": "cannot have forgiven",
+          "D": "cannot be forgiving"
         },
         "answer": "B",
         "explanation": "Chủ ngữ là mệnh đề danh từ 'What he has done to me' (những gì anh ấy đã làm với tôi) mang nghĩa bị động (không thể được tha thứ) nên dùng 'cannot be forgiven'."
@@ -9146,7 +9158,7 @@ export const GRAMMAR_TOPICS = [
         "options": {
           "A": "must have been leaving",
           "B": "must have left",
-          "C": "must be leaving              ​",
+          "C": "must be leaving",
           "D": "must have been left"
         },
         "answer": "D",
@@ -9157,9 +9169,9 @@ export const GRAMMAR_TOPICS = [
         "num": 29,
         "stem": "Japanese _______ at the meeting.",
         "options": {
-          "A": "will speak  ​",
-          "B": "will spoken ​",
-          "C": "will be spoken​",
+          "A": "will speak",
+          "B": "will spoken",
+          "C": "will be spoken",
           "D": "will be speaking"
         },
         "answer": "C",
@@ -9170,9 +9182,9 @@ export const GRAMMAR_TOPICS = [
         "num": 30,
         "stem": "Although he tried his best, he could not make his voice_______",
         "options": {
-          "A": "hear       ​",
-          "B": "to hear     ​",
-          "C": "hearing    ​",
+          "A": "hear",
+          "B": "to hear",
+          "C": "hearing",
           "D": "heard"
         },
         "answer": "D",
@@ -9183,9 +9195,9 @@ export const GRAMMAR_TOPICS = [
         "num": 31,
         "stem": "_______in that company?",
         "options": {
-          "A": "Do shoes make  ​",
+          "A": "Do shoes make",
           "B": "Are shoes be made",
-          "C": "Shoes are made​",
+          "C": "Shoes are made",
           "D": "Are shoes made"
         },
         "answer": "D",
@@ -9196,9 +9208,9 @@ export const GRAMMAR_TOPICS = [
         "num": 32,
         "stem": "Portuguese _______ as an official language in this city for age.",
         "options": {
-          "A": "has  been spoken​",
-          "B": "has been spoken ​",
-          "C": "has spoken   ​",
+          "A": "has  been spoken",
+          "B": "has been spoken",
+          "C": "has spoken",
           "D": "had spoken"
         },
         "answer": "B",
@@ -9274,9 +9286,9 @@ export const GRAMMAR_TOPICS = [
         "num": 38,
         "stem": "That machine is useless. It _______ not been used for a long time.",
         "options": {
-          "A": "is   ​",
-          "B": "was  ​",
-          "C": "did      ​",
+          "A": "is",
+          "B": "was",
+          "C": "did",
           "D": "has"
         },
         "answer": "D",
@@ -9287,9 +9299,9 @@ export const GRAMMAR_TOPICS = [
         "num": 39,
         "stem": "Everything that _______ remained a secret",
         "options": {
-          "A": "overheard            ​",
+          "A": "overheard",
           "B": "had been overheard",
-          "C": "had overheard     ​",
+          "C": "had overheard",
           "D": "was overhearing"
         },
         "answer": "B",
@@ -9302,7 +9314,7 @@ export const GRAMMAR_TOPICS = [
         "options": {
           "A": "are going to be prepared",
           "B": "are going to prepare",
-          "C": "are preparing             ​",
+          "C": "are preparing",
           "D": "are to prepare"
         },
         "answer": "A",
@@ -9326,9 +9338,9 @@ export const GRAMMAR_TOPICS = [
         "num": 42,
         "stem": "It _______it is parents responsibility to take good care of their children.",
         "options": {
-          "A": "commonly says that       ​",
+          "A": "commonly says that",
           "B": "commonly to be said that",
-          "C": "is commonly said that  ​",
+          "C": "is commonly said that",
           "D": "is commonly saying"
         },
         "answer": "C",
@@ -9339,9 +9351,9 @@ export const GRAMMAR_TOPICS = [
         "num": 43,
         "stem": "John _______ a respectful and obedient student.",
         "options": {
-          "A": "said to be     ​",
+          "A": "said to be",
           "B": "is Said",
-          "C": "is said being  ​",
+          "C": "is said being",
           "D": "is said to be"
         },
         "answer": "D",
@@ -10473,10 +10485,15 @@ export const GRAMMAR_TOPICS = [
       {
         "id": "relative_clauses_q5",
         "num": 5,
-        "stem": "Our solar system is in a galaxy__ the Milky Way.",
-        "options": {},
+        "stem": "Our solar system is in a galaxy ---- the Milky Way.",
+        "options": {
+          "A": "calling",
+          "B": "called",
+          "C": "which called",
+          "D": "calls"
+        },
         "answer": "B",
-        "explanation": "Lưu ý: câu hỏi bị thiếu các phương án lựa chọn (options rỗng). Về ngữ pháp, chỗ trống cần rút gọn mệnh đề quan hệ bị động cho 'a galaxy', đáp án đúng theo đề chuẩn là 'called' (= which is called)."
+        "explanation": "Chỗ trống cần rút gọn mệnh đề quan hệ bị động cho 'a galaxy', đáp án đúng là 'called' (= which is called)."
       },
       {
         "id": "relative_clauses_q6",
@@ -10512,7 +10529,7 @@ export const GRAMMAR_TOPICS = [
           "A": "sustain",
           "B": "sustained",
           "C": "sustaining",
-          "D": "sustains​"
+          "D": "sustains"
         },
         "answer": "B",
         "explanation": "Cần rút gọn mệnh đề quan hệ bị động bổ nghĩa cho 'injuries' (những chấn thương gặp phải tại nơi làm việc = which are sustained), nên dùng phân từ quá khứ 'sustained'."
@@ -10678,9 +10695,9 @@ export const GRAMMAR_TOPICS = [
         "num": 21,
         "stem": "Mexico City,  ______  is the fastest growing city in the world , has a population of over 10 million.",
         "options": {
-          "A": "what​​",
-          "B": "which​",
-          "C": "that​ ​​",
+          "A": "what",
+          "B": "which",
+          "C": "that",
           "D": "where"
         },
         "answer": "B",
@@ -10691,9 +10708,9 @@ export const GRAMMAR_TOPICS = [
         "num": 22,
         "stem": "Nellie Ross of Wyoming was the first woman  ______  governor in the United States.",
         "options": {
-          "A": "who elected   ​​",
-          "B": "to be elected    ​",
-          "C": "was elected ​",
+          "A": "who elected",
+          "B": "to be elected",
+          "C": "was elected",
           "D": "her election as"
         },
         "answer": "B",
@@ -10704,9 +10721,9 @@ export const GRAMMAR_TOPICS = [
         "num": 23,
         "stem": "Pioneers, ______  in isolated areas of the United States, were almost totally self-sufficient.",
         "options": {
-          "A": "who living ​ ​",
-          "B": "living  ​​",
-          "C": "lived  ​​",
+          "A": "who living",
+          "B": "living",
+          "C": "lived",
           "D": "that lived"
         },
         "answer": "B",
@@ -10717,9 +10734,9 @@ export const GRAMMAR_TOPICS = [
         "num": 24,
         "stem": "Ms. Young, to ______  many of her students are writing, is living happily and  peacefully in Canada.",
         "options": {
-          "A": "who ​​",
-          "B": "whom ​​",
-          "C": "that ​​​",
+          "A": "who",
+          "B": "whom",
+          "C": "that",
           "D": "whose"
         },
         "answer": "B",
@@ -10730,10 +10747,10 @@ export const GRAMMAR_TOPICS = [
         "num": 25,
         "stem": "Completed in 1756, Nassau Hall is the oldest building now ______  on the campus of Princeton University.",
         "options": {
-          "A": "standing ​​",
-          "B": "it stands  ​​",
-          "C": "has stood  ​ ​",
-          "D": "stood  ​"
+          "A": "standing",
+          "B": "it stands",
+          "C": "has stood",
+          "D": "stood"
         },
         "answer": "A",
         "explanation": "Câu đã có động từ chính 'is'. Cần rút gọn mệnh đề quan hệ chủ động bổ nghĩa cho 'the oldest building' với trạng từ 'now' ('which now stands' -> 'now standing')."
@@ -10743,9 +10760,9 @@ export const GRAMMAR_TOPICS = [
         "num": 26,
         "stem": "______   in large quantities in the Middle East, oil became known as black gold because of the large profit it brought.",
         "options": {
-          "A": "discovering ​​​​",
+          "A": "discovering",
           "B": "which was discovered",
-          "C": "discovered ​​​​",
+          "C": "discovered",
           "D": "that when discovered"
         },
         "answer": "C",
@@ -10756,9 +10773,9 @@ export const GRAMMAR_TOPICS = [
         "num": 27,
         "stem": "She is the woman ______  sister looks after the baby for us.",
         "options": {
-          "A": "who ​​",
-          "B": "whom ​​",
-          "C": "that ​​​",
+          "A": "who",
+          "B": "whom",
+          "C": "that",
           "D": "whose"
         },
         "answer": "D",
@@ -10769,9 +10786,9 @@ export const GRAMMAR_TOPICS = [
         "num": 28,
         "stem": "Neil Armstrong, ______  person to set foot on the moon, reported that the surface was fine and powdery.",
         "options": {
-          "A": "the first ​​",
-          "B": "to be the first ​",
-          "C": "was the first ​",
+          "A": "the first",
+          "B": "to be the first",
+          "C": "was the first",
           "D": "as the first"
         },
         "answer": "A",
@@ -10782,9 +10799,9 @@ export const GRAMMAR_TOPICS = [
         "num": 29,
         "stem": "The Massachusetts State House, ______  in 1798, was the most distinguished building in the United States at that time.",
         "options": {
-          "A": "completing ​​​​",
+          "A": "completing",
           "B": "which was completed",
-          "C": "was completed ​​​",
+          "C": "was completed",
           "D": "to be completed"
         },
         "answer": "B",
@@ -10795,9 +10812,9 @@ export const GRAMMAR_TOPICS = [
         "num": 30,
         "stem": "Lady Astor was the first woman ______  her seat in Parliament.",
         "options": {
-          "A": "take ​​​",
-          "B": "to take ​​",
-          "C": "taking ​​",
+          "A": "take",
+          "B": "to take",
+          "C": "taking",
           "D": "who takes"
         },
         "answer": "B",
@@ -10808,9 +10825,9 @@ export const GRAMMAR_TOPICS = [
         "num": 31,
         "stem": "I want to know the reason ______  he told you last night.",
         "options": {
-          "A": "for which ​​",
-          "B": "which​​",
-          "C": "where​​",
+          "A": "for which",
+          "B": "which",
+          "C": "where",
           "D": "when"
         },
         "answer": "B",
@@ -10821,9 +10838,9 @@ export const GRAMMAR_TOPICS = [
         "num": 32,
         "stem": "Norman Weiner, ______ mathematician and logician, had an important role in the development of the computer.",
         "options": {
-          "A": "who as a​​",
-          "B": "was a ​​",
-          "C": "whom a  ​​",
+          "A": "who as a",
+          "B": "was a",
+          "C": "whom a",
           "D": "a"
         },
         "answer": "D",
@@ -10847,9 +10864,9 @@ export const GRAMMAR_TOPICS = [
         "num": 34,
         "stem": "We visited the church  ______  in the 18th century.",
         "options": {
-          "A": "was built​​",
-          "B": "which built​ ​",
-          "C": "building​​",
+          "A": "was built",
+          "B": "which built",
+          "C": "building",
           "D": "which was built"
         },
         "answer": "D",
@@ -10860,9 +10877,9 @@ export const GRAMMAR_TOPICS = [
         "num": 35,
         "stem": "Mr. Smith, ______ a retired teacher, does volunteer work at the hospital.",
         "options": {
-          "A": "that is             ​​",
-          "B": "who was            ​",
-          "C": "who is            ​",
+          "A": "that is",
+          "B": "who was",
+          "C": "who is",
           "D": "is"
         },
         "answer": "C",
@@ -10873,9 +10890,9 @@ export const GRAMMAR_TOPICS = [
         "num": 36,
         "stem": "Where is the house______  ?",
         "options": {
-          "A": "whom they are living ​​",
+          "A": "whom they are living",
           "B": "which they are living",
-          "C": "in which  they are  living ​​",
+          "C": "in which  they are  living",
           "D": "where they are living in"
         },
         "answer": "C",
@@ -10886,9 +10903,9 @@ export const GRAMMAR_TOPICS = [
         "num": 37,
         "stem": "The girl ______ is our neighbor.",
         "options": {
-          "A": "talks to the lady over there​​",
+          "A": "talks to the lady over there",
           "B": "was talking to the lady over there",
-          "C": "is talking to the lady over there​",
+          "C": "is talking to the lady over there",
           "D": "talking to the lady over there"
         },
         "answer": "D",
@@ -10897,11 +10914,11 @@ export const GRAMMAR_TOPICS = [
       {
         "id": "relative_clauses_q38",
         "num": 38,
-        "stem": "He is working in Nha Trang , ______ one of the most beautiful beaches in Vietnam.​",
+        "stem": "He is working in Nha Trang , ______ one of the most beautiful beaches in Vietnam.",
         "options": {
-          "A": "where is ​​",
-          "B": "where it is ​ ​",
-          "C": "which is ​​",
+          "A": "where is",
+          "B": "where it is",
+          "C": "which is",
           "D": "that is"
         },
         "answer": "C",
@@ -10912,10 +10929,10 @@ export const GRAMMAR_TOPICS = [
         "num": 39,
         "stem": "He sees men, women, cat, dogs and cars ______  move round and round.",
         "options": {
-          "A": "which​​​",
-          "B": "where​​",
-          "C": "that​ ​​",
-          "D": "whom  ​"
+          "A": "which",
+          "B": "where",
+          "C": "that",
+          "D": "whom"
         },
         "answer": "C",
         "explanation": "Danh từ đứng trước bao gồm cả người ('men, women') lẫn vật và động vật ('cat, dogs and cars'), do đó bắt buộc dùng đại từ quan hệ 'that' để thay thế cho cả hai đối tượng này."
@@ -10925,9 +10942,9 @@ export const GRAMMAR_TOPICS = [
         "num": 40,
         "stem": "This is the best play ______  I have ever seen.",
         "options": {
-          "A": "which​​​",
-          "B": "what​",
-          "C": "whom​​",
+          "A": "which",
+          "B": "what",
+          "C": "whom",
           "D": "that"
         },
         "answer": "D",
@@ -10938,9 +10955,9 @@ export const GRAMMAR_TOPICS = [
         "num": 41,
         "stem": "The assembly line, ______  by Henry Ford, has brought about many significant changes in automobile production.",
         "options": {
-          "A": "which invented​",
-          "B": "what was invented​",
-          "C": "was invented​​",
+          "A": "which invented",
+          "B": "what was invented",
+          "C": "was invented",
           "D": "which was invented"
         },
         "answer": "D",
@@ -11003,9 +11020,9 @@ export const GRAMMAR_TOPICS = [
         "num": 46,
         "stem": "______  England won the World Cup.",
         "options": {
-          "A": "it was in 1966 that​ ​​",
-          "B": "it was on 1966 that​",
-          "C": "it was in 1966 when​​",
+          "A": "it was in 1966 that",
+          "B": "it was on 1966 that",
+          "C": "it was in 1966 when",
           "D": "it was 1966 in that"
         },
         "answer": "A",
@@ -11886,7 +11903,7 @@ export const GRAMMAR_TOPICS = [
           "A": "in addition",
           "B": "because of",
           "C": "in spite of",
-          "D": "thus ​"
+          "D": "thus"
         },
         "answer": "B",
         "explanation": "'Because of + cụm danh từ' diễn tả nguyên nhân ('bởi vì sự thiếu hụt...'), phù hợp với cụm danh từ 'a lack of...' và quan hệ nhân quả của câu."
@@ -11908,9 +11925,14 @@ export const GRAMMAR_TOPICS = [
         "id": "conjunctions_q35",
         "num": 35,
         "stem": "The research in biotechnology will provide ---- dramatic medical breakthroughs but also millions of dollars in new investment, and new opportunities for many people.",
-        "options": {},
+        "options": {
+          "A": "not only",
+          "B": "either",
+          "C": "both",
+          "D": "neither"
+        },
         "answer": "A",
-        "explanation": "Câu hỏi bị thiếu danh sách lựa chọn A/B/C/D; đáp án chính xác về ngữ pháp cần điền là 'not only' theo cấu trúc liên từ tương quan 'not only ... but also ...' (không những ... mà còn ...)."
+        "explanation": "Cấu trúc liên từ tương quan 'not only ... but also ...' (không những ... mà còn ...) nên chọn 'not only'."
       },
       {
         "id": "conjunctions_q36",
@@ -12089,7 +12111,7 @@ export const GRAMMAR_TOPICS = [
           "A": "despite",
           "B": "in order to",
           "C": "in case",
-          "D": "so that  ​"
+          "D": "so that"
         },
         "answer": "C",
         "explanation": "Phía sau chỗ trống là một mệnh đề ('enemies attacked the city') nên loại 'despite' (+ N) và 'in order to' (+ V). Xét nghĩa: các đường hầm được xây 'phòng khi' (in case) kẻ thù tấn công thành phố."
@@ -12513,8 +12535,9 @@ export const GRAMMAR_TOPICS = [
       {
         "id": "conjunctions_q82",
         "num": 82,
-        "stem": "---- Mr. Donovan has expected the charity event to be a success, the response from the community still overwhelmed him. (125 ETS4 2019)​a. whenever",
+        "stem": "---- Mr. Donovan has expected the charity event to be a success, the response from the community still overwhelmed him. (125 ETS4 2019)",
         "options": {
+          "A": "whenever",
           "B": "although",
           "C": "even so",
           "D": "in spite of"

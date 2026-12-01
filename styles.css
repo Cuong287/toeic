@@ -15,10 +15,13 @@
   --mark-ink: #713F12;
   --margin: #EF4444;
   --good: #10B981;
+  --good-ink: #047857;
   --good-soft: #ECFDF5;
   --bad: #EF4444;
+  --bad-ink: #B91C1C;
   --bad-soft: #FEF2F2;
   --warn: #F59E0B;
+  --warn-ink: #B45309;
   --warn-soft: #FFFBEB;
   --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
   --shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.06), 0 1px 2px -1px rgba(0, 0, 0, 0.06);
@@ -46,10 +49,13 @@
     --mark-ink: #FEF08A;
     --margin: #EF4444;
     --good: #34D399;
+    --good-ink: var(--good);
     --good-soft: rgba(52, 211, 153, 0.15);
     --bad: #F87171;
+    --bad-ink: var(--bad);
     --bad-soft: rgba(248, 113, 113, 0.15);
     --warn: #FBBF24;
+    --warn-ink: var(--warn);
     --warn-soft: rgba(251, 191, 36, 0.15);
     --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.4);
     --shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.4);
@@ -72,10 +78,13 @@
   --mark-ink: #FEF08A;
   --margin: #EF4444;
   --good: #34D399;
+  --good-ink: var(--good);
   --good-soft: rgba(52, 211, 153, 0.15);
   --bad: #F87171;
+  --bad-ink: var(--bad);
   --bad-soft: rgba(248, 113, 113, 0.15);
   --warn: #FBBF24;
+  --warn-ink: var(--warn);
   --warn-soft: rgba(251, 191, 36, 0.15);
   --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.4);
   --shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.4);
@@ -475,7 +484,7 @@ input, textarea, [contenteditable="true"] {
 /* Quick selection popover for Speak, Translate & Save Review Word - Thiết kế hiện đại đồng bộ theme */
 .sel-popover {
   position: absolute;
-  z-index: 999999;
+  z-index: 2100;
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--line);
@@ -613,7 +622,7 @@ input, textarea, [contenteditable="true"] {
 
 /* Speak (Mic) */
 .sel-btn.btn-rec svg {
-  color: #DC2626;
+  color: inherit;
 }
 .sel-btn.btn-rec:hover {
   border-color: #DC2626;
@@ -1119,6 +1128,18 @@ input, textarea, [contenteditable="true"] {
     background: rgba(16, 185, 129, 0.2);
     color: #34D399;
   }
+}
+:root[data-theme="dark"] .combo-stage-banner.fc {
+  background: rgba(59, 130, 246, 0.2);
+  color: #60A5FA;
+}
+:root[data-theme="dark"] .combo-stage-banner.quiz {
+  background: rgba(245, 158, 11, 0.2);
+  color: #FBBF24;
+}
+:root[data-theme="dark"] .combo-stage-banner.write {
+  background: rgba(16, 185, 129, 0.2);
+  color: #34D399;
 }
 .combo-actions-row {
   display: flex;
@@ -1685,7 +1706,7 @@ mark{background:var(--mark);color:var(--mark-ink);border-radius:3px;padding:0 2p
 .completed-btn:hover{background:var(--good);color:#FFF}
 
 /* Modals */
-.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:900;display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(2px)}
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1500;display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(2px)}
 .modal-box{background:var(--surface);border-radius:14px;max-width:440px;width:100%;padding:22px;box-shadow:0 12px 36px rgba(0,0,0,.22);position:relative;max-height:90vh;overflow-y:auto}
 .modal-box.wide{max-width:760px}
 .modal-close{position:absolute;top:14px;right:14px;background:none;border:none;font-size:22px;color:var(--muted);cursor:pointer;padding:4px 8px;line-height:1}
@@ -2268,9 +2289,9 @@ mark{background:var(--mark);color:var(--mark-ink);border-radius:3px;padding:0 2p
 
 /* Homework & Assignment Styles */
 .hw-badge{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
-.hw-badge-ok{background:var(--good-soft);color:var(--good)}
-.hw-badge-warn{background:var(--warn-soft);color:var(--warn)}
-.hw-badge-bad{background:var(--bad-soft);color:var(--bad)}
+.hw-badge-ok{background:var(--good-soft);color:var(--good-ink)}
+.hw-badge-warn{background:var(--warn-soft);color:var(--warn-ink)}
+.hw-badge-bad{background:var(--bad-soft);color:var(--bad-ink)}
 .hw-badge-info{background:var(--accent-soft);color:var(--accent)}
 .hw-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:14px}
 .hw-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow-sm);transition:border-color .15s,transform .15s}
@@ -3949,7 +3970,7 @@ mark{background:var(--mark);color:var(--mark-ink);border-radius:3px;padding:0 2p
   bottom: 24px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 1200;
+  z-index: 1600;
   background: var(--ink);
   color: var(--surface);
   border: 1px solid var(--line);
@@ -3968,7 +3989,7 @@ mark{background:var(--mark);color:var(--mark-ink);border-radius:3px;padding:0 2p
   bottom: 24px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 1200;
+  z-index: 1600;
   display: inline-flex;
   align-items: center;
   gap: 12px;
@@ -4003,7 +4024,7 @@ mark{background:var(--mark);color:var(--mark-ink);border-radius:3px;padding:0 2p
   position: fixed;
   bottom: 20px;
   right: 20px;
-  z-index: 1250;
+  z-index: 1650;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -4891,7 +4912,7 @@ mark{background:var(--mark);color:var(--mark-ink);border-radius:3px;padding:0 2p
     bottom: 0;
     width: min(280px, 86vw);
     max-height: none;
-    z-index: 1400;
+    z-index: 1060;
     border-radius: 12px 0 0 12px;
     box-shadow: -8px 0 30px rgba(0, 0, 0, 0.25);
     transform: translateX(105%);
@@ -4912,6 +4933,9 @@ mark{background:var(--mark);color:var(--mark-ink);border-radius:3px;padding:0 2p
   .ets-exam-bar {
     padding: 8px 10px;
     gap: 8px;
+  }
+  body:not(.ets-focus-mode) .ets-exam-bar {
+    top: calc(56px + env(safe-area-inset-top, 0px));
   }
   .ets-audio-bar {
     padding: 8px 10px;
@@ -5597,6 +5621,17 @@ mark.ets-hl {
   color: #ffffff;
 }
 
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .ets-opt-card.is-correct .ets-opt-letter,
+  :root:not([data-theme="light"]) .ets-opt-card.is-wrong .ets-opt-letter {
+    color: #0F172A;
+  }
+}
+:root[data-theme="dark"] .ets-opt-card.is-correct .ets-opt-letter,
+:root[data-theme="dark"] .ets-opt-card.is-wrong .ets-opt-letter {
+  color: #0F172A;
+}
+
 .ets-opt-card.is-struck {
   text-decoration: line-through;
   opacity: 0.45;
@@ -5793,12 +5828,12 @@ mark.ets-hl {
 
 .ets-q-status.is-good {
   background: var(--good-soft);
-  color: var(--good);
+  color: var(--good-ink);
 }
 
 .ets-q-status.is-bad {
   background: var(--bad-soft);
-  color: var(--bad);
+  color: var(--bad-ink);
 }
 
 .ets-q-status.is-skip {
@@ -5845,7 +5880,7 @@ mark.ets-hl {
 
 .ets-transcript-line.is-correct {
   background: var(--good-soft);
-  color: var(--good);
+  color: var(--good-ink);
   font-weight: 700;
 }
 
@@ -6026,7 +6061,7 @@ body.hl-mode-on[data-hl-color="pink"]   #panel ::selection { background: #FBCFE8
   left: 50%;
   bottom: 18px;
   transform: translateX(-50%);
-  z-index: 950;
+  z-index: 850;
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -6064,6 +6099,15 @@ body.hl-mode-on[data-hl-color="pink"]   #panel ::selection { background: #FBCFE8
   cursor: pointer;
   padding: 0;
   transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .hl-swatch {
+    border-color: rgba(255, 255, 255, 0.28);
+  }
+}
+:root[data-theme="dark"] .hl-swatch {
+  border-color: rgba(255, 255, 255, 0.28);
 }
 
 .hl-swatch:hover { transform: scale(1.12); }
@@ -6114,14 +6158,42 @@ body.hl-mode-on[data-hl-color="pink"]   #panel ::selection { background: #FBCFE8
   opacity: 0.92;
 }
 
+@media (max-width: 860px) {
+  .hl-toolbar {
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+  .app:has(#tabs:not([hidden])) .hl-toolbar {
+    bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 @media (max-width: 720px) {
   .hl-tb-hint,
   .hl-tb-label span {
     display: none;
   }
   .hl-toolbar {
-    bottom: 12px;
     gap: 8px;
     padding: 7px 10px;
+  }
+}
+
+@media (max-width: 480px) {
+  .hl-toolbar {
+    gap: 6px;
+    padding: 6px 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .hl-toolbar::-webkit-scrollbar {
+    display: none;
+  }
+  .hl-swatches {
+    gap: 5px;
+  }
+  .hl-swatch {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
   }
 }

@@ -5,7 +5,7 @@ import {
   saveHomeworkAssignment,
   deleteHomeworkAssignment,
   getAssignmentSubmissions
-} from './homework-service.js?v=51';
+} from './homework-service.js?v=70';
 
 let store = null;
 let esc = s => s;
@@ -436,7 +436,6 @@ export async function renderAdmin(box) {
     tabContainer.innerHTML = `<div class="card"><div class="fb no">Error loading data: ${esc(err.message)}</div></div>`;
   }
 }
-window.renderAdmin = renderAdmin;
 
 export async function renderAdminHomeworkView(container, assignments, users, onRefresh) {
   container.innerHTML = `
@@ -623,9 +622,14 @@ export function openCreateAssignmentModal(onDone, existingHw = null) {
   const isEdit = Boolean(existingHw);
   const defaultDue = new Date(Date.now() + 3 * 86400000);
   defaultDue.setHours(23, 59, 0, 0);
-  const dueDefaultStr = existingHw && existingHw.dueDate
-    ? new Date(existingHw.dueDate).toISOString().slice(0, 16)
-    : defaultDue.toISOString().slice(0, 16);
+  const toLocalDateTimeInput = (dateVal) => {
+    const d = new Date(dateVal);
+    if (isNaN(d.getTime())) return '';
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  };
+  const dueDefaultStr = isEdit
+    ? (existingHw.dueDate ? toLocalDateTimeInput(existingHw.dueDate) : '')
+    : toLocalDateTimeInput(defaultDue);
 
   openModal(`
     <div class="modal-backdrop">
@@ -861,6 +865,10 @@ export function exportHomeworkSubmissionsCSV(assignment, users, submissionsMap) 
 }
 
 export function openTeacherRoleModal(users, onUpdated) {
+  if (!currentUser || !isAdminUser) {
+    showToast('Administrator privileges are required.');
+    return;
+  }
   openModal(`
     <div class="modal-backdrop">
       <div class="modal-box wide" style="max-height:85vh;overflow-y:auto">
@@ -898,6 +906,10 @@ export function openTeacherRoleModal(users, onUpdated) {
 
   document.querySelectorAll('.btn-grant-teacher').forEach(b => {
     b.onclick = async () => {
+      if (!fbDb || !firestoreModules || !currentUser || !isAdminUser) {
+        showToast('Administrator privileges and cloud connection are required.');
+        return;
+      }
       const uid = b.dataset.uid;
       b.disabled = true;
       b.textContent = 'Granting…';
@@ -921,6 +933,10 @@ export function openTeacherRoleModal(users, onUpdated) {
 
   document.querySelectorAll('.btn-revoke-teacher').forEach(b => {
     b.onclick = async () => {
+      if (!fbDb || !firestoreModules || !currentUser || !isAdminUser) {
+        showToast('Administrator privileges and cloud connection are required.');
+        return;
+      }
       const ok = await confirmModal({
         title: 'Revoke Instructor Role?',
         message: 'Are you sure you want to revoke Instructor privileges for this account?',
@@ -945,6 +961,10 @@ export function openTeacherRoleModal(users, onUpdated) {
 }
 
 export async function openAdminUserInspector(targetUid, userName) {
+  if (!currentUser || !isTeacherUser) {
+    showToast('Instructor privileges are required.');
+    return;
+  }
   openModal(`
     <div class="modal-backdrop">
       <div class="modal-box wide" style="max-height:88vh;overflow-y:auto">
@@ -1363,6 +1383,10 @@ export async function openAdminUserInspector(targetUid, userName) {
         `;
 
         tabBox.querySelector('#btn-save-teacher-note').onclick = async (e) => {
+          if (!fbDb || !firestoreModules || !currentUser || !isTeacherUser) {
+            showToast('Instructor privileges and cloud connection are required.');
+            return;
+          }
           const btn = e.currentTarget;
           const noteText = (tabBox.querySelector('#insp-teacher-note').value || '').trim();
           btn.disabled = true;

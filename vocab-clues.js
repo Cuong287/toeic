@@ -1366,7 +1366,7 @@ export function sanitizeClue(clue, vObj, dir = 'en', opts = []) {
     // Đảm bảo không trùng với các phương án lựa chọn khác
   }
 
-  res = res.replace(/^[\\s,;:–-]+/, '');
+  res = res.replace(/^[\s,;:–-]+/, '');
   if (res.length > 0) res = res.charAt(0).toUpperCase() + res.slice(1);
   return res;
 }
@@ -1391,7 +1391,7 @@ export function getWordClue(word, topicId, vObj, lang = 'vi', dir = 'en', opts =
   if (dict[rawKey]) return sanitizeClue(dict[rawKey], vObj, dir, opts);
 
   for (const [k, clue] of Object.entries(dict)) {
-    if (k.length > 3 && (key === k || key.startsWith(k + ' ') || k.startsWith(key + ' '))) {
+    if (key.length > 3 && k.length > 3 && (key === k || key.startsWith(k + ' ') || k.startsWith(key + ' '))) {
       return sanitizeClue(clue, vObj, dir, opts);
     }
   }

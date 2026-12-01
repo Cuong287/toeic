@@ -1,5 +1,5 @@
 // grammar-view.js - Core TOEIC Grammar Module (13 Topics)
-import { GRAMMAR_TOPICS } from './grammar-data.js?v=39';
+import { GRAMMAR_TOPICS } from './grammar-data.js?v=70';
 
 let appStore = null;
 let appEsc = null;
@@ -297,8 +297,10 @@ function renderQuestionsList(container, topic, box) {
             <span style="font-weight:700;font-size:13px;background:var(--sunk);padding:2px 8px;border-radius:4px;color:var(--ink)">
               Question ${q.num}
             </span>
-            ${isCorrect ? `<span style="font-size:12px;color:var(--good);font-weight:700">✓ Correct</span>` : ''}
-            ${isWrong ? `<span style="font-size:12px;color:var(--bad);font-weight:700">✕ Incorrect, try again!</span>` : ''}
+            <span class="grammar-q-status">
+              ${isCorrect ? `<span style="font-size:12px;color:var(--good);font-weight:700">✓ Correct</span>` : ''}
+              ${isWrong ? `<span style="font-size:12px;color:var(--bad);font-weight:700">✕ Incorrect, try again!</span>` : ''}
+            </span>
           </div>
           <button class="btn icon-btn btn-speak-q" data-stem="${esc(q.stem)}" title="Listen to question" aria-label="Listen" style="padding:4px 8px;display:inline-flex;align-items:center;justify-content:center">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
@@ -348,11 +350,13 @@ function renderQuestionsList(container, topic, box) {
         </div>
 
         <!-- Explanation if available (Only shown when answered correctly) -->
-        ${(isCorrect && q.explanation) ? `
-          <div style="margin-top:12px;padding:8px 12px;background:var(--warn-soft);border-left:3px solid var(--warn);border-radius:4px;font-size:13px;color:var(--ink)">
-            <span style="font-weight:700;color:var(--warn)">Grammar Note:</span> ${esc(q.explanation)}
-          </div>
-        ` : ''}
+        <div class="grammar-q-explanation">
+          ${(isCorrect && q.explanation) ? `
+            <div style="margin-top:12px;padding:8px 12px;background:var(--warn-soft);border-left:3px solid var(--warn);border-radius:4px;font-size:13px;color:var(--ink)">
+              <span style="font-weight:700;color:var(--warn)">Grammar Note:</span> ${esc(q.explanation)}
+            </div>
+          ` : ''}
+        </div>
 
         <!-- User Note Field -->
         <div style="margin-top:12px;display:flex;align-items:center;gap:8px">
@@ -413,6 +417,74 @@ function renderQuestionsList(container, topic, box) {
       const opt = btn.dataset.opt;
       saveGrammarTopicAnswer(topic.id, qId, opt);
       updateGrammarStatsUI(box, topic);
+
+      if (curFilter === 'unanswered') {
+        // Update card in-place so the question does not immediately vanish while user reads feedback
+        const cardEl = btn.closest('.q-card');
+        const q = topic.questions.find(item => item.id === qId);
+        if (cardEl && q) {
+          const hasAnswerKey = Boolean(q.answer);
+          const isCorrect = hasAnswerKey && opt === q.answer;
+          const isWrong = hasAnswerKey && opt !== q.answer;
+
+          cardEl.style.borderColor = isCorrect ? 'var(--good)' : (isWrong ? 'var(--bad)' : 'var(--line)');
+
+          const statusEl = cardEl.querySelector('.grammar-q-status');
+          if (statusEl) {
+            statusEl.innerHTML = isCorrect
+              ? `<span style="font-size:12px;color:var(--good);font-weight:700">✓ Correct</span>`
+              : (isWrong ? `<span style="font-size:12px;color:var(--bad);font-weight:700">✕ Incorrect, try again!</span>` : '');
+          }
+
+          cardEl.querySelectorAll('.btn-grammar-opt').forEach(optBtn => {
+            const k = optBtn.dataset.opt;
+            const isThisSelected = k === opt;
+            const optVal = (q.options && q.options[k]) || '';
+            let bg = 'var(--bg)';
+            let border = '1px solid var(--line)';
+            let color = 'var(--ink)';
+            let weight = '';
+            let iconHtml = `<span style="font-weight:700;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;background:var(--sunk);margin-right:8px;font-size:12px">${k}</span>`;
+
+            if (hasAnswerKey) {
+              if (isCorrect && isThisSelected) {
+                bg = 'var(--good-soft)';
+                border = '1.5px solid var(--good)';
+                color = 'var(--good)';
+                weight = '700';
+                iconHtml = `<span style="font-weight:700;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;background:var(--good);color:#FFF;margin-right:8px;font-size:12px">✓</span>`;
+              } else if (isThisSelected && isWrong) {
+                bg = 'var(--bad-soft)';
+                border = '1.5px solid var(--bad)';
+                color = 'var(--bad)';
+                weight = '700';
+                iconHtml = `<span style="font-weight:700;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;background:var(--bad);color:#FFF;margin-right:8px;font-size:12px">✕</span>`;
+              }
+            } else if (isThisSelected) {
+              bg = 'var(--accent)';
+              border = '1.5px solid var(--accent)';
+              color = '#FFFFFF';
+              weight = '700';
+              iconHtml = `<span style="font-weight:700;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;background:rgba(255,255,255,0.25);color:#FFF;margin-right:8px;font-size:12px">✓</span>`;
+            }
+
+            optBtn.style.background = bg;
+            optBtn.style.border = border;
+            optBtn.style.color = color;
+            optBtn.style.fontWeight = weight;
+            optBtn.innerHTML = `${iconHtml}<span style="flex:1">${esc(optVal)}</span>`;
+          });
+
+          const expEl = cardEl.querySelector('.grammar-q-explanation');
+          if (expEl) {
+            expEl.innerHTML = (isCorrect && q.explanation)
+              ? `<div style="margin-top:12px;padding:8px 12px;background:var(--warn-soft);border-left:3px solid var(--warn);border-radius:4px;font-size:13px;color:var(--ink)"><span style="font-weight:700;color:var(--warn)">Grammar Note:</span> ${esc(q.explanation)}</div>`
+              : '';
+          }
+          return;
+        }
+      }
+
       // Re-render questions list to update active card states
       renderQuestionsList(container, topic, box);
     };

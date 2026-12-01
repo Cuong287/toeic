@@ -133,29 +133,29 @@ function trouble(target) {
   return merged;
 }
 
-function speakSlow(text, onDone) {
+function speakSlow(text, onDone, guardEl) {
   try {
     const s = window.speechSynthesis;
-    if (!s) { if (onDone) onDone(); return; }
+    if (!s) { if (onDone && (!guardEl || guardEl.isConnected)) onDone(); return; }
     s.cancel();
     if (s.paused) s.resume();
     const clean = cleanWord(text);
     const u = new SpeechSynthesisUtterance(clean);
     u.lang = 'en-US';
     u.rate = 0.6;
-    u.onend = () => { if (onDone) onDone(); };
-    u.onerror = () => { if (onDone) onDone(); };
+    u.onend = () => { if (onDone && (!guardEl || guardEl.isConnected)) onDone(); };
+    u.onerror = () => { if (onDone && (!guardEl || guardEl.isConnected)) onDone(); };
     s.speak(u);
   } catch (err) {
-    if (onDone) onDone();
+    if (onDone && (!guardEl || guardEl.isConnected)) onDone();
   }
 }
 
 let curSpellCancel = null;
-function spellLetters(target, onHighlight, onDone) {
+function spellLetters(target, onHighlight, onDone, guardEl) {
   try {
     const s = window.speechSynthesis;
-    if (!s) { if (onDone) onDone(); return; }
+    if (!s) { if (onDone && (!guardEl || guardEl.isConnected)) onDone(); return; }
     if (curSpellCancel) curSpellCancel();
     s.cancel();
     if (s.paused) s.resume();
@@ -164,37 +164,49 @@ function spellLetters(target, onHighlight, onDone) {
     curSpellCancel = () => {
       cancelled = true;
       s.cancel();
-      if (onHighlight) onHighlight(-1);
+      if (onHighlight && (!guardEl || guardEl.isConnected)) onHighlight(-1);
     };
 
     const chars = target.split('');
     let idx = 0;
 
     function playNext() {
-      if (cancelled || idx >= chars.length) {
-        if (!cancelled && onHighlight) onHighlight(-1);
+      if (guardEl && !guardEl.isConnected) {
+        cancelled = true;
+        s.cancel();
         curSpellCancel = null;
-        if (onDone) onDone();
+        return;
+      }
+      if (cancelled || idx >= chars.length) {
+        if (!cancelled && onHighlight && (!guardEl || guardEl.isConnected)) onHighlight(-1);
+        curSpellCancel = null;
+        if (onDone && (!guardEl || guardEl.isConnected)) onDone();
         return;
       }
       const curIdx = idx;
       const ch = chars[curIdx];
       const spoken = ch === ' ' ? 'space' : ch.toUpperCase();
-      if (onHighlight) onHighlight(curIdx);
+      if (onHighlight && (!guardEl || guardEl.isConnected)) onHighlight(curIdx);
 
       const u = new SpeechSynthesisUtterance(spoken);
       u.lang = 'en-US';
       u.rate = 0.85;
       u.onend = () => {
-        if (!cancelled) {
+        if (!cancelled && (!guardEl || guardEl.isConnected)) {
           idx++;
           playNext();
+        } else if (guardEl && !guardEl.isConnected) {
+          cancelled = true;
+          curSpellCancel = null;
         }
       };
       u.onerror = () => {
-        if (!cancelled) {
+        if (!cancelled && (!guardEl || guardEl.isConnected)) {
           idx++;
           playNext();
+        } else if (guardEl && !guardEl.isConnected) {
+          cancelled = true;
+          curSpellCancel = null;
         }
       };
       s.speak(u);
@@ -202,7 +214,7 @@ function spellLetters(target, onHighlight, onDone) {
 
     playNext();
   } catch (e) {
-    if (onDone) onDone();
+    if (onDone && (!guardEl || guardEl.isConnected)) onDone();
   }
 }
 
@@ -492,7 +504,7 @@ export function spellLab(t, box) {
     if (hasTTS) {
       box.querySelector('#sl-btn-speak-slow').onclick = () => {
         if (curSpellCancel) curSpellCancel();
-        speakSlow(cleanWord(v.w));
+        speakSlow(cleanWord(v.w), null, box);
       };
 
       box.querySelector('#sl-btn-speak-spell').onclick = () => {
@@ -503,8 +515,8 @@ export function spellLab(t, box) {
           hintStatus.innerHTML = '<span class="sl-hint-used-badge" id="sl-hint-used-badge">Hint used</span>';
         }
         spellLetters(target, (activeIdx) => {
-          if (boxes && boxes.highlightBox) boxes.highlightBox(activeIdx);
-        });
+          if (box.isConnected && boxes && boxes.highlightBox) boxes.highlightBox(activeIdx);
+        }, null, box);
       };
     }
 
@@ -680,6 +692,7 @@ export function spellLab(t, box) {
           rFb.className = 'fb no';
           rFb.textContent = 'Incorrect, try typing again.';
           setTimeout(() => {
+            if (!box.isConnected || !rBoxes.wrapper.isConnected) return;
             rBoxes.wrapper.classList.remove('no');
             rBoxes.clear();
             rBoxes.focus();

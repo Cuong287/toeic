@@ -3,7 +3,7 @@
 import {
   loadTestContent as defaultLoadTestContent,
   ETS_PART_DIRECTIONS as defaultPartDirections,
-} from './ets-data.js?v=61';
+} from './ets-data.js?v=70';
 
 const HISTORY_KEY = 'ets2026_history';
 const VOLUME_KEY = 'ets2026_volume';
@@ -495,7 +495,7 @@ function ensureDetachWatcher(box) {
       }
     }
   });
-  detachObserver.observe(parent, { childList: true, subtree: true });
+  detachObserver.observe(parent, { childList: true });
 }
 
 function startTimer() {
@@ -512,6 +512,7 @@ function startTimer() {
       return;
     }
     if (session.paused) return;
+    if (session.pendingDirectionsPart != null) return;
 
     session.elapsedSec += 1;
 
@@ -607,7 +608,9 @@ async function startNewSession(test, { examMode = 'practice', mode, modeLabel, q
     pendingDirectionsPart: isRealExam ? pages[0].part : null,
     audioPlayedTabs: new Set(),
     transcriptOpen: new Set(),
+    transcriptHideClues: new Set(),
     checkedQuestions: new Set(),
+    finalized: false,
     activeDocIdx: 0,
   };
 
@@ -671,7 +674,9 @@ async function openReviewForAttempt(attempt) {
     pendingDirectionsPart: null,
     audioPlayedTabs: new Set(),
     transcriptOpen: new Set(),
+    transcriptHideClues: new Set(),
     checkedQuestions: new Set(),
+    finalized: false,
     activeDocIdx: 0,
   };
 
@@ -688,9 +693,10 @@ function openResultsForAttempt(attempt) {
 }
 
 function finalizeExam() {
-  if (!session) return;
+  if (!session || session.finalized) return;
   const test = getTestById(session.testId);
   if (!test) return;
+  session.finalized = true;
 
   cleanupAll(true);
 
@@ -1253,21 +1259,30 @@ function renderSetup(box, test) {
     });
   }
 
-  box.querySelector('#ets-start-exam')?.addEventListener('click', () => {
-    const currentSel = getSetupSelection();
-    if (!currentSel.questionList.length) {
-      appShowToast('Select at least one part to start.');
-      return;
-    }
-    startNewSession(test, {
-      examMode: currentSel.examMode,
-      mode: currentSel.mode,
-      modeLabel: currentSel.modeLabel,
-      questionList: currentSel.questionList,
-      minutes: currentSel.minutes,
-      timerMode: currentSel.timerMode,
+  const startBtn = box.querySelector('#ets-start-exam');
+  if (startBtn) {
+    startBtn.addEventListener('click', async () => {
+      if (startBtn.disabled) return;
+      const currentSel = getSetupSelection();
+      if (!currentSel.questionList.length) {
+        appShowToast('Select at least one part to start.');
+        return;
+      }
+      startBtn.disabled = true;
+      try {
+        await startNewSession(test, {
+          examMode: currentSel.examMode,
+          mode: currentSel.mode,
+          modeLabel: currentSel.modeLabel,
+          questionList: currentSel.questionList,
+          minutes: currentSel.minutes,
+          timerMode: currentSel.timerMode,
+        });
+      } finally {
+        if (startBtn.isConnected) startBtn.disabled = false;
+      }
     });
-  });
+  }
 
   bindAttemptRowActions(box, history);
 }
@@ -1654,7 +1669,7 @@ function renderDigitizedQuestionCard(q, partId, test, isReview, qData) {
       const chosenText = userAns ? getOptionText(qData, userAns) : '';
       const blankContent = chosenText ? esc(chosenText) : '________';
       const blankClass = chosenText ? 'ets-q-blank is-filled' : 'ets-q-blank';
-      formattedStem = formattedStem.replace(/_{3,}/g, `<span class="${blankClass}" data-p5-blank="${q}">${blankContent}</span>`);
+      formattedStem = formattedStem.replace(/(?:_{3,}|-{3,})/g, `<span class="${blankClass}" data-p5-blank="${q}">${blankContent}</span>`);
     }
     stemHtml = `<div class="ets-q-prompt">${formattedStem}</div>`;
   }
@@ -1699,7 +1714,7 @@ function renderDigitizedQuestionCard(q, partId, test, isReview, qData) {
           <span class="ets-opt-letter">${opt}</span>
           <span class="ets-opt-text">${displayText}</span>
           ${
-            !isReview
+            !showResult
               ? `<button
                   type="button"
                   class="ets-strike-btn ${struck ? 'is-active' : ''}"
@@ -1897,7 +1912,7 @@ function renderExamRoom(box) {
         <div class="ets-questions-card ets-audio-focus-card">
           <div class="row between" style="padding-bottom:8px;border-bottom:1px solid var(--line)">
             <div class="row" style="gap:8px">
-              <strong style="font-size:16px">Question ${q} of 31</strong>
+              <strong style="font-size:16px">Question ${q} (Q7–31)</strong>
               <span class="hint">Part 2 · Question-Response</span>
             </div>
             ${
@@ -2106,15 +2121,14 @@ function renderExamRoom(box) {
   const nextLocked = isRealListening && !showDirections;
   const tabPositionLabel = `${page.label || `Part ${page.part}`} · Tab ${session.pageIdx + 1} / ${session.pages.length}`;
 
-  const pauseBannerHtml =
-    !isReview && session.paused
-      ? `
-      <div class="row between" style="padding:10px 14px;border-radius:var(--r);background:var(--warn-soft);border:1px solid var(--warn)">
+  const pauseBannerHtml = allowPause
+    ? `
+      <div id="ets-pause-banner" class="row between" style="padding:10px 14px;border-radius:var(--r);background:var(--warn-soft);border:1px solid var(--warn);${session.paused ? '' : 'display:none'}" ${session.paused ? '' : 'hidden'}>
         <strong style="font-size:13.5px;color:var(--ink)">Exam is paused. Timer and audio are stopped.</strong>
         <button type="button" class="btn primary" id="ets-resume-banner">Resume</button>
       </div>
     `
-      : '';
+    : '';
 
   box.innerHTML = `
     <div class="ets-exam-shell">
@@ -2263,6 +2277,7 @@ function renderExamRoom(box) {
   `;
 
   bindExamRoomEvents(box, test, page, isReview, isRealExam, showDirections, pageQuestions);
+  window.toeicHighlight?.updateCount();
 }
 
 // Legacy bubble row (used for WebP fallback tests)
@@ -2579,11 +2594,19 @@ function bindExamRoomEvents(box, test, page, isReview, isRealExam, showDirection
     });
   });
 
-  // Pause / Resume (Practice Mode only)
+  // Pause / Resume (Practice Mode only, non-destructive)
   const togglePause = () => {
     session.paused = !session.paused;
-    if (session.paused) stopAllAudio();
-    renderCurrent();
+    if (session.paused && activeAudio && !activeAudio.paused) {
+      activeAudio.pause();
+    }
+    const pauseBtn = box.querySelector('#ets-pause-toggle');
+    if (pauseBtn) pauseBtn.textContent = session.paused ? 'Resume' : 'Pause';
+    const banner = box.querySelector('#ets-pause-banner');
+    if (banner) {
+      banner.hidden = !session.paused;
+      banner.style.display = session.paused ? '' : 'none';
+    }
   };
   box.querySelector('#ets-pause-toggle')?.addEventListener('click', togglePause);
   box.querySelector('#ets-resume-banner')?.addEventListener('click', togglePause);
@@ -2616,7 +2639,7 @@ function bindExamRoomEvents(box, test, page, isReview, isRealExam, showDirection
       confirmText: 'Submit Exam',
       cancelText: 'Continue Exam',
     });
-    if (ok) finalizeExam();
+    if (ok && session && !session.finalized && curView === 'exam') finalizeExam();
   };
 
   box.querySelector('#ets-submit-btn')?.addEventListener('click', handleSubmit);
@@ -2790,6 +2813,7 @@ function bindExamRoomEvents(box, test, page, isReview, isRealExam, showDirection
 
       el.addEventListener('contextmenu', (e) => {
         e.preventDefault();
+        if (session.checkedQuestions?.has(q)) return;
         const struck = toggleOptionStruck(q, opt);
         el.classList.toggle('is-struck', struck);
         const sBtn = el.querySelector('[data-strike-q]');
@@ -2801,6 +2825,7 @@ function bindExamRoomEvents(box, test, page, isReview, isRealExam, showDirection
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         const q = Number(btn.getAttribute('data-strike-q'));
+        if (session.checkedQuestions?.has(q)) return;
         const opt = btn.getAttribute('data-strike-opt');
         const struck = toggleOptionStruck(q, opt);
         btn.classList.toggle('is-active', struck);
@@ -2816,6 +2841,7 @@ function bindExamRoomEvents(box, test, page, isReview, isRealExam, showDirection
       btn.addEventListener('click', () => selectAnswer(box, q, opt));
       btn.addEventListener('contextmenu', (e) => {
         e.preventDefault();
+        if (session.checkedQuestions?.has(q)) return;
         const struck = toggleOptionStruck(q, opt);
         btn.classList.toggle('is-struck', struck);
       });
@@ -2862,6 +2888,7 @@ function bindExamRoomEvents(box, test, page, isReview, isRealExam, showDirection
             el.classList.toggle('is-wrong', userAns === opt && opt !== key);
             el.setAttribute('tabindex', '-1');
           });
+          card.querySelectorAll('.ets-strike-btn').forEach((sBtn) => sBtn.remove());
         }
         // Update bubble row in-place
         const row = box.querySelector(`[data-q-row="${q}"]`);

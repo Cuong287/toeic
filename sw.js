@@ -1,5 +1,5 @@
 // TOEIC Prep Hub: lưu trang để mở được khi mất mạng. Audio luôn tải từ mạng.
-const V = 'so-tu-toeic-v69';
+const V = 'so-tu-toeic-v70';
 const CORE = [
   './',
   './index.html',
@@ -69,6 +69,7 @@ self.addEventListener('fetch', e => {
     url.pathname.endsWith('.mp3') ||
     url.hostname.includes('dict.youdao.com') ||
     url.hostname.includes('mymemory.translated.net') ||
+    url.hostname.includes('translate.googleapis.com') ||
     url.pathname.includes('translate_tts')
   ) {
     return;

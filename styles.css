@@ -1301,7 +1301,11 @@ button{cursor:pointer}
 .mobile-user-btn.logged-in{border-color:var(--good)!important}
 
 /* sidebar */
-.side{border-right:1px solid var(--line);background:var(--side-bg, var(--surface));padding:18px 12px 24px max(12px,env(safe-area-inset-left,0px));position:sticky;top:0;height:100vh;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line-strong, var(--line)) transparent}
+.side{border-right:1px solid var(--line);background:var(--side-bg, var(--surface));padding:18px 14px 24px max(14px,env(safe-area-inset-left,0px));position:sticky;top:0;height:100vh;overflow-y:auto;overflow-x:hidden;scrollbar-gutter:stable}
+.side::-webkit-scrollbar{width:5px;height:5px}
+.side::-webkit-scrollbar-track{background:transparent}
+.side::-webkit-scrollbar-thumb{background:transparent;border-radius:999px}
+.side:hover::-webkit-scrollbar-thumb{background:var(--line-strong, var(--line))}
 .brand{display:flex;flex-direction:column;gap:4px;padding:0 2px 14px}
 .brand b{font-size:17px;font-weight:800;letter-spacing:-.02em}
 .brand > span{font-size:12px;color:var(--muted)}

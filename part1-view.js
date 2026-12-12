@@ -1,5 +1,5 @@
 // part1-view.js - Giao diện Luyện từ vựng Part 1 qua tranh ảnh (Picture Description & ETS Drill)
-import { PART1_TOPICS } from './part1-data.js?v=74';
+import { PART1_TOPICS } from './part1-data.js?v=75';
 
 let appStore = null;
 let appEsc = null;

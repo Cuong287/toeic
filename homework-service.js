@@ -252,12 +252,17 @@ export async function renderDashboardHomework(container) {
     if (!assignments || assignments.length === 0) {
       if (isTeacherUser) {
         container.innerHTML = `
-          <div class="card" style="padding:14px 18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;background:var(--surface);border-left:4px solid var(--accent)">
-            <div>
-              <div style="font-weight:700;font-size:14.5px">Instructor Notice: Homework Management</div>
-              <div class="hint" style="font-size:12.5px">No assignments posted yet. Create an assignment for students to see on their dashboard.</div>
+          <div class="dash-hw-notice">
+            <div class="dash-hw-notice-left">
+              <span class="dash-hw-notice-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+              </span>
+              <div style="min-width:0">
+                <div style="font-weight:700;font-size:13.5px;color:var(--ink);line-height:1.3">Instructor Notice: Homework Management</div>
+                <div class="hint" style="font-size:12.5px;line-height:1.35">No assignments posted yet. Create an assignment for students to see on their dashboard.</div>
+              </div>
             </div>
-            <button class="btn primary" id="dash-btn-teacher-hw" style="font-size:12.5px;padding:6px 14px">Assign Homework</button>
+            <button type="button" class="btn primary" id="dash-btn-teacher-hw" style="font-size:12.5px;padding:7px 14px;flex-shrink:0">Assign Homework</button>
           </div>
         `;
         const tBtn = container.querySelector('#dash-btn-teacher-hw');

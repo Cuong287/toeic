@@ -1,5 +1,5 @@
 // grammar-view.js - Core TOEIC Grammar Module (13 Topics)
-import { GRAMMAR_TOPICS } from './grammar-data.js?v=70';
+import { GRAMMAR_TOPICS } from './grammar-data.js?v=74';
 
 let appStore = null;
 let appEsc = null;
@@ -7,13 +7,140 @@ let appSpeak = null;
 let appConfirmModal = null;
 let appShowToast = null;
 let curTopicId = 'tenses';
+let hasHydratedTopic = false;
 let curFilter = 'all'; // 'all' | 'unanswered' | 'answered'
 let curPage = 1;
 const PAGE_SIZE = 10;
+const GRAMMAR_NAV_KEY = 'grammar_nav';
 const grammarState = {};
+
+function loadGrammarNav() {
+  let raw = null;
+  if (appStore) {
+    raw = appStore.get(GRAMMAR_NAV_KEY, null);
+  } else {
+    try {
+      raw = JSON.parse(localStorage.getItem('toeic45:' + GRAMMAR_NAV_KEY) || 'null');
+    } catch (e) {}
+  }
+  if (raw && typeof raw === 'object') {
+    return {
+      activeTopicId: typeof raw.activeTopicId === 'string' ? raw.activeTopicId : null,
+      lastQuestionByTopic: (raw.lastQuestionByTopic && typeof raw.lastQuestionByTopic === 'object')
+        ? { ...raw.lastQuestionByTopic }
+        : {}
+    };
+  }
+  return { activeTopicId: null, lastQuestionByTopic: {} };
+}
+
+function saveGrammarNav(nav) {
+  if (appStore) {
+    appStore.set(GRAMMAR_NAV_KEY, nav);
+  } else {
+    try {
+      localStorage.setItem('toeic45:' + GRAMMAR_NAV_KEY, JSON.stringify(nav));
+    } catch (e) {}
+  }
+}
+
+function setActiveTopicId(topicId) {
+  const tid = String(topicId);
+  curTopicId = tid;
+  hasHydratedTopic = true;
+  const nav = loadGrammarNav();
+  nav.activeTopicId = tid;
+  saveGrammarNav(nav);
+}
+
+function getLastQuestionId(topicId) {
+  const nav = loadGrammarNav();
+  return nav.lastQuestionByTopic[String(topicId)] || null;
+}
+
+function setLastQuestionId(topicId, qId) {
+  if (!qId) return;
+  const tid = String(topicId);
+  const nav = loadGrammarNav();
+  nav.activeTopicId = tid;
+  nav.lastQuestionByTopic[tid] = String(qId);
+  saveGrammarNav(nav);
+}
+
+function clearLastQuestionId(topicId) {
+  const tid = String(topicId);
+  const nav = loadGrammarNav();
+  if (nav.lastQuestionByTopic && tid in nav.lastQuestionByTopic) {
+    delete nav.lastQuestionByTopic[tid];
+    saveGrammarNav(nav);
+  }
+}
+
+function resolveCurrentQuestion(topic, answers, lastQId) {
+  const questions = topic && Array.isArray(topic.questions) ? topic.questions : [];
+  if (!questions.length) return null;
+
+  const isAnswered = q => Boolean(answers && answers[q.id]);
+
+  if (lastQId) {
+    const lastIdx = questions.findIndex(q => String(q.id) === String(lastQId));
+    if (lastIdx !== -1) {
+      // First unanswered question at or after lastQuestionId
+      for (let i = lastIdx; i < questions.length; i++) {
+        if (!isAnswered(questions[i])) {
+          return { question: questions[i], index: i, page: Math.floor(i / PAGE_SIZE) + 1 };
+        }
+      }
+      // Fallback: first unanswered question anywhere in the topic
+      const firstUnansIdx = questions.findIndex(q => !isAnswered(q));
+      if (firstUnansIdx !== -1) {
+        return { question: questions[firstUnansIdx], index: firstUnansIdx, page: Math.floor(firstUnansIdx / PAGE_SIZE) + 1 };
+      }
+      // All answered: return lastQuestionId
+      return { question: questions[lastIdx], index: lastIdx, page: Math.floor(lastIdx / PAGE_SIZE) + 1 };
+    }
+  }
+
+  // No lastQuestionId: pick first unanswered question
+  const firstUnansIdx = questions.findIndex(q => !isAnswered(q));
+  if (firstUnansIdx !== -1) {
+    return { question: questions[firstUnansIdx], index: firstUnansIdx, page: Math.floor(firstUnansIdx / PAGE_SIZE) + 1 };
+  }
+
+  return { question: questions[0], index: 0, page: 1 };
+}
+
+function escapeDomId(val) {
+  const s = String(val);
+  if (typeof CSS !== 'undefined' && typeof CSS.escape === 'function') return CSS.escape(s);
+  return s.replace(/[^a-zA-Z0-9_-]/g, '\\$&');
+}
+
+function focusQuestionCard(container, qId) {
+  if (!container || !qId) return;
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      if (!container.isConnected) return;
+      const card = container.querySelector(`#qcard-${escapeDomId(qId)}`);
+      if (!card) return;
+      try {
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } catch (e) {
+        try { card.scrollIntoView(); } catch (_) {}
+      }
+      card.classList.remove('grammar-q-focus');
+      void card.offsetWidth;
+      card.classList.add('grammar-q-focus');
+      setTimeout(() => {
+        if (card.isConnected) card.classList.remove('grammar-q-focus');
+      }, 2200);
+    });
+  });
+}
 
 export function resetGrammarTopicState() {
   Object.keys(grammarState).forEach(k => delete grammarState[k]);
+  hasHydratedTopic = false;
 }
 
 export function initGrammarView(context) {
@@ -47,6 +174,9 @@ export function saveGrammarTopicAnswer(topicId, qId, val) {
   if (qId && val !== undefined) {
     state.answers[qId] = val;
   }
+  if (qId) {
+    setLastQuestionId(key, qId);
+  }
   state.updatedAt = Date.now();
   if (appStore) {
     appStore.set('grammar_ex:' + key, state);
@@ -54,13 +184,24 @@ export function saveGrammarTopicAnswer(topicId, qId, val) {
   const badge = document.querySelector('#grammar-autosave-badge');
   if (badge) {
     badge.textContent = '✓ Auto-saved at ' + new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    badge.style.color = 'var(--good)';
+    badge.style.color = 'var(--good-ink)';
   }
 }
 
-export function renderGrammar(box) {
+export function renderGrammar(box, options = {}) {
   const esc = appEsc || (s => String(s ?? ''));
+  const autoJump = options.autoJump !== false;
+
+  if (!hasHydratedTopic || autoJump) {
+    const nav = loadGrammarNav();
+    if (nav.activeTopicId && GRAMMAR_TOPICS.some(t => t.id === nav.activeTopicId)) {
+      curTopicId = nav.activeTopicId;
+    }
+    hasHydratedTopic = true;
+  }
+
   const currentTopic = GRAMMAR_TOPICS.find(t => t.id === curTopicId) || GRAMMAR_TOPICS[0];
+  curTopicId = currentTopic.id;
   const tState = getGrammarTopicState(currentTopic.id);
   const answers = tState.answers || {};
 
@@ -68,6 +209,23 @@ export function renderGrammar(box) {
   const totalQuestions = currentTopic.questions.length;
   const answeredCount = Object.keys(answers).length;
   const progressPct = totalQuestions > 0 ? Math.round((answeredCount / totalQuestions) * 100) : 0;
+
+  // Determine target question for resume/auto-jump
+  const lastQId = getLastQuestionId(currentTopic.id);
+  let focusQId = options.focusQId || null;
+  if (autoJump) {
+    curFilter = 'all';
+    const target = resolveCurrentQuestion(currentTopic, answers, lastQId);
+    if (target) {
+      curPage = target.page;
+      const shouldScroll = Boolean(lastQId || answeredCount > 0 || target.index > 0);
+      if (shouldScroll) {
+        focusQId = target.question.id;
+      }
+    } else {
+      curPage = 1;
+    }
+  }
 
   // Correct count for questions that have known keys
   let correctCount = 0;
@@ -84,10 +242,10 @@ export function renderGrammar(box) {
     <div class="card" style="margin-bottom:16px;padding:20px 24px">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px">
         <div>
-          <div style="display:inline-flex;align-items:center;gap:6px;background:var(--accent-soft);color:var(--accent);padding:4px 10px;border-radius:6px;font-size:11.5px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;margin-bottom:8px">
+          <div style="display:inline-flex;align-items:center;gap:6px;background:var(--accent-soft);color:var(--accent-ink);padding:4px 10px;border-radius:6px;font-size:11.5px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;margin-bottom:8px">
             COMPREHENSIVE TOEIC GRAMMAR
           </div>
-          <h1 style="font-size:22px;font-weight:800;margin:0 0 6px;letter-spacing:-0.01em;color:var(--ink)">Core TOEIC Grammar</h1>
+          <h1 style="font-size:clamp(22px,3vw,26px);font-weight:800;margin:2px 0 6px;letter-spacing:-0.02em;color:var(--ink)">Core TOEIC Grammar</h1>
           <p class="hint" style="margin:0;font-size:13.5px;color:var(--muted)">
             13 Topics · 974 ETS TOEIC aligned practice questions with instant grading and notes
           </p>
@@ -100,16 +258,16 @@ export function renderGrammar(box) {
       <!-- Topic Selector Carousel / Grid -->
       <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line)">
         <div style="font-weight:700;font-size:12px;margin-bottom:10px;color:var(--muted);letter-spacing:0.05em;text-transform:uppercase">13 GRAMMAR TOPICS:</div>
-        <div class="practice-pills-scroll" style="display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:8px;scrollbar-width:none">
+        <div class="practice-pills-scroll">
           ${GRAMMAR_TOPICS.map(t => {
             const st = getGrammarTopicState(t.id);
             const ansNum = Object.keys(st.answers || {}).length;
             const isFinished = ansNum >= t.questions.length && t.questions.length > 0;
             const isActive = t.id === currentTopic.id;
             return `
-              <button class="btn ${isActive ? 'primary' : 'ghost'} btn-select-topic" data-tid="${t.id}" style="font-size:12.5px;padding:7px 12px;border-radius:6px;white-space:nowrap;flex-shrink:0;display:inline-flex;align-items:center;gap:6px">
+              <button class="btn ${isActive ? 'primary' : ''} btn-select-topic" data-tid="${t.id}" style="font-size:12.5px;padding:7px 12px;border-radius:6px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px">
                 <span>${esc(t.title.split('(')[0].trim())}</span>
-                <span class="badge" style="background:${isActive ? 'rgba(255,255,255,0.22)' : 'var(--sunk)'};color:${isActive ? '#FFF' : 'var(--muted)'};font-size:11px">
+                <span class="badge" style="background:${isActive ? 'rgba(255,255,255,0.22)' : 'var(--sunk)'};color:${isActive ? 'var(--on-accent, #FFF)' : 'var(--muted)'};font-size:11px">
                   ${isFinished ? '✓ ' : ''}${ansNum}/${t.questions.length}
                 </span>
               </button>
@@ -121,8 +279,8 @@ export function renderGrammar(box) {
 
     <!-- Active Topic Action Bar -->
     <div class="card" style="margin-bottom:16px;padding:16px 20px">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px">
-        <div style="min-width:0;flex:1">
+      <div class="grammar-topic-header" style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px">
+        <div style="min-width:0;flex:1 1 min(100%, 240px)">
           <h2 style="margin:0 0 4px;font-size:17px;font-weight:700;color:var(--ink)">${esc(currentTopic.title)}</h2>
           <div class="hint" style="font-size:13px;color:var(--muted)">${esc(currentTopic.desc)}</div>
         </div>
@@ -133,19 +291,22 @@ export function renderGrammar(box) {
           <div style="width:96px;height:6px;background:var(--sunk);border-radius:3px;overflow:hidden">
             <div id="grammar-progress-bar" style="width:${progressPct}%;height:100%;background:var(--accent);transition:width 0.2s"></div>
           </div>
-          <span id="grammar-correct-badge" style="font-size:12px;color:var(--good);font-weight:700;display:${gradedCount > 0 ? 'inline' : 'none'}">✓ ${correctCount}/${gradedCount} correct</span>
+          <span id="grammar-correct-badge" style="font-size:12px;color:var(--good-ink);font-weight:700;display:${gradedCount > 0 ? 'inline' : 'none'}">✓ ${correctCount}/${gradedCount} correct</span>
         </div>
       </div>
 
       <!-- Filter & Reset Controls -->
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">
-        <div class="seg" role="tablist" aria-label="Filter questions">
-          <button class="btn-filter ${curFilter === 'all' ? 'active' : ''}" id="grammar-filter-all" data-f="all">All (${totalQuestions})</button>
-          <button class="btn-filter ${curFilter === 'unanswered' ? 'active' : ''}" id="grammar-filter-unanswered" data-f="unanswered">Unanswered (${totalQuestions - answeredCount})</button>
-          <button class="btn-filter ${curFilter === 'answered' ? 'active' : ''}" id="grammar-filter-answered" data-f="answered">Answered (${answeredCount})</button>
+        <div class="seg grammar-filter-seg" role="group" aria-label="Filter questions">
+          <button class="btn-filter ${curFilter === 'all' ? 'active' : ''}" id="grammar-filter-all" data-f="all" style="padding:6px 9px;font-size:12.5px">All (${totalQuestions})</button>
+          <button class="btn-filter ${curFilter === 'unanswered' ? 'active' : ''}" id="grammar-filter-unanswered" data-f="unanswered" style="padding:6px 9px;font-size:12.5px">Unanswered (${totalQuestions - answeredCount})</button>
+          <button class="btn-filter ${curFilter === 'answered' ? 'active' : ''}" id="grammar-filter-answered" data-f="answered" style="padding:6px 9px;font-size:12.5px">Answered (${answeredCount})</button>
         </div>
 
-        <button class="btn ghost btn-reset-topic" style="font-size:12px;color:var(--bad);border-color:var(--bad)">Reset Topic</button>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <button class="btn primary btn-continue-grammar" id="grammar-continue-btn" style="font-size:12px;padding:6px 11px;display:none"></button>
+          <button class="btn ghost btn-reset-topic" style="font-size:12px;color:var(--bad-ink);border-color:var(--bad)">Reset Topic</button>
+        </div>
       </div>
     </div>
 
@@ -156,15 +317,18 @@ export function renderGrammar(box) {
   // Attach Topic selector events
   box.querySelectorAll('.btn-select-topic').forEach(btn => {
     btn.onclick = () => {
-      curTopicId = btn.dataset.tid;
-      curPage = 1;
-      renderGrammar(box);
+      setActiveTopicId(btn.dataset.tid);
+      curFilter = 'all';
+      renderGrammar(box, { autoJump: true });
     };
   });
 
+  // Only adjust horizontal scroll inside the pill bar if it overflows horizontally (never hijack vertical page scroll)
+  const pillsWrap = box.querySelector('.practice-pills-scroll');
   const activeTopicPill = box.querySelector('.btn-select-topic.primary');
-  if (activeTopicPill && activeTopicPill.scrollIntoView) {
-    try { activeTopicPill.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); } catch(e){}
+  if (pillsWrap && activeTopicPill && pillsWrap.scrollWidth > pillsWrap.clientWidth) {
+    const targetLeft = activeTopicPill.offsetLeft - (pillsWrap.clientWidth - activeTopicPill.offsetWidth) / 2;
+    try { pillsWrap.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' }); } catch (e) {}
   }
 
   // Attach Filter events
@@ -172,7 +336,7 @@ export function renderGrammar(box) {
     btn.onclick = () => {
       curFilter = btn.dataset.f;
       curPage = 1;
-      renderGrammar(box);
+      renderGrammar(box, { autoJump: false });
     };
   });
 
@@ -189,9 +353,10 @@ export function renderGrammar(box) {
       }) : true;
       if (ok) {
         tState.answers = {};
+        clearLastQuestionId(currentTopic.id);
         curPage = 1;
         if (appStore) appStore.set('grammar_ex:' + currentTopic.id, tState);
-        renderGrammar(box);
+        renderGrammar(box, { autoJump: false });
         if (appShowToast) appShowToast(`Reset answers for "${currentTopic.title}"`);
       }
     };
@@ -199,7 +364,35 @@ export function renderGrammar(box) {
 
   // Render question cards
   const qListContainer = box.querySelector('#grammar-questions-list');
-  renderQuestionsList(qListContainer, currentTopic, box);
+  renderQuestionsList(qListContainer, currentTopic, box, { focusQId });
+}
+
+
+function updateContinueButton(box, topic) {
+  if (!box || !topic) return;
+  const tState = getGrammarTopicState(topic.id);
+  const answers = tState.answers || {};
+  const lastQId = getLastQuestionId(topic.id);
+  const target = resolveCurrentQuestion(topic, answers, lastQId);
+  const answeredCount = Object.keys(answers).length;
+  const hasProgress = Boolean(lastQId || answeredCount > 0);
+  const isAway = Boolean(target && hasProgress && (curFilter !== 'all' || curPage !== target.page));
+
+  const headerBtn = box.querySelector('#grammar-continue-btn');
+  if (headerBtn) {
+    if (isAway) {
+      headerBtn.textContent = `Continue Q${target.question.num}`;
+      headerBtn.style.display = 'inline-flex';
+      headerBtn.onclick = () => {
+        curFilter = 'all';
+        curPage = target.page;
+        renderGrammar(box, { autoJump: true, focusQId: target.question.id });
+      };
+    } else {
+      headerBtn.style.display = 'none';
+      headerBtn.onclick = null;
+    }
+  }
 }
 
 
@@ -248,9 +441,10 @@ function updateGrammarStatsUI(box, topic) {
   if (topicBadge) {
     topicBadge.textContent = `${isFinished ? '✓ ' : ''}${answeredCount}/${totalQuestions}`;
   }
+  updateContinueButton(box, topic);
 }
 
-function renderQuestionsList(container, topic, box) {
+function renderQuestionsList(container, topic, box, opts = {}) {
   const esc = appEsc || (s => String(s ?? ''));
   const tState = getGrammarTopicState(topic.id);
   const answers = tState.answers || {};
@@ -263,6 +457,8 @@ function renderQuestionsList(container, topic, box) {
   } else if (curFilter === 'answered') {
     displayQuestions = topic.questions.filter(q => answers[q.id]);
   }
+
+  updateContinueButton(box, topic);
 
   if (displayQuestions.length === 0) {
     container.innerHTML = `
@@ -288,21 +484,21 @@ function renderQuestionsList(container, topic, box) {
     const isWrong = hasAnswerKey && selectedOpt && selectedOpt !== q.answer;
 
     // Highlight blank lines in stem
-    const formattedStem = esc(q.stem).replace(/(----+|____+|[._]{4,})/g, '<span style="border-bottom:2px dashed var(--accent);padding:0 14px;color:var(--accent);font-weight:700">____</span>');
+    const formattedStem = esc(q.stem).replace(/(----+|____+|[._]{4,})/g, '<span style="border-bottom:2px dashed var(--accent);padding:0 14px;color:var(--accent-ink);font-weight:700">____</span>');
 
     return `
       <div class="card q-card" id="qcard-${esc(q.id)}" style="padding:16px 18px;border:1px solid ${selectedOpt ? (isCorrect ? 'var(--good)' : (isWrong ? 'var(--bad)' : 'var(--line)')) : 'var(--line)'};background:var(--surface);border-radius:8px">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px">
-          <div style="display:flex;align-items:center;gap:8px">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
             <span style="font-weight:700;font-size:13px;background:var(--sunk);padding:2px 8px;border-radius:4px;color:var(--ink)">
               Question ${q.num}
             </span>
             <span class="grammar-q-status">
-              ${isCorrect ? `<span style="font-size:12px;color:var(--good);font-weight:700">✓ Correct</span>` : ''}
-              ${isWrong ? `<span style="font-size:12px;color:var(--bad);font-weight:700">✕ Incorrect, try again!</span>` : ''}
+              ${isCorrect ? `<span style="font-size:12px;color:var(--good-ink);font-weight:700">✓ Correct</span>` : ''}
+              ${isWrong ? `<span style="font-size:12px;color:var(--bad-ink);font-weight:700">✕ Incorrect, try again!</span>` : ''}
             </span>
           </div>
-          <button class="btn icon-btn btn-speak-q" data-stem="${esc(q.stem)}" title="Listen to question" aria-label="Listen" style="padding:4px 8px;display:inline-flex;align-items:center;justify-content:center">
+          <button class="icon-btn btn-speak-q" data-stem="${esc(q.stem)}" title="Listen to question" aria-label="Listen" style="flex-shrink:0">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
           </button>
         </div>
@@ -313,7 +509,7 @@ function renderQuestionsList(container, topic, box) {
         </div>
 
         <!-- 4 Options Grid -->
-        <div class="grammar-options-grid" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));gap:8px">
+        <div class="grammar-options-grid">
           ${['A', 'B', 'C', 'D'].map(optKey => {
             const optVal = q.options[optKey] || '';
             if (!optVal) return '';
@@ -321,29 +517,29 @@ function renderQuestionsList(container, topic, box) {
             const isThisSelected = selectedOpt === optKey;
 
             let btnStyle = 'background:var(--bg);border:1px solid var(--line);color:var(--ink)';
-            let iconMark = `<span style="font-weight:700;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;background:var(--sunk);margin-right:8px;font-size:12px">${optKey}</span>`;
+            let iconMark = `<span style="font-weight:700;width:22px;height:22px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;background:var(--sunk);color:var(--ink);margin-right:8px;font-size:12px">${optKey}</span>`;
 
             if (selectedOpt) {
               if (hasAnswerKey) {
                 if (isCorrect && isThisSelected) {
-                  btnStyle = 'background:var(--good-soft);border:1.5px solid var(--good);color:var(--good);font-weight:700';
-                  iconMark = `<span style="font-weight:700;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;background:var(--good);color:#FFF;margin-right:8px;font-size:12px">✓</span>`;
+                  btnStyle = 'background:var(--good-soft);border:1.5px solid var(--good);color:var(--good-ink);font-weight:700';
+                  iconMark = `<span style="font-weight:700;width:22px;height:22px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;background:var(--surface);border:1.5px solid var(--good);color:var(--good-ink);margin-right:8px;font-size:12px">✓</span>`;
                 } else if (isThisSelected && isWrong) {
-                  btnStyle = 'background:var(--bad-soft);border:1.5px solid var(--bad);color:var(--bad);font-weight:700';
-                  iconMark = `<span style="font-weight:700;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;background:var(--bad);color:#FFF;margin-right:8px;font-size:12px">✕</span>`;
+                  btnStyle = 'background:var(--bad-soft);border:1.5px solid var(--bad);color:var(--bad-ink);font-weight:700';
+                  iconMark = `<span style="font-weight:700;width:22px;height:22px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;background:var(--surface);border:1.5px solid var(--bad);color:var(--bad-ink);margin-right:8px;font-size:12px">✕</span>`;
                 }
               } else {
                 if (isThisSelected) {
-                  btnStyle = 'background:var(--accent);border:1.5px solid var(--accent);color:#FFFFFF;font-weight:700';
-                  iconMark = `<span style="font-weight:700;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;background:rgba(255,255,255,0.25);color:#FFF;margin-right:8px;font-size:12px">✓</span>`;
+                  btnStyle = 'background:var(--accent);border:1.5px solid var(--accent);color:var(--on-accent, #FFFFFF);font-weight:700';
+                  iconMark = `<span style="font-weight:700;width:22px;height:22px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;background:rgba(255,255,255,0.22);color:var(--on-accent, #FFFFFF);margin-right:8px;font-size:12px">✓</span>`;
                 }
               }
             }
 
             return `
-              <button class="btn btn-grammar-opt" data-qid="${esc(q.id)}" data-opt="${optKey}" style="text-align:left;padding:9px 12px;border-radius:6px;display:flex;align-items:center;cursor:pointer;font-size:13.5px;transition:all 0.15s;${btnStyle}">
+              <button class="btn btn-grammar-opt" data-qid="${esc(q.id)}" data-opt="${optKey}" style="text-align:left;padding:9px 12px;border-radius:6px;display:flex;align-items:flex-start;white-space:normal;min-width:0;line-height:1.4;cursor:pointer;font-size:13.5px;transition:all 0.15s;${btnStyle}">
                 ${iconMark}
-                <span style="flex:1">${esc(optVal)}</span>
+                <span style="flex:1;min-width:0;overflow-wrap:break-word">${esc(optVal)}</span>
               </button>
             `;
           }).join('')}
@@ -353,7 +549,7 @@ function renderQuestionsList(container, topic, box) {
         <div class="grammar-q-explanation">
           ${(isCorrect && q.explanation) ? `
             <div style="margin-top:12px;padding:8px 12px;background:var(--warn-soft);border-left:3px solid var(--warn);border-radius:4px;font-size:13px;color:var(--ink)">
-              <span style="font-weight:700;color:var(--warn)">Grammar Note:</span> ${esc(q.explanation)}
+              <span style="font-weight:700;color:var(--warn-ink)">Grammar Note:</span> ${esc(q.explanation)}
             </div>
           ` : ''}
         </div>
@@ -367,12 +563,25 @@ function renderQuestionsList(container, topic, box) {
     `;
   }).join('');
 
+  const lastQId = getLastQuestionId(topic.id);
+  const resumeTarget = resolveCurrentQuestion(topic, answers, lastQId);
+  const showPageContinue = Boolean(
+    resumeTarget &&
+    (lastQId || Object.keys(answers).length > 0) &&
+    (curFilter !== 'all' || curPage !== resumeTarget.page)
+  );
+
   const paginationHtml = `
     <div class="grammar-pagination card" style="display:flex;align-items:center;justify-content:space-between;padding:12px 18px;margin-top:4px;flex-wrap:wrap;gap:10px">
       <div style="font-size:13.5px;color:var(--muted)">
         Showing <b>${startIndex + 1}–${Math.min(startIndex + PAGE_SIZE, displayQuestions.length)}</b> of <b>${displayQuestions.length}</b> questions
       </div>
-      <div style="display:flex;align-items:center;gap:10px">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        ${showPageContinue ? `
+          <button class="btn primary" id="grammar-page-continue" style="font-size:12.5px;padding:6px 11px">
+            Continue Q${resumeTarget.question.num}
+          </button>
+        ` : ''}
         <button class="btn" id="grammar-prev-page" ${curPage <= 1 ? 'disabled' : ''} style="display:inline-flex;align-items:center;gap:6px;font-size:13px">
           ← Previous
         </button>
@@ -387,6 +596,15 @@ function renderQuestionsList(container, topic, box) {
   `;
 
   container.innerHTML = questionsHtml + paginationHtml;
+
+  const pageContinueBtn = container.querySelector('#grammar-page-continue');
+  if (pageContinueBtn && resumeTarget) {
+    pageContinueBtn.onclick = () => {
+      curFilter = 'all';
+      curPage = resumeTarget.page;
+      renderGrammar(box, { autoJump: true, focusQId: resumeTarget.question.id });
+    };
+  }
 
   // Attach Pagination events
   const prevBtn = container.querySelector('#grammar-prev-page');
@@ -432,8 +650,8 @@ function renderQuestionsList(container, topic, box) {
           const statusEl = cardEl.querySelector('.grammar-q-status');
           if (statusEl) {
             statusEl.innerHTML = isCorrect
-              ? `<span style="font-size:12px;color:var(--good);font-weight:700">✓ Correct</span>`
-              : (isWrong ? `<span style="font-size:12px;color:var(--bad);font-weight:700">✕ Incorrect, try again!</span>` : '');
+              ? `<span style="font-size:12px;color:var(--good-ink);font-weight:700">✓ Correct</span>`
+              : (isWrong ? `<span style="font-size:12px;color:var(--bad-ink);font-weight:700">✕ Incorrect, try again!</span>` : '');
           }
 
           cardEl.querySelectorAll('.btn-grammar-opt').forEach(optBtn => {
@@ -444,48 +662,48 @@ function renderQuestionsList(container, topic, box) {
             let border = '1px solid var(--line)';
             let color = 'var(--ink)';
             let weight = '';
-            let iconHtml = `<span style="font-weight:700;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;background:var(--sunk);margin-right:8px;font-size:12px">${k}</span>`;
+            let iconHtml = `<span style="font-weight:700;width:22px;height:22px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;background:var(--sunk);color:var(--ink);margin-right:8px;font-size:12px">${k}</span>`;
 
             if (hasAnswerKey) {
               if (isCorrect && isThisSelected) {
                 bg = 'var(--good-soft)';
                 border = '1.5px solid var(--good)';
-                color = 'var(--good)';
+                color = 'var(--good-ink)';
                 weight = '700';
-                iconHtml = `<span style="font-weight:700;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;background:var(--good);color:#FFF;margin-right:8px;font-size:12px">✓</span>`;
+                iconHtml = `<span style="font-weight:700;width:22px;height:22px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;background:var(--surface);border:1.5px solid var(--good);color:var(--good-ink);margin-right:8px;font-size:12px">✓</span>`;
               } else if (isThisSelected && isWrong) {
                 bg = 'var(--bad-soft)';
                 border = '1.5px solid var(--bad)';
-                color = 'var(--bad)';
+                color = 'var(--bad-ink)';
                 weight = '700';
-                iconHtml = `<span style="font-weight:700;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;background:var(--bad);color:#FFF;margin-right:8px;font-size:12px">✕</span>`;
+                iconHtml = `<span style="font-weight:700;width:22px;height:22px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;background:var(--surface);border:1.5px solid var(--bad);color:var(--bad-ink);margin-right:8px;font-size:12px">✕</span>`;
               }
             } else if (isThisSelected) {
               bg = 'var(--accent)';
               border = '1.5px solid var(--accent)';
-              color = '#FFFFFF';
+              color = 'var(--on-accent, #FFFFFF)';
               weight = '700';
-              iconHtml = `<span style="font-weight:700;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;background:rgba(255,255,255,0.25);color:#FFF;margin-right:8px;font-size:12px">✓</span>`;
+              iconHtml = `<span style="font-weight:700;width:22px;height:22px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;background:rgba(255,255,255,0.22);color:var(--on-accent, #FFFFFF);margin-right:8px;font-size:12px">✓</span>`;
             }
 
             optBtn.style.background = bg;
             optBtn.style.border = border;
             optBtn.style.color = color;
             optBtn.style.fontWeight = weight;
-            optBtn.innerHTML = `${iconHtml}<span style="flex:1">${esc(optVal)}</span>`;
+            optBtn.innerHTML = `${iconHtml}<span style="flex:1;min-width:0;overflow-wrap:break-word">${esc(optVal)}</span>`;
           });
 
           const expEl = cardEl.querySelector('.grammar-q-explanation');
           if (expEl) {
             expEl.innerHTML = (isCorrect && q.explanation)
-              ? `<div style="margin-top:12px;padding:8px 12px;background:var(--warn-soft);border-left:3px solid var(--warn);border-radius:4px;font-size:13px;color:var(--ink)"><span style="font-weight:700;color:var(--warn)">Grammar Note:</span> ${esc(q.explanation)}</div>`
+              ? `<div style="margin-top:12px;padding:8px 12px;background:var(--warn-soft);border-left:3px solid var(--warn);border-radius:4px;font-size:13px;color:var(--ink)"><span style="font-weight:700;color:var(--warn-ink)">Grammar Note:</span> ${esc(q.explanation)}</div>`
               : '';
           }
           return;
         }
       }
 
-      // Re-render questions list to update active card states
+      // Re-render current page in-place to update active card states without jumping pages
       renderQuestionsList(container, topic, box);
     };
   });
@@ -497,7 +715,7 @@ function renderQuestionsList(container, topic, box) {
       const qId = input.dataset.qid;
       if (!tState.notes) tState.notes = {};
       tState.notes[qId] = input.value;
-      saveGrammarTopicAnswer(topic.id);
+      saveGrammarTopicAnswer(topic.id, qId);
     };
     input.oninput = () => {
       const qId = input.dataset.qid;
@@ -521,4 +739,8 @@ function renderQuestionsList(container, topic, box) {
       }
     };
   });
+
+  if (opts && opts.focusQId) {
+    focusQuestionCard(container, opts.focusQId);
+  }
 }

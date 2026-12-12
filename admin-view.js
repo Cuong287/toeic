@@ -5,7 +5,7 @@ import {
   saveHomeworkAssignment,
   deleteHomeworkAssignment,
   getAssignmentSubmissions
-} from './homework-service.js?v=70';
+} from './homework-service.js?v=74';
 
 let store = null;
 let esc = s => s;
@@ -125,7 +125,7 @@ export async function renderAdmin(box) {
   if (!currentUser || !isTeacherUser) {
     box.innerHTML = `
       <div class="card" style="text-align:center;padding:40px">
-        <h2 style="color:var(--bad);margin:0 0 8px">Access Denied</h2>
+        <h2 style="color:var(--bad-ink);margin:0 0 8px">Access Denied</h2>
         <p class="hint">Your account does not have teacher or administrator privileges.</p>
         ${currentUser ? `<p class="hint" style="font-size:12.5px;margin-top:8px">Your User UID: <code style="user-select:all;background:var(--sunk);padding:2px 6px;border-radius:4px">${esc(currentUser.uid)}</code></p>` : ''}
         <button class="btn primary" onclick="location.hash='#t1-p1'" style="margin-top:12px">Back to Study Hub</button>
@@ -142,8 +142,8 @@ export async function renderAdmin(box) {
     <div class="thead" style="margin-bottom:14px">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px">
         <div>
-          <div class="eyebrow" style="color:var(--accent);font-weight:700">${isAdminUser ? 'Admin & Instructor Portal' : 'Instructor Portal'}</div>
-          <h1 style="font-size:28px;margin:4px 0">Classroom Management & Submissions</h1>
+          <div class="eyebrow" style="color:var(--accent-ink);font-weight:700">${isAdminUser ? 'Admin & Instructor Portal' : 'Instructor Portal'}</div>
+          <h1 style="font-size:clamp(22px, 3vw, 28px);margin:4px 0">Classroom Management & Submissions</h1>
           <div class="meta">
             <span>Manage students, assign homework, and track progress across the platform.</span>
           </div>
@@ -165,7 +165,7 @@ export async function renderAdmin(box) {
         </button>
         <button type="button" role="tab" aria-selected="${currentAdminTab === 'homework' ? 'true' : 'false'}" aria-pressed="${currentAdminTab === 'homework' ? 'true' : 'false'}" class="${currentAdminTab === 'homework' ? 'active' : ''}" id="admin-tab-btn-hw" style="display:inline-flex;align-items:center;gap:6px">
           <span>Homework</span>
-          <span class="badge" id="admin-hw-tab-badge" style="background:var(--accent-soft);color:var(--accent);font-size:11px;padding:1px 7px;border-radius:10px">...</span>
+          <span class="badge" id="admin-hw-tab-badge" style="background:var(--accent-soft);color:var(--accent-ink);font-size:11px;padding:1px 7px;border-radius:10px">...</span>
         </button>
       </div>
     </div>
@@ -303,21 +303,21 @@ export async function renderAdmin(box) {
           <div class="lbl">Total Students</div>
         </div>
         <div class="stat-card">
-          <div class="val" style="color:var(--good)">${active7d}</div>
+          <div class="val" style="color:var(--good-ink)">${active7d}</div>
           <div class="lbl">Active (7 Days)</div>
         </div>
         <div class="stat-card">
-          <div class="val" style="color:var(--accent)">${sumCompleted}</div>
+          <div class="val" style="color:var(--accent-ink)">${sumCompleted}</div>
           <div class="lbl">TOEIC Completed</div>
         </div>
         <div class="stat-card">
-          <div class="val" style="color:var(--bad)">${sumPronunFilled}</div>
+          <div class="val" style="color:var(--bad-ink)">${sumPronunFilled}</div>
           <div class="lbl">Pronunciation Completed</div>
         </div>
       </div>
 
       <div class="card" style="margin-bottom:14px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center">
-        <input type="search" id="admin-search" placeholder="Search student name, email, or UID..." style="flex:1;min-width:200px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13.5px" />
+        <input type="search" id="admin-search" placeholder="Search student name, email, or UID..." style="flex:1;min-width:min(100%,200px);padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13.5px" />
         <select id="admin-filter" style="padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13px">
           <option value="all">All Students</option>
           <option value="active7d">Active in past 7 days</option>
@@ -396,7 +396,7 @@ export async function renderAdmin(box) {
                   <td style="padding-left:16px">
                     <div style="display:flex;align-items:center;gap:8px">
                       <div style="font-weight:700">${esc(u.displayName)}</div>
-                      ${u.isAdmin ? '<span style="font-size:10.5px;background:var(--warn-soft);color:var(--warn);padding:1px 6px;border-radius:10px;font-weight:700">Admin</span>' : (u.isTeacher ? '<span style="font-size:10.5px;background:var(--accent-soft);color:var(--accent);padding:1px 6px;border-radius:10px;font-weight:700">Instructor</span>' : '')}
+                      ${u.isAdmin ? '<span style="font-size:10.5px;background:var(--warn-soft);color:var(--warn-ink);padding:1px 6px;border-radius:10px;font-weight:700">Admin</span>' : (u.isTeacher ? '<span style="font-size:10.5px;background:var(--accent-soft);color:var(--accent-ink);padding:1px 6px;border-radius:10px;font-weight:700">Instructor</span>' : '')}
                     </div>
                     <div style="font-size:12px;color:var(--muted)">${esc(u.email || 'No email')}</div>
                   </td>
@@ -406,11 +406,11 @@ export async function renderAdmin(box) {
                   </td>
                   <td style="text-align:center">
                     <div style="font-weight:700">${u.topicsAttempted || 0}/45</div>
-                    <div style="font-size:11px;color:var(--good)">${u.completedCount || 0} completed</div>
+                    <div style="font-size:11px;color:var(--good-ink)">${u.completedCount || 0} completed</div>
                   </td>
-                  <td style="text-align:right;font-weight:800;color:var(--accent)">${u.totalBest || 0}</td>
+                  <td style="text-align:right;font-weight:800;color:var(--accent-ink)">${u.totalBest || 0}</td>
                   <td style="text-align:center">
-                    <div style="font-weight:700;color:var(--bad)">${u.pronunExFilled || 0} exercises</div>
+                    <div style="font-weight:700;color:var(--bad-ink)">${u.pronunExFilled || 0} exercises</div>
                     <div style="font-size:11px;color:var(--muted)">${u.pronunUnitsDone || 0} units</div>
                   </td>
                   <td style="text-align:center;padding-right:16px">
@@ -442,7 +442,7 @@ export async function renderAdminHomeworkView(container, assignments, users, onR
     <div id="admin-hw-stats" class="stat-grid" style="margin-bottom:16px"></div>
 
     <div class="card" style="margin-bottom:14px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center">
-      <input type="search" id="admin-hw-search" placeholder="Search assignments by title or content..." style="flex:1;min-width:220px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13.5px" />
+      <input type="search" id="admin-hw-search" placeholder="Search assignments by title or content..." style="flex:1;min-width:min(100%,220px);padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13.5px" />
       <select id="admin-hw-filter-status" style="padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13px">
         <option value="all">All Statuses</option>
         <option value="active">Active</option>
@@ -468,7 +468,7 @@ export async function renderAdminHomeworkView(container, assignments, users, onR
       <div class="lbl">Total Assignments</div>
     </div>
     <div class="stat-card">
-      <div class="val" style="color:var(--good)">${activeCount}</div>
+      <div class="val" style="color:var(--good-ink)">${activeCount}</div>
       <div class="lbl">Active</div>
     </div>
     <div class="stat-card">
@@ -476,7 +476,7 @@ export async function renderAdminHomeworkView(container, assignments, users, onR
       <div class="lbl">Expired</div>
     </div>
     <div class="stat-card">
-      <div class="val" style="color:var(--accent)" id="admin-hw-total-subs-val">...</div>
+      <div class="val" style="color:var(--accent-ink)" id="admin-hw-total-subs-val">...</div>
       <div class="lbl">Student Completions</div>
     </div>
   `;
@@ -565,12 +565,12 @@ export async function renderAdminHomeworkView(container, assignments, users, onR
                   </td>
                   <td style="text-align:center">
                     <div style="font-weight:700;font-size:13.5px">${subCount} / ${users.length}</div>
-                    <div class="hint" style="font-size:11px;color:${subCount > 0 ? 'var(--good)' : 'var(--muted)'}">${pctSub}% of students</div>
+                    <div class="hint" style="font-size:11px;color:${subCount > 0 ? 'var(--good-ink)' : 'var(--muted)'}">${pctSub}% of students</div>
                   </td>
                   <td style="text-align:right;padding-right:16px;white-space:nowrap">
                     <button class="btn primary btn-view-hw-subs" data-hw-id="${esc(hw.id)}" style="padding:4px 10px;font-size:12px;margin-right:6px">Submissions</button>
                     <button class="btn ghost btn-edit-hw" data-hw-id="${esc(hw.id)}" style="padding:4px 8px;font-size:12px;margin-right:6px">Edit</button>
-                    <button class="btn ghost btn-del-hw" data-hw-id="${esc(hw.id)}" style="padding:4px 8px;font-size:12px;color:var(--bad);border-color:var(--bad)">Delete</button>
+                    <button class="btn ghost btn-del-hw" data-hw-id="${esc(hw.id)}" style="padding:4px 8px;font-size:12px;color:var(--bad-ink);border-color:var(--bad)">Delete</button>
                   </td>
                 </tr>
               `;
@@ -718,7 +718,7 @@ export function openAssignmentSubmissionsModal(assignment, users, submissionsMap
         <button class="modal-close" aria-label="Close">✕</button>
         <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:12px">
           <div>
-            <div class="eyebrow" style="color:var(--accent);font-weight:700">Assignment Submissions</div>
+            <div class="eyebrow" style="color:var(--accent-ink);font-weight:700">Assignment Submissions</div>
             <h3 style="margin:4px 0;font-size:20px">${esc(assignment.title || 'Assigned Homework')}</h3>
             <div class="hint" style="font-size:12.5px">
               Due: <b>${fmtDue(assignment.dueDate)}</b> · Assigned by: <b>${esc(assignment.teacherName || 'Instructor')}</b>
@@ -887,13 +887,13 @@ export function openTeacherRoleModal(users, onUpdated) {
           ${users.map(u => `
             <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface)">
               <div style="min-width:0">
-                <div style="font-weight:700;font-size:14px">${esc(u.displayName)} ${u.isAdmin ? '<span style="color:var(--warn);font-size:11.5px">(Admin)</span>' : (u.isTeacher ? '<span style="color:var(--accent);font-size:11.5px">(Instructor)</span>' : '')}</div>
+                <div style="font-weight:700;font-size:14px">${esc(u.displayName)} ${u.isAdmin ? '<span style="color:var(--warn-ink);font-size:11.5px">(Admin)</span>' : (u.isTeacher ? '<span style="color:var(--accent-ink);font-size:11.5px">(Instructor)</span>' : '')}</div>
                 <div style="font-size:12px;color:var(--muted)">${esc(u.email || u.uid)}</div>
               </div>
               <div>
                 ${u.isAdmin ? `<span class="hint" style="font-size:12px">Full Admin Privileges</span>` : (
                   u.isTeacher
-                    ? `<button class="btn ghost btn-revoke-teacher" data-uid="${esc(u.uid)}" style="font-size:12px;color:var(--bad);border-color:var(--bad)">Revoke Instructor</button>`
+                    ? `<button class="btn ghost btn-revoke-teacher" data-uid="${esc(u.uid)}" style="font-size:12px;color:var(--bad-ink);border-color:var(--bad)">Revoke Instructor</button>`
                     : `<button class="btn primary btn-grant-teacher" data-uid="${esc(u.uid)}" data-name="${esc(u.displayName)}" data-email="${esc(u.email)}" style="font-size:12px">Grant Instructor</button>`
                 )}
               </div>
@@ -1085,7 +1085,7 @@ export async function openAdminUserInspector(targetUid, userName) {
             </div>
             <div>
               <span>Quiz Score: <b>${p.best != null ? p.best + '%' : 'Not attempted'}</b></span>
-              <span style="margin-left:12px">${p.completed || p.completedManual ? '<span style="color:var(--good);font-weight:700">✓ Completed</span>' : '<span style="color:var(--muted)">Incomplete</span>'}</span>
+              <span style="margin-left:12px">${p.completed || p.completedManual ? '<span style="color:var(--good-ink);font-weight:700">✓ Completed</span>' : '<span style="color:var(--muted)">Incomplete</span>'}</span>
             </div>
           </div>
 
@@ -1106,7 +1106,7 @@ export async function openAdminUserInspector(targetUid, userName) {
             <div>
               <h4 style="margin:0 0 8px;font-size:15px">2. Listening & Blank Fill-ins (${gapKeys.length} items)</h4>
               ${gapKeys.length === 0 ? '<div class="hint" style="padding:10px;background:var(--bg);border-radius:6px">No listening blank fill-ins submitted.</div>' : `
-                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px">
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:8px">
                   ${gapKeys.map(k => `
                     <div style="background:var(--bg);padding:8px 12px;border-radius:8px;border:1px solid var(--line)">
                       <span class="hint" style="font-size:11.5px">${esc(k)}: </span>
@@ -1164,12 +1164,12 @@ export async function openAdminUserInspector(targetUid, userName) {
                 <div style="background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px">
                   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px">
                     <div style="font-weight:800;font-size:14.5px">${esc(exMeta ? exMeta.title : 'Exercise ' + exId)}</div>
-                    <span class="badge" style="background:${exObj && exObj.checked ? 'var(--good-soft)' : 'var(--sunk)'};color:${exObj && exObj.checked ? 'var(--good)' : 'var(--muted)'};font-weight:700">
+                    <span class="badge" style="background:${exObj && exObj.checked ? 'var(--good-soft)' : 'var(--sunk)'};color:${exObj && exObj.checked ? 'var(--good-ink)' : 'var(--muted)'};font-weight:700">
                       ${exObj && exObj.checked ? '✓ Checked' : 'In Progress'} (${ansEntries.length} answers submitted)
                     </span>
                   </div>
                   ${ansEntries.length === 0 ? '<div class="hint">No answers submitted yet.</div>' : `
-                    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px">
+                    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:6px">
                       ${ansEntries.map(([ak, av]) => `
                         <div style="background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:13px">
                           <span class="hint" style="font-size:11px">${esc(ak)}: </span>
@@ -1222,7 +1222,7 @@ export async function openAdminUserInspector(targetUid, userName) {
             ${pUnit ? pUnit.items.map(it => `
               <div style="background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px">
                 <div style="font-weight:700;font-size:13.5px;color:var(--ink);margin-bottom:4px">
-                  <span style="color:var(--good)">${it.id}.</span> ${esc(it.vi)}
+                  <span style="color:var(--good-ink)">${it.id}.</span> ${esc(it.vi)}
                 </div>
                 <div style="font-size:14px;padding:6px 10px;border-radius:6px;background:var(--surface);color:var(--ink);border:1px solid var(--line)">
                   ${pAnswers[it.id] ? esc(pAnswers[it.id]) : '<i style="color:var(--muted)">Not answered</i>'}
@@ -1230,7 +1230,7 @@ export async function openAdminUserInspector(targetUid, userName) {
               </div>
             `).join('') : (pPara ? pPara.segments.map(seg => `
               <div style="background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px">
-                <div class="hint" style="font-size:12px;margin-bottom:4px;font-weight:700;color:var(--good)">Section ${seg.id}:</div>
+                <div class="hint" style="font-size:12px;margin-bottom:4px;font-weight:700;color:var(--good-ink)">Section ${seg.id}:</div>
                 <div style="font-size:13px;line-height:1.5;margin-bottom:6px">${esc(seg.vi)}</div>
                 <div style="font-size:14px;padding:8px 10px;border-radius:6px;background:var(--surface);color:var(--ink);border:1px solid var(--line)">
                   ${pAnswers[seg.id] ? esc(pAnswers[seg.id]) : '<i style="color:var(--muted)">Not answered</i>'}
@@ -1239,7 +1239,7 @@ export async function openAdminUserInspector(targetUid, userName) {
             `).join('') : (isTenses ? PRACTICE_TENSES.map(it => `
               <div style="background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px">
                 <div style="font-weight:700;font-size:13.5px;color:var(--ink);margin-bottom:4px">
-                  <span style="color:var(--good)">${it.id}.</span> ${esc(it.vi)}
+                  <span style="color:var(--good-ink)">${it.id}.</span> ${esc(it.vi)}
                 </div>
                 <div style="font-size:14px;padding:6px 10px;border-radius:6px;background:var(--surface);color:var(--ink);border:1px solid var(--line)">
                   ${pAnswers[it.id] ? esc(pAnswers[it.id]) : '<i style="color:var(--muted)">Not answered</i>'}
@@ -1279,7 +1279,7 @@ export async function openAdminUserInspector(targetUid, userName) {
             </div>
           </div>
 
-          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px">
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:8px">
             ${gTopic ? gTopic.questions.filter(q => gAnswers[q.id]).map(q => {
               const choice = gAnswers[q.id];
               const choiceText = q.options[choice] || '';
@@ -1289,7 +1289,7 @@ export async function openAdminUserInspector(targetUid, userName) {
                 <div style="background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px">
                   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
                     <span style="font-weight:700;font-size:13px">Question ${q.num}</span>
-                    <span class="badge" style="background:${isCorrect ? 'var(--good-soft)' : (isWrong ? 'var(--bad-soft)' : 'var(--sunk)')};color:${isCorrect ? 'var(--good)' : (isWrong ? 'var(--bad)' : 'var(--ink)')}">
+                    <span class="badge" style="background:${isCorrect ? 'var(--good-soft)' : (isWrong ? 'var(--bad-soft)' : 'var(--sunk)')};color:${isCorrect ? 'var(--good-ink)' : (isWrong ? 'var(--bad-ink)' : 'var(--ink)')}">
                       Selected: (${choice})
                     </span>
                   </div>
@@ -1375,7 +1375,7 @@ export async function openAdminUserInspector(targetUid, userName) {
               <h4 style="margin:0 0 8px;font-size:15px">Saved Vocabulary for Student (${activeReviewItems.length} words)</h4>
               ${activeReviewItems.length === 0 ? '<div class="hint">No saved vocabulary yet.</div>' : `
                 <div class="row" style="gap:6px;flex-wrap:wrap">
-                  ${activeReviewItems.map(x => `<span class="chip" style="background:var(--warn-soft);color:var(--warn);font-weight:600">${esc(x.w)} (${esc(x.vi)})</span>`).join('')}
+                  ${activeReviewItems.map(x => `<span class="chip" style="background:var(--warn-soft);color:var(--warn-ink);font-weight:600">${esc(x.w)} (${esc(x.vi)})</span>`).join('')}
                 </div>
               `}
             </div>

@@ -1,5 +1,5 @@
 // practice-view.js - Giao diện Reflex Translation & Drills từ 01._Practice.pdf
-import { PRACTICE_UNITS, PRACTICE_PARAGRAPHS, PRACTICE_TENSES } from './practice-data.js?v=70';
+import { PRACTICE_UNITS, PRACTICE_PARAGRAPHS, PRACTICE_TENSES } from './practice-data.js?v=74';
 
 let appStore = null;
 let appEsc = null;
@@ -46,7 +46,7 @@ export function savePracticeExState(exId) {
   const badge = document.querySelector('#practice-autosave-badge');
   if (badge) {
     badge.textContent = '✓ Auto-saved at ' + new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    badge.style.color = 'var(--good)';
+    badge.style.color = 'var(--good-ink)';
   }
 }
 
@@ -247,7 +247,7 @@ function buildCheckAnswerHtml(evalResult, refText, userVal) {
   const esc = appEsc || (s => String(s ?? ''));
   if (!userVal) {
     return `
-      <div style="background:var(--warn-soft);border:1px solid var(--warn);border-radius:8px;padding:10px 14px;font-size:13.5px;color:var(--warn);font-weight:600">
+      <div style="background:var(--warn-soft);border:1px solid var(--warn);border-radius:8px;padding:10px 14px;font-size:13.5px;color:var(--warn-ink);font-weight:600">
         Please enter your translation first
       </div>
     `;
@@ -258,18 +258,18 @@ function buildCheckAnswerHtml(evalResult, refText, userVal) {
 
   let bannerBg = 'var(--good-soft)';
   let bannerBorder = 'var(--good)';
-  let bannerColor = 'var(--good)';
+  let bannerColor = 'var(--good-ink)';
   let bannerIcon = '✓';
 
   if (verdict === 'partial') {
     bannerBg = 'var(--warn-soft)';
     bannerBorder = 'var(--warn)';
-    bannerColor = 'var(--warn)';
+    bannerColor = 'var(--warn-ink)';
     bannerIcon = '~';
   } else if (verdict === 'wrong') {
     bannerBg = 'var(--bad-soft)';
     bannerBorder = 'var(--bad)';
-    bannerColor = 'var(--bad)';
+    bannerColor = 'var(--bad-ink)';
     bannerIcon = '✕';
   }
 
@@ -293,7 +293,7 @@ function buildCheckAnswerHtml(evalResult, refText, userVal) {
       <!-- 2. Matched Synonyms -->
       ${synonymsFound && synonymsFound.length ? `
         <div style="background:var(--accent-soft);border:1px solid var(--accent);border-radius:6px;padding:6px 10px;margin-bottom:10px;font-size:12px">
-          <b style="color:var(--accent)">Matched Synonyms:</b>
+          <b style="color:var(--accent-ink)">Matched Synonyms:</b>
           ${synonymsFound.map(p => `<span style="display:inline-block;margin-left:6px;padding:1px 6px;background:var(--bg);border-radius:4px;border:1px solid var(--line);font-weight:600;color:var(--ink)">${esc(p.user)} ⇄ ${esc(p.ref)}</span>`).join('')}
         </div>
       ` : ''}
@@ -302,7 +302,7 @@ function buildCheckAnswerHtml(evalResult, refText, userVal) {
       <div style="background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px">
         <div style="margin-bottom:8px">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px">
-            <span style="font-size:12px;font-weight:700;color:var(--good)">REFERENCE ANSWER:</span>
+            <span style="font-size:12px;font-weight:700;color:var(--good-ink)">REFERENCE ANSWER:</span>
             ${resolvedRef ? `<button class="btn ghost btn-speak-ref" data-say="${esc(resolvedRef)}" title="Listen to reference" style="padding:2px 8px;font-size:11.5px">Listen</button>` : ''}
           </div>
           <div style="font-size:15px;font-weight:700;color:var(--ink);line-height:1.4">
@@ -330,7 +330,7 @@ function buildOfflineNoticeHtml(userVal) {
   const esc = appEsc || (s => String(s ?? ''));
   return `
     <div style="background:var(--warn-soft);border:1.5px solid var(--warn);border-radius:10px;padding:12px 14px;font-size:13.5px">
-      <div style="font-weight:700;color:var(--warn);margin-bottom:4px">
+      <div style="font-weight:700;color:var(--warn-ink);margin-bottom:4px">
         Offline / translation service unavailable — please check manually
       </div>
       ${userVal ? `
@@ -362,12 +362,12 @@ export function renderPractice(box) {
     <div class="card" style="margin-bottom:16px;padding:18px 20px">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px">
         <div>
-          <div style="display:inline-flex;align-items:center;gap:6px;background:var(--good-soft);color:var(--good);padding:4px 10px;border-radius:20px;font-size:12px;font-weight:700;margin-bottom:6px">
+          <div style="display:inline-flex;align-items:center;gap:6px;background:var(--good-soft);color:var(--good-ink);padding:4px 10px;border-radius:20px;font-size:12px;font-weight:700;margin-bottom:6px">
             <span>PRACTICE WORKBOOK</span>
           </div>
-          <h1 style="font-size:24px;margin:2px 0 6px">Reflex Translation & Drills</h1>
+          <h1 style="font-size:clamp(22px,3vw,26px);font-weight:800;letter-spacing:-0.02em;margin:2px 0 6px;color:var(--ink)">Reflex Translation &amp; Drills</h1>
           <p class="hint" style="margin:0;font-size:13.5px">
-            16 Unit Drills · 15 Real Passages · 30 Tense Drills with Voice & Real-time Evaluation
+            16 Unit Drills · 15 Real Passages · 30 Tense Drills with Voice &amp; Real-time Evaluation
           </p>
         </div>
         <div style="display:flex;align-items:center;gap:10px">
@@ -376,14 +376,14 @@ export function renderPractice(box) {
       </div>
 
       <!-- Navigation Tabs -->
-      <div style="display:flex;gap:8px;margin-top:16px;border-bottom:1px solid var(--line);padding-bottom:12px;overflow-x:auto">
-        <button class="btn ${curTab === 'units' ? 'primary' : 'ghost'}" id="btn-ptab-units" style="font-size:13px;white-space:nowrap">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;border-bottom:1px solid var(--line);padding-bottom:12px">
+        <button class="btn ${curTab === 'units' ? 'primary' : ''}" id="btn-ptab-units" style="font-size:13px;white-space:nowrap">
           16 Unit Drills (${PRACTICE_UNITS.length})
         </button>
-        <button class="btn ${curTab === 'paragraphs' ? 'primary' : 'ghost'}" id="btn-ptab-paras" style="font-size:13px;white-space:nowrap">
+        <button class="btn ${curTab === 'paragraphs' ? 'primary' : ''}" id="btn-ptab-paras" style="font-size:13px;white-space:nowrap">
           15 Real Passages (${PRACTICE_PARAGRAPHS.length})
         </button>
-        <button class="btn ${curTab === 'tenses' ? 'primary' : 'ghost'}" id="btn-ptab-tenses" style="font-size:13px;white-space:nowrap">
+        <button class="btn ${curTab === 'tenses' ? 'primary' : ''}" id="btn-ptab-tenses" style="font-size:13px;white-space:nowrap">
           30 Tense Drills (${PRACTICE_TENSES.length})
         </button>
       </div>
@@ -424,13 +424,13 @@ function renderUnitsSection(container) {
     <!-- Unit Selector Pills -->
     <div class="card" style="margin-bottom:14px;padding:12px 14px">
       <div style="font-weight:700;font-size:13px;margin-bottom:8px;color:var(--muted)">SELECT UNIT:</div>
-      <div class="practice-pills-scroll" style="display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px;scrollbar-width:none">
+      <div class="practice-pills-scroll">
         ${PRACTICE_UNITS.map((u, idx) => {
           const st = getPracticeExState(u.id);
           const cCount = u.items.filter(it => st.eval && st.eval[it.id] && st.eval[it.id].verdict === 'correct').length;
           const isDone = cCount === u.items.length;
           return `
-            <button class="btn ${idx === curUnitIdx ? 'primary' : 'ghost'} btn-select-unit" data-idx="${idx}" style="font-size:12px;padding:6px 12px;border-radius:6px;flex-shrink:0;white-space:nowrap">
+            <button class="btn ${idx === curUnitIdx ? 'primary' : ''} btn-select-unit" data-idx="${idx}" style="font-size:12px;padding:6px 12px;border-radius:6px;white-space:nowrap">
               ${isDone ? '✓ ' : ''}${esc(u.unitTag)}
             </button>
           `;
@@ -450,7 +450,7 @@ function renderUnitsSection(container) {
           <div style="width:100px;height:7px;background:var(--sunk);border-radius:4px;overflow:hidden">
             <div id="unit-progress-bar" style="width:${progressPct}%;height:100%;background:var(--good);transition:width 0.2s"></div>
           </div>
-          <button class="btn ghost btn-clear-unit" style="font-size:12px;color:var(--bad);border-color:var(--bad)">Reset Unit</button>
+          <button class="btn ghost btn-clear-unit" style="font-size:12px;color:var(--bad-ink);border-color:var(--bad)">Reset Unit</button>
         </div>
       </div>
 
@@ -483,10 +483,10 @@ function renderUnitsSection(container) {
               <!-- Question Header -->
               <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:8px;flex-wrap:wrap">
                 <div style="font-weight:700;font-size:14.5px;color:var(--ink);display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap">
-                  <span style="color:var(--good)">${it.id}.</span>
+                  <span style="color:var(--good-ink)">${it.id}.</span>
                   <span>${esc(it.vi)}</span>
                   <span id="badge-item-${it.id}" class="item-status-badge">
-                    ${prevEval && val ? (prevEval.verdict === 'correct' ? `<span style="background:var(--good-soft);color:var(--good);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">✓ Correct</span>` : (prevEval.verdict === 'partial' ? `<span style="background:var(--warn-soft);color:var(--warn);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">~ Close</span>` : `<span style="background:var(--bad-soft);color:var(--bad);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">✕ Needs Revision</span>`)) : ''}
+                    ${prevEval && val ? (prevEval.verdict === 'correct' ? `<span style="background:var(--good-soft);color:var(--good-ink);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">✓ Correct</span>` : (prevEval.verdict === 'partial' ? `<span style="background:var(--warn-soft);color:var(--warn-ink);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">~ Close</span>` : `<span style="background:var(--bad-soft);color:var(--bad-ink);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">✕ Needs Revision</span>`)) : ''}
                   </span>
                 </div>
 
@@ -643,7 +643,7 @@ function updateUnitStatsUI(container, currentUnit) {
       chkBox.innerHTML = `
         <div style="background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:13.5px">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-            <span style="font-weight:700;color:var(--good)">REFERENCE ANSWER:</span>
+            <span style="font-weight:700;color:var(--good-ink)">REFERENCE ANSWER:</span>
             <button class="btn ghost btn-speak-ref" data-say="${esc(ref)}" title="Listen to reference" style="padding:2px 8px;font-size:11.5px">Listen</button>
           </div>
           <div style="font-size:15px;font-weight:700;color:var(--ink)">
@@ -675,7 +675,7 @@ function updateUnitStatsUI(container, currentUnit) {
         chkBox.style.display = 'block';
         chkBox.dataset.revealed = 'false';
         chkBox.innerHTML = `
-          <div style="background:var(--warn-soft);border:1px solid var(--warn);border-radius:8px;padding:10px 14px;font-size:13.5px;color:var(--warn);font-weight:600">
+          <div style="background:var(--warn-soft);border:1px solid var(--warn);border-radius:8px;padding:10px 14px;font-size:13.5px;color:var(--warn-ink);font-weight:600">
             Please enter your translation first
           </div>
         `;
@@ -743,11 +743,11 @@ function updateUnitStatsUI(container, currentUnit) {
       const badgeEl = container.querySelector(`#badge-item-${itemId}`);
       if (badgeEl) {
         if (evalRes.verdict === 'correct') {
-          badgeEl.innerHTML = `<span style="background:var(--good-soft);color:var(--good);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">✓ Correct</span>`;
+          badgeEl.innerHTML = `<span style="background:var(--good-soft);color:var(--good-ink);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">✓ Correct</span>`;
         } else if (evalRes.verdict === 'partial') {
-          badgeEl.innerHTML = `<span style="background:var(--warn-soft);color:var(--warn);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">~ Close</span>`;
+          badgeEl.innerHTML = `<span style="background:var(--warn-soft);color:var(--warn-ink);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">~ Close</span>`;
         } else if (evalRes.verdict === 'wrong') {
-          badgeEl.innerHTML = `<span style="background:var(--bad-soft);color:var(--bad);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">✕ Needs Revision</span>`;
+          badgeEl.innerHTML = `<span style="background:var(--bad-soft);color:var(--bad-ink);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">✕ Needs Revision</span>`;
         } else {
           badgeEl.innerHTML = '';
         }
@@ -822,12 +822,12 @@ function renderParasSection(container) {
     <!-- Paragraph Selector Pills -->
     <div class="card" style="margin-bottom:14px;padding:12px 14px">
       <div style="font-weight:700;font-size:13px;margin-bottom:8px;color:var(--muted)">SELECT PASSAGE:</div>
-      <div class="practice-pills-scroll" style="display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px;scrollbar-width:none">
+      <div class="practice-pills-scroll">
         ${PRACTICE_PARAGRAPHS.map((p, idx) => {
           const st = getPracticeExState(p.id);
           const hasAns = Object.values(st.answers || {}).some(v => v && String(v).trim().length > 0);
           return `
-            <button class="btn ${idx === curParaIdx ? 'primary' : 'ghost'} btn-select-para" data-idx="${idx}" style="font-size:12px;padding:6px 12px;border-radius:6px;flex-shrink:0;white-space:nowrap">
+            <button class="btn ${idx === curParaIdx ? 'primary' : ''} btn-select-para" data-idx="${idx}" style="font-size:12px;padding:6px 12px;border-radius:6px;white-space:nowrap">
               ${hasAns ? '✓ ' : ''}Passage ${idx + 1}
             </button>
           `;
@@ -840,9 +840,9 @@ function renderParasSection(container) {
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">
         <div>
           <h2 style="margin:0 0 4px;font-size:19px">${esc(currentPara.title)}</h2>
-          <div class="hint" style="font-size:13px">Authentic Passages, Emails & Dialogues — Translate each section into English</div>
+          <div class="hint" style="font-size:13px">Authentic Passages, Emails &amp; Dialogues — Translate each section into English</div>
         </div>
-        <button class="btn ghost btn-clear-para" style="font-size:12px;color:var(--bad);border-color:var(--bad)">Reset Passage</button>
+        <button class="btn ghost btn-clear-para" style="font-size:12px;color:var(--bad-ink);border-color:var(--bad)">Reset Passage</button>
       </div>
 
       <div style="display:flex;flex-direction:column;gap:14px">
@@ -870,10 +870,10 @@ function renderParasSection(container) {
           return `
             <div style="padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--surface)">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px">
-                <div style="font-weight:700;font-size:13.5px;color:var(--good);display:inline-flex;align-items:center;gap:6px">
+                <div style="font-weight:700;font-size:13.5px;color:var(--good-ink);display:inline-flex;align-items:center;gap:6px">
                   <span>Sentence ${seg.id}</span>
                   <span id="badge-para-${seg.id}" class="item-status-badge">
-                    ${prevEval && val ? (prevEval.verdict === 'correct' ? `<span style="background:var(--good-soft);color:var(--good);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">✓ Correct</span>` : (prevEval.verdict === 'partial' ? `<span style="background:var(--warn-soft);color:var(--warn);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">~ Close</span>` : `<span style="background:var(--bad-soft);color:var(--bad);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">✕ Needs Revision</span>`)) : ''}
+                    ${prevEval && val ? (prevEval.verdict === 'correct' ? `<span style="background:var(--good-soft);color:var(--good-ink);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">✓ Correct</span>` : (prevEval.verdict === 'partial' ? `<span style="background:var(--warn-soft);color:var(--warn-ink);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">~ Close</span>` : `<span style="background:var(--bad-soft);color:var(--bad-ink);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">✕ Needs Revision</span>`)) : ''}
                   </span>
                 </div>
                 <div class="practice-actions-row" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -996,7 +996,7 @@ function renderParasSection(container) {
       chkBox.innerHTML = `
         <div style="background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:13.5px">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-            <span style="font-weight:700;color:var(--good)">REFERENCE ANSWER:</span>
+            <span style="font-weight:700;color:var(--good-ink)">REFERENCE ANSWER:</span>
             <button class="btn ghost btn-speak-ref" data-say="${esc(ref)}" title="Listen to reference" style="padding:2px 8px;font-size:11.5px">Listen</button>
           </div>
           <div style="font-size:15px;font-weight:700;color:var(--ink)">
@@ -1027,7 +1027,7 @@ function renderParasSection(container) {
         chkBox.style.display = 'block';
         chkBox.dataset.revealed = 'false';
         chkBox.innerHTML = `
-          <div style="background:var(--warn-soft);border:1px solid var(--warn);border-radius:8px;padding:10px 14px;font-size:13.5px;color:var(--warn);font-weight:600">
+          <div style="background:var(--warn-soft);border:1px solid var(--warn);border-radius:8px;padding:10px 14px;font-size:13.5px;color:var(--warn-ink);font-weight:600">
             Please enter your translation first
           </div>
         `;
@@ -1094,11 +1094,11 @@ function renderParasSection(container) {
       const badgeEl = container.querySelector(`#badge-para-${segId}`);
       if (badgeEl) {
         if (evalRes.verdict === 'correct') {
-          badgeEl.innerHTML = `<span style="background:var(--good-soft);color:var(--good);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">✓ Correct</span>`;
+          badgeEl.innerHTML = `<span style="background:var(--good-soft);color:var(--good-ink);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">✓ Correct</span>`;
         } else if (evalRes.verdict === 'partial') {
-          badgeEl.innerHTML = `<span style="background:var(--warn-soft);color:var(--warn);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">~ Close</span>`;
+          badgeEl.innerHTML = `<span style="background:var(--warn-soft);color:var(--warn-ink);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">~ Close</span>`;
         } else if (evalRes.verdict === 'wrong') {
-          badgeEl.innerHTML = `<span style="background:var(--bad-soft);color:var(--bad);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">✕ Needs Revision</span>`;
+          badgeEl.innerHTML = `<span style="background:var(--bad-soft);color:var(--bad-ink);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">✕ Needs Revision</span>`;
         } else {
           badgeEl.innerHTML = '';
         }
@@ -1160,7 +1160,7 @@ function renderTensesSection(container) {
           <div style="width:100px;height:7px;background:var(--sunk);border-radius:4px;overflow:hidden">
             <div id="tenses-progress-bar" style="width:${progressPct}%;height:100%;background:var(--good);transition:width 0.2s"></div>
           </div>
-          <button class="btn ghost btn-clear-tenses" style="font-size:12px;color:var(--bad);border-color:var(--bad)">Reset Drills</button>
+          <button class="btn ghost btn-clear-tenses" style="font-size:12px;color:var(--bad-ink);border-color:var(--bad)">Reset Drills</button>
         </div>
       </div>
 
@@ -1191,10 +1191,10 @@ function renderTensesSection(container) {
             <div style="padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--surface)">
               <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:8px;flex-wrap:wrap">
                 <div style="font-weight:700;font-size:14px;color:var(--ink);display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap">
-                  <span style="color:var(--good)">${it.id}.</span>
+                  <span style="color:var(--good-ink)">${it.id}.</span>
                   <span>${esc(viClean)}</span>
                   <span id="badge-tense-${it.id}" class="item-status-badge">
-                    ${prevEval && val ? (prevEval.verdict === 'correct' ? `<span style="background:var(--good-soft);color:var(--good);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">✓ Correct</span>` : (prevEval.verdict === 'partial' ? `<span style="background:var(--warn-soft);color:var(--warn);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">~ Close</span>` : `<span style="background:var(--bad-soft);color:var(--bad);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">✕ Needs Revision</span>`)) : ''}
+                    ${prevEval && val ? (prevEval.verdict === 'correct' ? `<span style="background:var(--good-soft);color:var(--good-ink);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">✓ Correct</span>` : (prevEval.verdict === 'partial' ? `<span style="background:var(--warn-soft);color:var(--warn-ink);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">~ Close</span>` : `<span style="background:var(--bad-soft);color:var(--bad-ink);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">✕ Needs Revision</span>`)) : ''}
                   </span>
                 </div>
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -1318,7 +1318,7 @@ function renderTensesSection(container) {
       chkBox.innerHTML = `
         <div style="background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:13.5px">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-            <span style="font-weight:700;color:var(--good)">REFERENCE ANSWER:</span>
+            <span style="font-weight:700;color:var(--good-ink)">REFERENCE ANSWER:</span>
             <button class="btn ghost btn-speak-ref" data-say="${esc(ref)}" title="Listen to reference" style="padding:2px 8px;font-size:11.5px">Listen</button>
           </div>
           <div style="font-size:15px;font-weight:700;color:var(--ink)">
@@ -1349,7 +1349,7 @@ function renderTensesSection(container) {
         chkBox.style.display = 'block';
         chkBox.dataset.revealed = 'false';
         chkBox.innerHTML = `
-          <div style="background:var(--warn-soft);border:1px solid var(--warn);border-radius:8px;padding:10px 14px;font-size:13.5px;color:var(--warn);font-weight:600">
+          <div style="background:var(--warn-soft);border:1px solid var(--warn);border-radius:8px;padding:10px 14px;font-size:13.5px;color:var(--warn-ink);font-weight:600">
             Please enter your translation first
           </div>
         `;
@@ -1416,11 +1416,11 @@ function renderTensesSection(container) {
       const badgeEl = container.querySelector(`#badge-tense-${itemId}`);
       if (badgeEl) {
         if (evalRes.verdict === 'correct') {
-          badgeEl.innerHTML = `<span style="background:var(--good-soft);color:var(--good);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">✓ Correct</span>`;
+          badgeEl.innerHTML = `<span style="background:var(--good-soft);color:var(--good-ink);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">✓ Correct</span>`;
         } else if (evalRes.verdict === 'partial') {
-          badgeEl.innerHTML = `<span style="background:var(--warn-soft);color:var(--warn);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">~ Close</span>`;
+          badgeEl.innerHTML = `<span style="background:var(--warn-soft);color:var(--warn-ink);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">~ Close</span>`;
         } else if (evalRes.verdict === 'wrong') {
-          badgeEl.innerHTML = `<span style="background:var(--bad-soft);color:var(--bad);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">✕ Needs Revision</span>`;
+          badgeEl.innerHTML = `<span style="background:var(--bad-soft);color:var(--bad-ink);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">✕ Needs Revision</span>`;
         } else {
           badgeEl.innerHTML = '';
         }

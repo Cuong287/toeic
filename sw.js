@@ -1,35 +1,14 @@
-// TOEIC Prep Hub: lưu trang để mở được khi mất mạng. Audio luôn tải từ mạng.
-const V = 'so-tu-toeic-v70';
+// TOEIC Prep Hub: App Shell precache for fast cold load & offline resilience. Lazy modules & WebP media cache dynamically on first use. Audio streams directly from network.
+const V = 'so-tu-toeic-v74';
 const CORE = [
   './',
   './index.html',
   './styles.css',
   './firebase-config.js',
-  './part1-data.js',
-  './part1-view.js',
-  './ets-data.js',
-  './ets-view.js',
-  './pronunciation-data.js',
-  './practice-data.js',
-  './grammar-data.js',
-  './vocab-clues.js',
-  './practice-view.js',
-  './grammar-view.js',
-  './spelling-view.js',
-  './pronunciation-view.js',
   './homework-service.js',
-  './admin-view.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
-  './icons/apple-touch-icon.png',
-  './img/pronun/mouth_i_long.png',
-  './img/pronun/mouth_i_short.png',
-  './img/pronun/mouth_u_long.png',
-  './img/pronun/mouth_u_short.png',
-  './img/pronun/ex21_tv.png',
-  './img/pronun/ex22_clues.png',
-  './img/pronun/unit2_boat.png',
-  './img/pronun/unit2_56.png'
+  './icons/apple-touch-icon.png'
 ];
 
 self.addEventListener('install', e => {

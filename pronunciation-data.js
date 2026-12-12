@@ -1978,7 +1978,7 @@ export const PRONUN_UNITS = [
         "title": "How to make the sound /iː/",
         "targetSound": "/iː/",
         "targetType": "long vowel",
-        "diagram": "img/pronun/mouth_i_long.png",
+        "diagram": "img/pronun/mouth_i_long.webp",
         "diagramDesc": "front of tongue up · wide mouth",
         "guideEn": "/iː/ is a long sound. Look at the diagram. Listen and then say the sound. Make your mouth wide, like a smile. Your tongue touches the sides of your teeth. Target sound: /iː/",
         "guideVi": "/iː/ là một nguyên âm dài. Hãy quan sát sơ đồ khẩu hình: Mở miệng bè rộng sang hai bên như đang mỉm cười tươi. Nâng phần trước của lưỡi lên cao chạm vào hai bên cạnh răng trên. Âm đích: /iː/",
@@ -2202,7 +2202,7 @@ export const PRONUN_UNITS = [
           "track": "track09.mp3",
           "label": "Audio gốc Cambridge: Mục B (A9)"
         },
-        "illustration": "img/pronun/unit2_boat.png",
+        "illustration": "img/pronun/unit2_boat.webp",
         "illustrationCaption": "Can you see the sea?",
         "ruleSegment": {
           "code": "A9b",
@@ -2231,7 +2231,7 @@ export const PRONUN_UNITS = [
         "title": "How to make the sound /ɪ/",
         "targetSound": "/ɪ/",
         "targetType": "short vowel",
-        "diagram": "img/pronun/mouth_i_short.png",
+        "diagram": "img/pronun/mouth_i_short.webp",
         "diagramDesc": "front of tongue up · jaw down (a little)",
         "guideEn": "/ɪ/ is a short sound. Look at the diagram. Listen and then say the sound. Make your mouth a bit less wide than for /iː/. Your tongue is a bit further back in your mouth than for /iː/. Target sound: /ɪ/",
         "guideVi": "/ɪ/ là một nguyên âm ngắn. Hãy quan sát sơ đồ: Miệng mở bớt bè hơn so với /iː/, hạ nhẹ hàm dưới xuống một chút. Lưỡi hơi lùi về phía sau hơn so với khi phát âm /iː/. Âm đích: /ɪ/",
@@ -2376,7 +2376,7 @@ export const PRONUN_UNITS = [
           "track": "track10.mp3",
           "label": "Audio gốc Cambridge: Mục D (A10)"
         },
-        "illustration": "img/pronun/unit2_56.png",
+        "illustration": "img/pronun/unit2_56.webp",
         "illustrationCaption": "fifty-six",
         "ruleSegment": {
           "code": "A10b",
@@ -2500,7 +2500,7 @@ export const PRONUN_UNITS = [
           "track": "track11.mp3",
           "label": "Audio gốc giải bài 2.1 (A11)"
         },
-        "image": "img/pronun/ex21_tv.png",
+        "image": "img/pronun/ex21_tv.webp",
         "imageAlt": "Hình minh họa TV và bể cá vàng (What shall we do?)"
       },
       {
@@ -2564,7 +2564,7 @@ export const PRONUN_UNITS = [
           "track": "track12.mp3",
           "label": "Audio phát âm đáp án 2.2 (A12)"
         },
-        "image": "img/pronun/ex22_clues.png",
+        "image": "img/pronun/ex22_clues.webp",
         "imageAlt": "Hình minh họa gợi ý các câu đố (thang máy, từ điển, bánh quy, đồng hồ, gương soi...)"
       },
       {
@@ -2815,7 +2815,7 @@ export const PRONUN_UNITS = [
         "title": "How to make the sound /uː/",
         "targetSound": "/uː/",
         "targetType": "long vowel",
-        "diagram": "img/pronun/mouth_u_long.png",
+        "diagram": "img/pronun/mouth_u_long.webp",
         "diagramDesc": "back of tongue up · lips rounded · lips forward",
         "guideEn": "/uː/ is a long sound. Look at the diagram. Listen and then say the sound. Make your lips into a tunnel shape. Your tongue is a long way back in your mouth. Target sound: /uː/",
         "guideVi": "/uː/ là một nguyên âm dài. Hãy quan sát sơ đồ: Chu môi tròn hướng về phía trước như hình ống hầm. Nâng phần sau của lưỡi lên cao và lùi sâu về phía vòm họng. Âm đích: /uː/",
@@ -2938,7 +2938,7 @@ export const PRONUN_UNITS = [
         "title": "How to make the sound /ʊ/",
         "targetSound": "/ʊ/",
         "targetType": "short vowel",
-        "diagram": "img/pronun/mouth_u_short.png",
+        "diagram": "img/pronun/mouth_u_short.webp",
         "diagramDesc": "back of tongue up · lips rounded (a little) · lips forward (a little)",
         "guideEn": "/ʊ/ is a short sound. Look at the diagram. Listen and then say the sound. Your tongue is not so far back as for /uː/. Lips rounded a little. Target sound: /ʊ/",
         "guideVi": "/ʊ/ là một nguyên âm ngắn. Hãy quan sát sơ đồ: Môi chỉ hơi tròn và hơi đưa về trước một chút (ít hơn /uː/). Lưỡi không lùi quá sâu như âm /uː/. Âm đích: /ʊ/",

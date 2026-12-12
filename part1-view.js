@@ -1,5 +1,5 @@
 // part1-view.js - Giao diện Luyện từ vựng Part 1 qua tranh ảnh (Picture Description & ETS Drill)
-import { PART1_TOPICS } from './part1-data.js?v=70';
+import { PART1_TOPICS } from './part1-data.js?v=74';
 
 let appStore = null;
 let appEsc = null;
@@ -11,7 +11,7 @@ let appGoTo = null;
 
 let curTopicIdx = 0;
 let curSceneIdx = 0;
-let showLabels = true;
+let showLabels = false;
 let curMode = 'describe'; // 'describe' | 'drill'
 let activeHotspotId = null;
 
@@ -204,14 +204,14 @@ export function renderPart1(container) {
   container.innerHTML = `
     <div class="part1-wrapper">
       <!-- Top Hero Header -->
-      <header class="part1-header">
+      <div class="part1-header">
         <div class="part1-header-badge">
           <span class="p1-badge-chip">ETS PART 1</span>
           <span class="p1-badge-sub">Picture Description & Listening Drills</span>
         </div>
         <h1 class="part1-title">${appEsc(topic.title)}</h1>
         <p class="part1-desc">${appEsc(topic.desc)}</p>
-      </header>
+      </div>
 
       <!-- Topic Selector Tabs / Pills (5 Topics) -->
       <nav class="part1-topic-nav" aria-label="Part 1 Topics">
@@ -261,7 +261,7 @@ export function renderPart1(container) {
                 <span class="part1-scene-sub">${appEsc(currentScene.subTitle || '')}</span>
               </div>
               <div class="part1-canvas-actions">
-                <button class="part1-btn-toggle-labels ${showLabels ? 'active' : ''}" id="btn-toggle-labels" title="Toggle vocabulary labels on photo">
+                <button type="button" class="part1-btn-toggle-labels ${showLabels ? 'active' : ''}" id="btn-toggle-labels" aria-pressed="${showLabels ? 'true' : 'false'}" title="Toggle all vocabulary labels on photo">
                   <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
                   <span>${showLabels ? 'Hide Labels' : 'Show Labels'}</span>
                 </button>
@@ -276,20 +276,26 @@ export function renderPart1(container) {
 
               <!-- Hotspot Layer -->
               <div class="part1-hotspots-layer ${showLabels ? 'show-labels' : ''}">
-                ${(currentScene.hotspots || []).map((hs) => {
+                ${(currentScene.hotspots || []).map((hs, hsIdx) => {
                   const kw = (currentScene.keywords || []).find((k) => k.id === hs.wordId);
                   const isKwUsed = kw && isKeywordUsedInText(kw.word, currentDesc);
                   const isActive = activeHotspotId === hs.id;
+                  const edgeClasses = [
+                    hs.x <= 20 ? 'hs-edge-left' : (hs.x >= 80 ? 'hs-edge-right' : ''),
+                    hs.y >= 75 ? 'hs-edge-bottom' : ''
+                  ].filter(Boolean).join(' ');
                   return `
-                    <div class="part1-hotspot ${isActive ? 'is-active' : ''} ${isKwUsed ? 'is-used' : ''}"
-                         style="left:${hs.x}%; top:${hs.y}%;"
-                         data-hs-id="${hs.id}"
-                         data-word-id="${hs.wordId}"
-                         title="${appEsc(hs.label)}">
-                      <span class="hs-pin"></span>
-                      <span class="hs-pulse"></span>
+                    <button type="button"
+                            class="part1-hotspot ${isActive ? 'is-active' : ''} ${isKwUsed ? 'is-used' : ''} ${edgeClasses}"
+                            style="left:${hs.x}%; top:${hs.y}%; background:transparent; border:0; padding:0;"
+                            data-hs-id="${appEsc(hs.id)}"
+                            data-word-id="${appEsc(hs.wordId)}"
+                            aria-label="${hsIdx + 1}. ${appEsc(hs.label)}"
+                            aria-expanded="${isActive ? 'true' : 'false'}">
+                      <span class="hs-pin" aria-hidden="true">${hsIdx + 1}</span>
+                      <span class="hs-pulse" aria-hidden="true"></span>
                       <span class="hs-label">${appEsc(hs.label)}</span>
-                    </div>
+                    </button>
                   `;
                 }).join('')}
               </div>
@@ -311,15 +317,15 @@ export function renderPart1(container) {
                 ${(currentScene.keywords || []).map((kw) => {
                   const isUsed = isKeywordUsedInText(kw.word, currentDesc);
                   return `
-                    <div class="part1-kw-chip ${isUsed ? 'is-used' : ''}" data-word="${appEsc(kw.word)}" data-kw-id="${kw.id}">
-                      <button class="kw-audio-btn" data-say="${appEsc(kw.word)}" title="Listen">
+                    <button type="button" class="part1-kw-chip ${isUsed ? 'is-used' : ''}" data-word="${appEsc(kw.word)}" data-kw-id="${kw.id}" aria-label="Listen to ${appEsc(kw.word)}">
+                      <span class="kw-audio-btn" aria-hidden="true">
                         <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
-                      </button>
+                      </span>
                       <span class="kw-text">${appEsc(kw.word)}</span>
                       <span class="kw-pos">(${appEsc(kw.pos)})</span>
                       <span class="kw-vi">${appEsc(kw.vi)}</span>
                       ${isUsed ? '<span class="kw-check" title="Used in your description">✓</span>' : ''}
-                    </div>
+                    </button>
                   `;
                 }).join('')}
               </div>
@@ -462,7 +468,7 @@ export function renderPart1(container) {
                     const isDActive = dIdx === activeDrillIdx;
                     const isSubDone = scDrillState.bySub && scDrillState.bySub[dIdx] && scDrillState.bySub[dIdx].selected === d.correct;
                     return `
-                      <button class="part1-subdrill-btn ${isDActive ? 'is-active' : ''}" data-sub-drill="${dIdx}" style="border:0;background:${isDActive ? 'var(--surface)' : 'none'};color:${isDActive ? 'var(--accent)' : 'var(--muted)'};padding:6px 14px;border-radius:6px;font-weight:700;font-size:13px;cursor:pointer">
+                      <button type="button" class="part1-subdrill-btn ${isDActive ? 'is-active' : ''}" data-sub-drill="${dIdx}" style="border:0;background:${isDActive ? 'var(--surface)' : 'none'};color:${isDActive ? 'var(--ink)' : 'var(--muted)'};padding:6px 14px;border-radius:6px;font-weight:700;font-size:13px;cursor:pointer">
                         Q${dIdx + 1}${isSubDone ? ' ✓' : ''}
                       </button>
                     `;
@@ -626,26 +632,49 @@ function bindPart1Events(container, currentScene) {
       const layer = container.querySelector('.part1-hotspots-layer');
       if (layer) layer.classList.toggle('show-labels', showLabels);
       toggleBtn.classList.toggle('active', showLabels);
+      toggleBtn.setAttribute('aria-pressed', showLabels ? 'true' : 'false');
       const span = toggleBtn.querySelector('span');
       if (span) span.textContent = showLabels ? 'Hide Labels' : 'Show Labels';
     });
   }
 
-  // 3. Hotspot Clicks
+  // 3. Hotspot Clicks & Background Dismiss
+  const pictureBox = container.querySelector('#part1-picture-box');
   const popover = container.querySelector('#part1-hotspot-popover');
   const popoverContent = container.querySelector('#popover-content');
   const popoverClose = container.querySelector('#popover-close');
+
+  const clearActiveHotspot = () => {
+    activeHotspotId = null;
+    if (popover) popover.hidden = true;
+    container.querySelectorAll('.part1-hotspot').forEach((h) => {
+      h.classList.remove('is-active');
+      h.setAttribute('aria-expanded', 'false');
+    });
+    container.querySelectorAll('.part1-kw-chip').forEach((c) => {
+      c.classList.remove('is-highlighted');
+    });
+  };
 
   container.querySelectorAll('.part1-hotspot').forEach((hsEl) => {
     hsEl.addEventListener('click', (e) => {
       e.stopPropagation();
       const hsId = hsEl.dataset.hsId;
       const wordId = hsEl.dataset.wordId;
+
+      if (activeHotspotId === hsId) {
+        clearActiveHotspot();
+        return;
+      }
+
       activeHotspotId = hsId;
 
-      // Highlight active hotspot
-      container.querySelectorAll('.part1-hotspot').forEach((h) => h.classList.remove('is-active'));
-      hsEl.classList.add('is-active');
+      // Highlight active hotspot and clear others
+      container.querySelectorAll('.part1-hotspot').forEach((h) => {
+        const isCurrent = h === hsEl;
+        h.classList.toggle('is-active', isCurrent);
+        h.setAttribute('aria-expanded', isCurrent ? 'true' : 'false');
+      });
 
       // Highlight keyword in chips
       container.querySelectorAll('.part1-kw-chip').forEach((c) => {
@@ -663,7 +692,7 @@ function bindPart1Events(container, currentScene) {
               <span class="pop-word">${appEsc(kw.word)}</span>
               <span class="pop-pos">(${appEsc(kw.pos)})</span>
               <span class="pop-ipa">${appEsc(kw.ipa)}</span>
-              <button class="pop-audio-btn" data-say="${appEsc(kw.word)}" title="Listen" aria-label="Listen">
+              <button type="button" class="pop-audio-btn" data-say="${appEsc(kw.word)}" title="Listen" aria-label="Listen">
                 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
               </button>
             </div>
@@ -679,18 +708,38 @@ function bindPart1Events(container, currentScene) {
 
           const popAudioBtn = popover.querySelector('.pop-audio-btn');
           if (popAudioBtn) {
-            popAudioBtn.onclick = () => { if (appSpeak) appSpeak(kw.word); };
+            popAudioBtn.onclick = (ev) => {
+              ev.stopPropagation();
+              if (appSpeak) appSpeak(kw.word);
+            };
           }
         }
       }
     });
   });
 
+  if (popover) {
+    popover.addEventListener('click', (e) => {
+      e.stopPropagation();
+    });
+  }
+
+  if (pictureBox) {
+    pictureBox.addEventListener('click', (e) => {
+      if (e.target.closest('.part1-hotspot') || e.target.closest('#part1-hotspot-popover')) return;
+      clearActiveHotspot();
+    });
+    pictureBox.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && activeHotspotId) {
+        clearActiveHotspot();
+      }
+    });
+  }
+
   if (popoverClose) {
-    popoverClose.addEventListener('click', () => {
-      if (popover) popover.hidden = true;
-      activeHotspotId = null;
-      container.querySelectorAll('.part1-hotspot').forEach((h) => h.classList.remove('is-active'));
+    popoverClose.addEventListener('click', (e) => {
+      e.stopPropagation();
+      clearActiveHotspot();
     });
   }
 

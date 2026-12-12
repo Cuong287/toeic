@@ -3,7 +3,7 @@
 import {
   loadTestContent as defaultLoadTestContent,
   ETS_PART_DIRECTIONS as defaultPartDirections,
-} from './ets-data.js?v=70';
+} from './ets-data.js?v=74';
 
 const HISTORY_KEY = 'ets2026_history';
 const VOLUME_KEY = 'ets2026_volume';
@@ -882,9 +882,11 @@ function renderCatalog(box) {
       if (!isReady) {
         return `
           <article class="ets-test-card is-soon">
-            <div class="ets-test-top">
-              <h3 class="ets-test-title">${esc(test.title)}</h3>
-              <span class="ets-test-badge">Coming Soon</span>
+            <div class="ets-test-top" style="flex-direction:column;align-items:flex-start;gap:6px">
+              <h2 class="ets-test-title" style="white-space:nowrap">${esc(test.title)}</h2>
+              <div class="ets-test-badges" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                <span class="ets-test-badge">Coming Soon</span>
+              </div>
             </div>
             <div class="ets-test-meta">
               <span>${qCount} Qs · ${dur} min</span>
@@ -899,7 +901,7 @@ function renderCatalog(box) {
 
       let scoreBadgeHtml = '<span class="ets-test-badge">Ready</span>';
       if (stats.bestScaled !== null) {
-        scoreBadgeHtml = `<span class="ets-test-badge" style="background:var(--good-soft);color:var(--good)">Best: ${stats.bestScaled} / 990</span>`;
+        scoreBadgeHtml = `<span class="ets-test-badge" style="background:var(--good-soft);color:var(--good-ink)">Best: ${stats.bestScaled} / 990</span>`;
       } else if (stats.bestAccuracy !== null) {
         scoreBadgeHtml = `<span class="ets-test-badge">Best: ${stats.bestAccuracy}%</span>`;
       }
@@ -913,9 +915,9 @@ function renderCatalog(box) {
 
       return `
         <article class="ets-test-card">
-          <div class="ets-test-top">
-            <h3 class="ets-test-title">${esc(test.title)}</h3>
-            <div class="row" style="gap:6px">
+          <div class="ets-test-top" style="flex-direction:column;align-items:flex-start;gap:6px">
+            <h2 class="ets-test-title" style="white-space:nowrap">${esc(test.title)}</h2>
+            <div class="ets-test-badges" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
               ${cbtBadgeHtml}
               ${scoreBadgeHtml}
             </div>
@@ -925,7 +927,7 @@ function renderCatalog(box) {
             <span>${esc(attemptLabel)}</span>
           </div>
           <div class="ets-test-actions">
-            <button type="button" class="btn primary" data-open-test="${esc(test.id)}">Open Test</button>
+            <button type="button" class="btn primary" data-open-test="${esc(test.id)}" aria-label="Open ${esc(test.title)}">Open Test</button>
           </div>
         </article>
       `;
@@ -979,7 +981,7 @@ function renderCatalog(box) {
 function renderAttemptRow(att, showTestTitle) {
   const scoreBadge =
     att.isFullTest && typeof att.totalScaled === 'number'
-      ? `<span class="ets-test-badge" style="background:var(--good-soft);color:var(--good)">${att.totalScaled} / 990</span>`
+      ? `<span class="ets-test-badge" style="background:var(--good-soft);color:var(--good-ink)">${att.totalScaled} / 990</span>`
       : `<span class="ets-test-badge">${att.totalCorrect} / ${att.totalQuestions} (${att.accuracy}%)</span>`;
 
   return `
@@ -991,7 +993,7 @@ function renderAttemptRow(att, showTestTitle) {
           ${scoreBadge}
         </div>
         <span class="hint">
-          ${esc(formatAttemptDate(att.date))} · ${att.totalCorrect}/${att.totalQuestions} correct (${att.accuracy}%) · Time ${formatTimer(att.elapsedSec || 0)}
+          ${esc(formatAttemptDate(att.date))} · ${att.totalCorrect}/${att.totalQuestions} correct (${att.accuracy}%) · Time <span style="font-family:var(--f-mono,ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace);font-variant-numeric:tabular-nums">${formatTimer(att.elapsedSec || 0)}</span>
         </span>
       </div>
       <div class="row" style="gap:6px">
@@ -1469,7 +1471,7 @@ function renderDocCard(doc, idx, totalDocs, partId, content) {
     : '';
 
   const imgHtml = doc.image
-    ? `<div class="ets-doc-img-wrap"><img class="ets-page-img" src="${esc(doc.image)}" alt="${esc(doc.title || 'Passage graphic')}" data-lightbox-src="${esc(doc.image)}" /></div>`
+    ? `<div class="ets-doc-img-wrap"><img class="ets-page-img" src="${esc(doc.image)}" alt="${esc(doc.title || 'Passage graphic')}" loading="lazy" decoding="async" data-lightbox-src="${esc(doc.image)}" /></div>`
     : '';
 
   return `
@@ -1705,14 +1707,18 @@ function renderDigitizedQuestionCard(q, partId, test, isReview, qData) {
       return `
         <div
           class="${classes.join(' ')}"
-          role="radio"
-          tabindex="${showResult ? '-1' : '0'}"
-          aria-checked="${userAns === opt}"
           data-opt-card-q="${q}"
           data-opt="${opt}"
         >
-          <span class="ets-opt-letter">${opt}</span>
-          <span class="ets-opt-text">${displayText}</span>
+          <div
+            class="ets-opt-choice"
+            role="radio"
+            tabindex="${showResult ? '-1' : '0'}"
+            aria-checked="${userAns === opt}"
+          >
+            <span class="ets-opt-letter">${opt}</span>
+            <span class="ets-opt-text">${displayText}</span>
+          </div>
           ${
             !showResult
               ? `<button
@@ -1889,6 +1895,8 @@ function renderExamRoom(box) {
             src="${esc(page.images[0])}"
             alt="${esc(page.label || 'Part 1 Question')}"
             loading="eager"
+            decoding="async"
+            fetchpriority="high"
             data-lightbox-idx="0"
             title="Click to enlarge"
           />
@@ -1952,6 +1960,7 @@ function renderExamRoom(box) {
               src="${esc(g.src)}"
               alt="${esc(g.caption || page.label)}"
               loading="eager"
+              decoding="async"
               data-lightbox-src="${esc(g.src)}"
               title="Click to enlarge"
             />
@@ -2094,6 +2103,7 @@ function renderExamRoom(box) {
             src="${esc(src)}"
             alt="${esc(page.label || `Tab ${session.pageIdx + 1}`)} (${idx + 1})"
             loading="eager"
+            decoding="async"
             style="${imgStyle}"
             data-lightbox-idx="${idx}"
             title="Click to enlarge"
@@ -2182,7 +2192,7 @@ function renderExamRoom(box) {
         ${pauseBannerHtml}
 
         <div class="ets-workspace ${session.paletteOpen ? '' : 'is-palette-hidden'}" id="ets-workspace">
-          <main class="ets-main-pane">
+          <div class="ets-main-pane">
             <div class="row between">
               <div class="row" style="gap:10px">
                 <strong style="font-size:15.5px">${esc(page.label || `Part ${page.part}`)}</strong>
@@ -2239,7 +2249,7 @@ function renderExamRoom(box) {
             `
                 : ''
             }
-          </main>
+          </div>
 
           <aside class="ets-palette-pane ${session.paletteOpen ? 'is-open' : ''}" id="ets-palette-pane" aria-label="Questions">
             <div class="ets-palette-head">
@@ -2272,6 +2282,7 @@ function renderExamRoom(box) {
             </div>
           </aside>
         </div>
+        <div class="ets-palette-backdrop ${session.paletteOpen ? 'is-open' : ''}" id="ets-palette-backdrop" aria-hidden="true"></div>
       </div>
     </div>
   `;
@@ -2427,7 +2438,8 @@ function selectAnswer(box, q, opt) {
     card.querySelectorAll('[data-opt-card-q]').forEach((el) => {
       const isSel = el.getAttribute('data-opt') === opt;
       el.classList.toggle('is-selected', isSel);
-      el.setAttribute('aria-checked', String(isSel));
+      const choice = el.querySelector('.ets-opt-choice') || el;
+      choice.setAttribute('aria-checked', String(isSel));
     });
   }
 
@@ -2615,6 +2627,7 @@ function bindExamRoomEvents(box, test, page, isReview, isRealExam, showDirection
   const setPaletteOpen = (open) => {
     session.paletteOpen = open;
     box.querySelector('#ets-palette-pane')?.classList.toggle('is-open', open);
+    box.querySelector('#ets-palette-backdrop')?.classList.toggle('is-open', open);
     box.querySelector('#ets-workspace')?.classList.toggle('is-palette-hidden', !open);
     box.querySelector('#ets-palette-toggle')?.setAttribute('aria-expanded', String(open));
   };
@@ -2622,6 +2635,7 @@ function bindExamRoomEvents(box, test, page, isReview, isRealExam, showDirection
     setPaletteOpen(!session.paletteOpen);
   });
   box.querySelector('#ets-palette-close')?.addEventListener('click', () => setPaletteOpen(false));
+  box.querySelector('#ets-palette-backdrop')?.addEventListener('click', () => setPaletteOpen(false));
 
   // Submit / Results / Exit
   const handleSubmit = async () => {
@@ -2805,6 +2819,7 @@ function bindExamRoomEvents(box, test, page, isReview, isRealExam, showDirection
       });
 
       el.addEventListener('keydown', (e) => {
+        if (e.target.closest('[data-strike-q]')) return;
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           selectAnswer(box, q, opt);
@@ -2886,7 +2901,8 @@ function bindExamRoomEvents(box, test, page, isReview, isRealExam, showDirection
             el.classList.remove('is-selected', 'is-struck');
             el.classList.toggle('is-correct', opt === key);
             el.classList.toggle('is-wrong', userAns === opt && opt !== key);
-            el.setAttribute('tabindex', '-1');
+            const choice = el.querySelector('.ets-opt-choice') || el;
+            choice.setAttribute('tabindex', '-1');
           });
           card.querySelectorAll('.ets-strike-btn').forEach((sBtn) => sBtn.remove());
         }
@@ -2958,6 +2974,10 @@ function bindExamRoomEvents(box, test, page, isReview, isRealExam, showDirection
   unbindExamKeyboard();
   examKeyHandler = (e) => {
     if (lightboxEl || !session || (curView !== 'exam' && curView !== 'review')) return;
+    if (e.key === 'Escape' && session.paletteOpen && typeof window !== 'undefined' && window.innerWidth < 1024) {
+      setPaletteOpen(false);
+      return;
+    }
     if (showDirections) return;
     if (e.altKey || e.ctrlKey || e.metaKey) return;
 
@@ -3326,7 +3346,7 @@ function openLightbox(images, startIdx, title) {
       `
           : ''
       }
-      <img src="${esc(images[curIdx])}" alt="${esc(title)}" />
+      <img src="${esc(images[curIdx])}" alt="${esc(title)}" decoding="async" />
     `;
 
     overlay.querySelector('[data-lb-close]')?.addEventListener('click', (e) => {
@@ -3461,21 +3481,21 @@ function renderResults(box, attempt) {
             <span>${esc(ringSub)}</span>
           </div>
 
-          <div style="flex:1;min-width:220px;display:flex;flex-direction:column;gap:12px">
+          <div style="flex:1;min-width:min(100%,220px);display:flex;flex-direction:column;gap:12px">
             ${lcBarHtml}
             ${rcBarHtml}
             <div class="row" style="gap:18px;padding-top:4px">
               <div>
                 <div class="hint">Raw Correct</div>
-                <strong style="font-size:15px">${attempt.totalCorrect} / ${attempt.totalQuestions}</strong>
+                <strong style="font-size:15px;font-variant-numeric:tabular-nums">${attempt.totalCorrect} / ${attempt.totalQuestions}</strong>
               </div>
               <div>
                 <div class="hint">Accuracy</div>
-                <strong style="font-size:15px">${attempt.accuracy}%</strong>
+                <strong style="font-size:15px;font-variant-numeric:tabular-nums">${attempt.accuracy}%</strong>
               </div>
               <div>
                 <div class="hint">Time Taken</div>
-                <strong style="font-size:15px">${formatTimer(attempt.elapsedSec || 0)}</strong>
+                <strong style="font-size:15px;font-family:var(--f-mono,ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace);font-variant-numeric:tabular-nums">${formatTimer(attempt.elapsedSec || 0)}</strong>
               </div>
             </div>
           </div>

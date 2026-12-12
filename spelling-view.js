@@ -468,7 +468,7 @@ export function spellLab(t, box) {
       </div>
 
       <div class="sl-word-meta" style="margin:4px 0">
-        <span class="vi" style="font-size:1.15rem;font-weight:600">${esc(formatVi(v.vi, v.pos))}</span>
+        <span class="vi" style="font-size:18px;font-weight:600">${esc(formatVi(v.vi, v.pos))}</span>
       </div>
 
       <div class="sl-audio-btns">
@@ -570,11 +570,11 @@ export function spellLab(t, box) {
 
       <div style="text-align:center;margin:16px 0">
         ${withHint ? `
-          <div class="fb" style="font-size:1.25rem;font-weight:600;color:var(--muted)">Correct — with hint</div>
-          <h2 class="sl-target" style="font-size:2rem;color:var(--ink);margin:10px 0">${esc(target)}</h2>
+          <div class="fb" style="font-size:19px;font-weight:600;color:var(--muted)">Correct — with hint</div>
+          <h2 class="sl-target" style="font-size:30px;color:var(--ink);margin:10px 0">${esc(target)}</h2>
         ` : `
-          <div class="fb ok" style="font-size:1.35rem;font-weight:700">Correct</div>
-          <h2 class="sl-target" style="font-size:2rem;color:var(--good);margin:10px 0">${esc(target)}</h2>
+          <div class="fb ok" style="font-size:20px;font-weight:700">Correct</div>
+          <h2 class="sl-target" style="font-size:30px;color:var(--good-ink);margin:10px 0">${esc(target)}</h2>
         `}
         <div class="vi">${esc(formatVi(v.vi, v.pos))}</div>
       </div>
@@ -669,7 +669,7 @@ export function spellLab(t, box) {
             speak(target);
             const rBox = box.querySelector('.sl-retype-box');
             rBox.innerHTML = `
-              <div class="fb ok" style="font-size:1.15rem;font-weight:700">Retype 3/3 completed.</div>
+              <div class="fb ok" style="font-size:18px;font-weight:700">Retype 3/3 completed.</div>
               <div class="row" style="margin-top:8px">
                 <button class="btn primary" id="sl-btn-next-word" type="button">${curWordIdx + 1 < sessionWords.length ? 'Next →' : 'View Results →'}</button>
               </div>
@@ -725,7 +725,7 @@ export function spellLab(t, box) {
       <div class="qprog"><i style="width:100%"></i></div>
       ${renderStepper('log')}
       <div class="eyebrow" style="text-align:center">Session Completed</div>
-      <div class="big" style="text-align:center;font-size:2.8rem;margin:8px 0">${score}/${sessionWords.length}</div>
+      <div class="big" style="text-align:center;font-size:42px;margin:8px 0">${score}/${sessionWords.length}</div>
       <p class="hint" style="text-align:center">${score === sessionWords.length ? 'Perfect spelling! All words spelled correctly on first try.' : `You mastered ${score} of ${sessionWords.length} words on the first try.`}</p>
 
       ${mistakes.length ? `
@@ -737,7 +737,7 @@ export function spellLab(t, box) {
                 <span class="sl-typo-text">${esc(m.typo)}</span>
                 <span class="op to" aria-hidden="true">→</span>
                 <span class="sl-right-text">${esc(m.target)}</span>
-                <span class="vi" style="margin-left:auto;color:var(--muted);font-size:0.85rem">${esc(formatVi(m.v.vi, m.v.pos))}</span>
+                <span class="vi" style="margin-left:auto;color:var(--muted);font-size:13px">${esc(formatVi(m.v.vi, m.v.pos))}</span>
               </div>
             `).join('')}
           </div>
@@ -796,7 +796,7 @@ export function spellLab(t, box) {
         <label class="sl-label">Word Source</label>
         <div class="seg sl-seg" id="sl-source-seg">
           <button type="button" data-src="new" ${newCount === 0 ? 'disabled' : ''} class="${activeSource === 'new' ? 'active' : ''}" aria-pressed="${activeSource === 'new'}">New (${newCount})</button>
-          <button type="button" data-src="wrong" ${wrongCount === 0 ? 'disabled' : ''} class="${activeSource === 'wrong' ? 'active' : ''}" aria-pressed="${activeSource === 'wrong'}">Often wrong (${wrongCount})</button>
+          <button type="button" data-src="wrong" ${wrongCount === 0 ? 'disabled' : ''} class="${activeSource === 'wrong' ? 'active' : ''}" aria-pressed="${activeSource === 'wrong'}"><span class="full">Often wrong</span><span class="short">Missed</span> (${wrongCount})</button>
           <button type="button" data-src="random" ${randomCount === 0 ? 'disabled' : ''} class="${activeSource === 'random' ? 'active' : ''}" aria-pressed="${activeSource === 'random'}">Random (${randomCount})</button>
         </div>
       </div>
@@ -827,7 +827,7 @@ export function spellLab(t, box) {
               `).join('')}
             </div>
           ` : `
-            <div class="empty" style="padding:12px;font-size:0.9rem">No recorded mistakes yet in this topic.</div>
+            <div class="empty" style="padding:12px;font-size:13.5px">No recorded mistakes yet in this topic.</div>
           `}
         </div>
       </details>

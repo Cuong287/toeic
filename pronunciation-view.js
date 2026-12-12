@@ -1,5 +1,5 @@
 // pronunciation-view.js - Pronunciation Module (50 Cambridge Units, IPA, Minimal Pairs, Rules)
-import { IPA_DATA, MINIMAL_PAIRS, PRONUN_UNITS } from './pronunciation-data.js?v=70';
+import { IPA_DATA, MINIMAL_PAIRS, PRONUN_UNITS } from './pronunciation-data.js?v=74';
 
 let store = null;
 let esc = s => s;
@@ -32,6 +32,15 @@ export function initPronunciationView(context) {
   closeModal = context.closeModal || closeModal;
   S = context.S || S;
   goTo = context.goTo || goTo;
+}
+
+export function stopCambridgeAudio() {
+  if (currentCambridgeAudio) {
+    try { currentCambridgeAudio.pause(); } catch (e) {}
+    currentCambridgeAudio = null;
+    currentCambridgeTrackKey = null;
+    currentCambridgeSegmentCode = null;
+  }
 }
 
 export function playCambridgeTrack(cdNum, trackName, label, btnEl, playerContainerId) {
@@ -226,7 +235,7 @@ export function saveUnitExState(unitId, exId) {
   const badge = document.querySelector('#pronun-autosave-badge');
   if (badge) {
     badge.textContent = '✓ Auto-saved at ' + new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    badge.style.color = 'var(--good)';
+    badge.style.color = 'var(--good-ink)';
   }
 }
 let listenPairsPlayed = {}; // stores randomly played word per drill
@@ -256,19 +265,19 @@ export function renderPronunciation(box) {
 
   box.innerHTML = `
     <div class="pronun-header">
-      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px">
-        <div style="flex:1;min-width:0">
-          <div style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.05em;background:var(--accent-soft);padding:3px 8px;border-radius:6px;margin-bottom:6px">
+      <div class="pronun-hero-top" style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px">
+        <div style="flex:1 1 min(100%, 300px);min-width:0">
+          <div style="display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px 6px;max-width:100%;font-size:11.5px;font-weight:700;color:var(--accent-ink);text-transform:uppercase;letter-spacing:.05em;background:var(--accent-soft);padding:4px 9px;border-radius:6px;margin-bottom:6px;line-height:1.35">
             <span>Cambridge English Pronunciation in Use</span>
             <span>·</span>
             <span>Elementary</span>
           </div>
-          <h1 style="margin:2px 0 6px;font-size:24px;font-weight:800;letter-spacing:-.02em">Pronunciation & Speaking Lab</h1>
+          <h1 style="margin:2px 0 6px;font-size:clamp(22px,3vw,26px);font-weight:800;letter-spacing:-.02em;color:var(--ink)">Pronunciation &amp; Speaking Lab</h1>
           <p class="hint" style="margin:0;font-size:13.5px;line-height:1.5">
             Master standard English pronunciation: 44 IPA sounds, 14 minimal pairs, 50 Cambridge units, -s/-ed inflections, and real-time voice recognition.
           </p>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;flex-shrink:0">
           <a href="./docs/English-Pronunciation-In-Use-Elementary.pdf" target="_blank" class="btn" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px;padding:8px 12px;font-size:13px;border-radius:8px" title="View Cambridge Reference PDF">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="M6 6h10M6 10h10"/></svg>
             <span>Cambridge PDF</span>
@@ -276,11 +285,11 @@ export function renderPronunciation(box) {
         </div>
       </div>
 
-      <div class="seg" id="pronun-tabs" style="margin-top:18px;display:flex;gap:4px;overflow-x:auto;padding-bottom:4px">
+      <div class="seg" id="pronun-tabs" style="margin-top:18px">
         <button class="${curPronunTab === 'ipa' ? 'active' : ''}" data-tab="ipa">IPA Chart (44 Sounds)</button>
         <button class="${curPronunTab === 'pairs' ? 'active' : ''}" data-tab="pairs">Minimal Pairs</button>
         <button class="${curPronunTab === 'units' ? 'active' : ''}" data-tab="units">50 Units (1 - 50)</button>
-        <button class="${curPronunTab === 'rules' ? 'active' : ''}" data-tab="rules">Rules (-s & -ed)</button>
+        <button class="${curPronunTab === 'rules' ? 'active' : ''}" data-tab="rules">Rules (-s &amp; -ed)</button>
       </div>
     </div>
 
@@ -324,11 +333,11 @@ function renderIpaTab(container) {
 
   container.innerHTML = `
     <div class="ipa-filter-bar">
-      <button class="btn ${curIpaFilter === 'all' ? 'primary' : 'ghost'}" data-f="all">All (44 Sounds)</button>
-      <button class="btn ${curIpaFilter === 'monophthong' ? 'primary' : 'ghost'}" data-f="monophthong">Monophthongs (12)</button>
-      <button class="btn ${curIpaFilter === 'diphthong' ? 'primary' : 'ghost'}" data-f="diphthong">Diphthongs (8)</button>
-      <button class="btn ${curIpaFilter === 'voiceless' ? 'primary' : 'ghost'}" data-f="voiceless">Voiceless Consonants (9)</button>
-      <button class="btn ${curIpaFilter === 'voiced' ? 'primary' : 'ghost'}" data-f="voiced">Voiced Consonants (15)</button>
+      <button class="btn ${curIpaFilter === 'all' ? 'primary' : ''}" data-f="all">All (44 Sounds)</button>
+      <button class="btn ${curIpaFilter === 'monophthong' ? 'primary' : ''}" data-f="monophthong">Monophthongs (12)</button>
+      <button class="btn ${curIpaFilter === 'diphthong' ? 'primary' : ''}" data-f="diphthong">Diphthongs (8)</button>
+      <button class="btn ${curIpaFilter === 'voiceless' ? 'primary' : ''}" data-f="voiceless">Voiceless Consonants (9)</button>
+      <button class="btn ${curIpaFilter === 'voiced' ? 'primary' : ''}" data-f="voiced">Voiced Consonants (15)</button>
     </div>
 
     <div style="font-size:14px;font-weight:700;margin:16px 0 10px">Select an IPA sound below for details and pronunciation drills:</div>
@@ -345,10 +354,10 @@ function renderIpaTab(container) {
     <div class="ipa-detail-box" id="ipa-detail-view" style="margin-top:20px">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:14px;border-bottom:1px solid var(--line);padding-bottom:14px">
         <div style="display:flex;align-items:center;gap:16px">
-          <div style="font-size:38px;font-weight:800;color:var(--accent);min-width:65px;text-align:center;background:var(--sunk);border:1.5px solid var(--accent);border-radius:12px;padding:6px 12px">${esc(curIpa.ipa)}</div>
+          <div class="ipa" style="font-family:var(--f-ipa);font-size:38px;font-weight:800;color:var(--accent-ink);min-width:65px;text-align:center;background:var(--sunk);border:1.5px solid var(--accent);border-radius:12px;padding:6px 12px">${esc(curIpa.ipa)}</div>
           <div>
             <div style="font-size:17px;font-weight:700">${esc(curIpa.name)}</div>
-            <div style="font-size:12.5px;color:var(--muted);margin-top:2px">Sample Word: <b style="color:var(--accent)">${esc(curIpa.sample)}</b></div>
+            <div style="font-size:12.5px;color:var(--muted);margin-top:2px">Sample Word: <b style="color:var(--accent-ink)">${esc(curIpa.sample)}</b></div>
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:8px">
@@ -363,19 +372,19 @@ function renderIpaTab(container) {
       </div>
 
       <div style="margin-top:12px">
-        <div style="font-size:13.5px;font-weight:600;color:var(--ink);margin-bottom:4px">Articulation & Pronunciation Guide:</div>
+        <div style="font-size:13.5px;font-weight:600;color:var(--ink);margin-bottom:4px">Articulation &amp; Pronunciation Guide:</div>
         <div style="font-size:14px;line-height:1.6;color:var(--ink);background:var(--sunk);padding:10px 14px;border-radius:8px">${esc(curIpa.guide)}</div>
       </div>
 
       <div style="margin-top:16px">
-        <div style="font-size:13.5px;font-weight:700;margin-bottom:8px">Practice words for sound ${esc(curIpa.ipa)}:</div>
+        <div style="font-size:13.5px;font-weight:700;margin-bottom:8px">Practice words for sound <span class="ipa" style="font-family:var(--f-ipa);color:var(--ink)">${esc(curIpa.ipa)}</span>:</div>
         <div class="pronun-word-grid">
           ${curIpa.words.map((w, idx) => `
             <div class="pronun-word-card">
               <div class="pronun-word-card-top">
                 <div>
                   <div style="font-size:15px;font-weight:700">${esc(w)}</div>
-                  <div style="font-size:12px;color:var(--muted)">${esc(curIpa.ipa)}</div>
+                  <div class="ipa" style="font-family:var(--f-ipa);font-size:12px;color:var(--muted)">${esc(curIpa.ipa)}</div>
                 </div>
                 <div style="display:flex;align-items:center;gap:6px">
                   <button class="icon-btn" data-say="${esc(w)}" title="Listen to pronunciation" aria-label="Play ${esc(w)}">
@@ -459,8 +468,8 @@ function renderPairsTab(container) {
           <!-- Word 1 -->
           <div style="display:flex;align-items:center;justify-content:space-between;background:var(--surface);padding:8px 12px;border-radius:6px;border:1px solid var(--line)">
             <div>
-              <div style="font-size:16px;font-weight:800;color:var(--accent)">${esc(it.w1)}</div>
-              <div style="font-size:12px;color:var(--muted)">${esc(it.ipa1)} · ${esc(it.vi1)}</div>
+              <div style="font-size:16px;font-weight:800;color:var(--accent-ink)">${esc(it.w1)}</div>
+              <div style="font-size:12px;color:var(--muted)"><span class="ipa" style="font-family:var(--f-ipa);font-size:12px">${esc(it.ipa1)}</span> · ${esc(it.vi1)}</div>
             </div>
             <div style="display:flex;gap:4px">
               <button class="icon-btn" data-say="${esc(it.w1)}" title="Listen to ${esc(it.w1)}" aria-label="Play ${esc(it.w1)}">
@@ -482,8 +491,8 @@ function renderPairsTab(container) {
           <!-- Word 2 -->
           <div style="display:flex;align-items:center;justify-content:space-between;background:var(--surface);padding:8px 12px;border-radius:6px;border:1px solid var(--line)">
             <div>
-              <div style="font-size:16px;font-weight:800;color:var(--good)">${esc(it.w2)}</div>
-              <div style="font-size:12px;color:var(--muted)">${esc(it.ipa2)} · ${esc(it.vi2)}</div>
+              <div style="font-size:16px;font-weight:800;color:var(--good-ink)">${esc(it.w2)}</div>
+              <div style="font-size:12px;color:var(--muted)"><span class="ipa" style="font-family:var(--f-ipa);font-size:12px">${esc(it.ipa2)}</span> · ${esc(it.vi2)}</div>
             </div>
             <div style="display:flex;gap:4px">
               <button class="icon-btn" data-say="${esc(it.w2)}" title="Listen to ${esc(it.w2)}" aria-label="Play ${esc(it.w2)}">
@@ -585,7 +594,7 @@ function setupEarQuiz(quizBox, pair) {
     const fb = quizBox.querySelector('#quiz-feedback');
     if (selected === targetWord) {
       fb.className = 'fb ok';
-      fb.innerHTML = `✓ Correct! The spoken word was <b>${esc(targetWord)}</b> (${isW1 ? esc(randItem.ipa1) : esc(randItem.ipa2)} - ${isW1 ? esc(randItem.vi1) : esc(randItem.vi2)}).`;
+      fb.innerHTML = `✓ Correct! The spoken word was <b>${esc(targetWord)}</b> (<span class="ipa" style="font-family:var(--f-ipa);color:inherit">${isW1 ? esc(randItem.ipa1) : esc(randItem.ipa2)}</span> - ${isW1 ? esc(randItem.vi1) : esc(randItem.vi2)}).`;
     } else {
       fb.className = 'fb no';
       fb.innerHTML = `✕ Incorrect. The audio said <b>${esc(targetWord)}</b>. Click to listen again to compare.`;
@@ -606,11 +615,11 @@ function renderUnitsTab(container) {
   container.innerHTML = `
     <!-- Top Filter & Unit Selector -->
     <div style="background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:16px">
-      <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px">
-        <button class="btn ${curSelectedSection === 'A' ? 'primary' : 'ghost'}" data-sec="A">Section A: Sounds & Spelling (1-27)</button>
-        <button class="btn ${curSelectedSection === 'B' ? 'primary' : 'ghost'}" data-sec="B">Section B: Syllables & Words (28-32)</button>
-        <button class="btn ${curSelectedSection === 'C' ? 'primary' : 'ghost'}" data-sec="C">Section C: Phrases & Sentences (33-43)</button>
-        <button class="btn ${curSelectedSection === 'D' ? 'primary' : 'ghost'}" data-sec="D">Section D: Conversation (44-50)</button>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
+        <button class="btn ${curSelectedSection === 'A' ? 'primary' : ''}" data-sec="A">Section A: Sounds &amp; Spelling (1-27)</button>
+        <button class="btn ${curSelectedSection === 'B' ? 'primary' : ''}" data-sec="B">Section B: Syllables &amp; Words (28-32)</button>
+        <button class="btn ${curSelectedSection === 'C' ? 'primary' : ''}" data-sec="C">Section C: Phrases &amp; Sentences (33-43)</button>
+        <button class="btn ${curSelectedSection === 'D' ? 'primary' : ''}" data-sec="D">Section D: Conversation (44-50)</button>
       </div>
 
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
@@ -629,10 +638,10 @@ function renderUnitsTab(container) {
     <div class="card" style="margin-bottom:16px;padding:18px 20px">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:14px">
         <div>
-          <div class="eyebrow" style="color:var(--accent);font-weight:700">Unit ${curUnit.id} · ${esc(curUnit.sectionName)}</div>
+          <div class="eyebrow" style="color:var(--accent-ink);font-weight:700">Unit ${curUnit.id} · ${esc(curUnit.sectionName)}</div>
           <h2 style="margin:4px 0 2px;font-size:22px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
             <span>${esc(curUnit.title)}</span>
-            <span style="font-size:15px;font-weight:800;color:var(--accent);background:var(--accent-soft);padding:4px 10px;border-radius:6px">${esc(curUnit.sound)}</span>
+            <span class="ipa" style="font-family:var(--f-ipa);font-size:15px;font-weight:800;color:var(--accent-ink);background:var(--accent-soft);padding:4px 10px;border-radius:6px">${esc(curUnit.sound)}</span>
           </h2>
           <div style="font-size:13.5px;color:var(--muted)">${esc(curUnit.subtitle)}</div>
         </div>
@@ -719,7 +728,7 @@ function renderUnitSections(u, box, container) {
                 <div style="display:flex;align-items:center;gap:6px">
                   <button class="btn" data-say="${esc(sec.targetWord || sec.targetSound)}" style="display:inline-flex;align-items:center;gap:4px;padding:5px 10px;font-size:12.5px" title="Listen to sample sound">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
-                    <span>Listen ${esc(sec.targetSound)}</span>
+                    <span>Listen <span class="ipa" style="font-family:var(--f-ipa);color:inherit">${esc(sec.targetSound)}</span></span>
                   </button>
                   <button class="btn rec-btn" data-rec-text="${esc(sec.targetWord || sec.targetSound)}" data-rec-id="sec-${u.id}-${sec.letter}" style="padding:5px 10px;font-size:12.5px" title="Practice speaking this sound">
                     ${MIC_ICON}
@@ -772,7 +781,7 @@ function renderUnitSections(u, box, container) {
                   </div>
                 </div>
                 <div class="unit-mouth-box">
-                  <img src="${esc(sec.diagram)}" alt="Articulation ${esc(sec.targetSound)}" />
+                  <img src="${esc(sec.diagram)}" alt="Articulation ${esc(sec.targetSound)}" loading="lazy" decoding="async" />
                   <div class="unit-mouth-desc">${esc(sec.diagramDesc || '')}</div>
                 </div>
               </div>
@@ -810,13 +819,13 @@ function renderUnitSections(u, box, container) {
                     <div style="background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:10px 12px">
                       <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
                         <span style="font-weight:800;font-size:13.5px;color:var(--ink)">Spelling: ${esc(grp.pattern)}</span>
-                        ${grp.badge ? `<span style="font-size:11px;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:2px 8px;border-radius:12px">${esc(grp.badge)}</span>` : ''}
+                        ${grp.badge ? `<span style="font-size:11px;font-weight:700;color:var(--accent-ink);background:var(--accent-soft);padding:2px 8px;border-radius:12px">${esc(grp.badge)}</span>` : ''}
                       </div>
                       <div style="display:flex;flex-wrap:wrap;gap:8px">
                         ${grp.words.map((w, wIdx) => `
                           <div style="display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:4px 8px">
                             <span style="font-weight:800;font-size:14px">${esc(w.w)}</span>
-                            <span style="font-size:12px;color:var(--muted)">${esc(w.ipa)}</span>
+                            <span class="ipa" style="font-family:var(--f-ipa);font-size:12px;color:var(--muted)">${esc(w.ipa)}</span>
                             <button class="icon-btn" data-say="${esc(w.w)}" title="Listen to ${esc(w.w)}" aria-label="Play ${esc(w.w)}">
                               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
                             </button>
@@ -875,7 +884,7 @@ function renderUnitSections(u, box, container) {
                   </div>
                   ${sec.illustration ? `
                     <div class="unit-ex-illustration-box">
-                      <img src="${esc(sec.illustration)}" alt="${esc(sec.illustrationCaption || '')}" />
+                      <img src="${esc(sec.illustration)}" alt="${esc(sec.illustrationCaption || '')}" loading="lazy" decoding="async" />
                       <div class="unit-ex-illustration-caption">${esc(sec.illustrationCaption || 'Cambridge Illustration')}</div>
                     </div>
                   ` : ''}
@@ -888,7 +897,7 @@ function renderUnitSections(u, box, container) {
               <div style="margin-top:14px;display:flex;flex-direction:column;gap:8px">
                 ${sec.notes.map(n => `
                   <div class="unit-note-box">
-                    <div style="font-weight:800;color:var(--warn);margin-bottom:4px;display:flex;align-items:center;gap:6px">
+                    <div style="font-weight:800;color:var(--warn-ink);margin-bottom:4px;display:flex;align-items:center;gap:6px">
                       ${n.audioSegment ? `
                         <button type="button" class="cambridge-segment-btn"
                           onclick="playCambridgeSegment(${n.audioSegment.cd}, '${esc(n.audioSegment.track)}', ${n.audioSegment.start}, ${n.audioSegment.end}, '${esc(n.audioSegment.code)}', this)"
@@ -937,7 +946,7 @@ function renderUnitSections(u, box, container) {
               <div class="pronun-word-card-top">
                 <div>
                   <div style="font-size:15px;font-weight:800">${esc(w.w)}</div>
-                  <div style="font-size:12px;color:var(--muted)">${esc(w.ipa)} · ${esc(w.vi)}</div>
+                  <div style="font-size:12px;color:var(--muted)"><span class="ipa" style="font-family:var(--f-ipa);font-size:12px">${esc(w.ipa)}</span> · ${esc(w.vi)}</div>
                 </div>
                 <div style="display:flex;align-items:center;gap:4px">
                   <button class="icon-btn" data-say="${esc(w.w)}" title="Listen to ${esc(w.w)}" aria-label="Play ${esc(w.w)}">
@@ -987,7 +996,7 @@ function renderUnitExercises(u, box, container) {
   if (exList.length === 0) {
     box.innerHTML = `
       <div style="background:var(--sunk);border:1px solid var(--line);border-radius:12px;padding:24px;text-align:center">
-        <div style="font-size:18px;font-weight:700;color:var(--accent);margin-bottom:8px">Unit Completed</div>
+        <div style="font-size:18px;font-weight:700;color:var(--accent-ink);margin-bottom:8px">Unit Completed</div>
         <div style="font-size:16px;font-weight:800;color:var(--ink)">Unit ${u.id} Practice Exercises</div>
         <div style="font-size:13.5px;color:var(--muted);margin:8px auto 16px;max-width:460px">
           Train ear distinction and practice speaking target vocabulary and sentence patterns from this unit.
@@ -1018,8 +1027,8 @@ function renderUnitExercises(u, box, container) {
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;font-size:13px;font-weight:700;margin-bottom:6px">
           <span>Unit ${u.id} Exercises Progress:</span>
           <span style="display:inline-flex;align-items:center;gap:10px">
-            <span id="pronun-autosave-badge" style="font-size:11.5px;font-weight:600;color:var(--good)">✓ Auto-saved</span>
-            <span style="color:var(--accent)">${completedCount}/${exList.length} completed (${pct}%)</span>
+            <span id="pronun-autosave-badge" style="font-size:11.5px;font-weight:600;color:var(--good-ink)">✓ Auto-saved</span>
+            <span style="color:var(--accent-ink)">${completedCount}/${exList.length} completed (${pct}%)</span>
           </span>
         </div>
         <div style="height:8px;background:var(--line);border-radius:4px;overflow:hidden">
@@ -1096,7 +1105,7 @@ function renderSingleExercise(u, ex, exIdx, uState) {
             <div style="font-size:17px;font-weight:800;color:var(--ink)">${esc(ex.title)}</div>
             <div style="font-size:13.5px;color:var(--muted);margin-top:2px">${esc(ex.instruction)}</div>
           </div>
-          ${st.checked ? `<span class="badge" style="background:var(--good);color:#fff;padding:4px 10px;font-weight:700">Completed</span>` : ''}
+          ${st.checked ? `<span class="badge" style="background:var(--good-soft);color:var(--good-ink);border:1px solid var(--good);padding:4px 10px;font-weight:700">Completed</span>` : ''}
         </div>
 
         ${exAudioBar}
@@ -1124,7 +1133,7 @@ function renderSingleExercise(u, ex, exIdx, uState) {
                 <div style="font-weight:800;font-size:13px;color:var(--muted);margin-bottom:6px">Dialogue ${dIdx + 1}:</div>
                 ${diag.lines.map((line, lIdx) => `
                   <div style="font-size:14.5px;line-height:2;margin-bottom:4px">
-                    <strong style="color:var(--accent)">${esc(line.speaker)}:</strong>
+                    <strong style="color:var(--accent-ink)">${esc(line.speaker)}:</strong>
                     ${line.parts.map((p, pIdx) => {
                       if (typeof p === 'string') return esc(p);
                       const blankKey = `d_${diag.id}_l_${lIdx}_b_${pIdx}`;
@@ -1140,7 +1149,7 @@ function renderSingleExercise(u, ex, exIdx, uState) {
                           autocomplete="off"
                           autocapitalize="none"
                           style="width:${Math.max(90, p.blank.length * 12)}px;max-width:100%" />
-                        ${isWrong ? `<span style="font-size:12px;font-weight:700;color:var(--bad)">(${esc(p.blank)})</span>` : ''}
+                        ${isWrong ? `<span style="font-size:12px;font-weight:700;color:var(--bad-ink)">(${esc(p.blank)})</span>` : ''}
                       `;
                     }).join('')}
                   </div>
@@ -1150,7 +1159,7 @@ function renderSingleExercise(u, ex, exIdx, uState) {
           </div>
           ${ex.image ? `
             <div class="unit-ex-illustration-box">
-              <img src="${esc(ex.image)}" alt="${esc(ex.imageAlt || '')}" />
+              <img src="${esc(ex.image)}" alt="${esc(ex.imageAlt || '')}" loading="lazy" decoding="async" />
               <div class="unit-ex-illustration-caption">Exercise 2.1 illustration</div>
             </div>
           ` : ''}
@@ -1185,7 +1194,7 @@ function renderSingleExercise(u, ex, exIdx, uState) {
             <div style="font-size:17px;font-weight:800;color:var(--ink)">${esc(ex.title)}</div>
             <div style="font-size:13.5px;color:var(--muted);margin-top:2px">${esc(ex.instruction)}</div>
           </div>
-          ${st.checked ? `<span class="badge" style="background:var(--good);color:#fff;padding:4px 10px;font-weight:700">Checked</span>` : ''}
+          ${st.checked ? `<span class="badge" style="background:var(--good-soft);color:var(--good-ink);border:1px solid var(--good);padding:4px 10px;font-weight:700">Checked</span>` : ''}
         </div>
 
         ${exAudioBar}
@@ -1200,7 +1209,7 @@ function renderSingleExercise(u, ex, exIdx, uState) {
               return `
                 <div style="background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
                   <div style="flex:1;min-width:0;font-size:14.5px">
-                    <span style="font-weight:800;color:var(--accent)">${it.id}.</span> ${esc(it.clue)}
+                    <span style="font-weight:800;color:var(--accent-ink)">${it.id}.</span> ${esc(it.clue)}
                     <div id="hint-box-${ex.id}-${it.id}" style="font-size:12px;color:var(--muted);margin-top:2px;display:none">
                       Hint: <strong>${esc(it.hint)}</strong>
                     </div>
@@ -1218,7 +1227,7 @@ function renderSingleExercise(u, ex, exIdx, uState) {
                     <button class="icon-btn" data-say="${esc(it.answer)}" title="Listen to word" aria-label="Listen to ${esc(it.answer)}">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
                     </button>
-                    ${isWrong ? `<span style="font-size:12px;font-weight:700;color:var(--bad)">(${esc(it.answer)})</span>` : ''}
+                    ${isWrong ? `<span style="font-size:12px;font-weight:700;color:var(--bad-ink)">(${esc(it.answer)})</span>` : ''}
                   </div>
                 </div>
               `;
@@ -1226,7 +1235,7 @@ function renderSingleExercise(u, ex, exIdx, uState) {
           </div>
           ${ex.image ? `
             <div class="unit-ex-illustration-box">
-              <img src="${esc(ex.image)}" alt="${esc(ex.imageAlt || '')}" />
+              <img src="${esc(ex.image)}" alt="${esc(ex.imageAlt || '')}" loading="lazy" decoding="async" />
               <div class="unit-ex-illustration-caption">Cambridge illustration hint</div>
             </div>
           ` : ''}
@@ -1250,12 +1259,12 @@ function renderSingleExercise(u, ex, exIdx, uState) {
             <div style="font-size:17px;font-weight:800;color:var(--ink)">${esc(ex.title)}</div>
             <div style="font-size:13.5px;color:var(--muted);margin-top:2px">${esc(ex.instruction)}</div>
           </div>
-          ${st.checked ? `<span class="badge" style="background:var(--good);color:#fff;padding:4px 10px;font-weight:700">Checked</span>` : ''}
+          ${st.checked ? `<span class="badge" style="background:var(--good-soft);color:var(--good-ink);border:1px solid var(--good);padding:4px 10px;font-weight:700">Checked</span>` : ''}
         </div>
 
         ${exAudioBar}
 
-        <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(180px, 1fr));gap:8px;margin-bottom:16px">
+        <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(min(100%, 180px), 1fr));gap:8px;margin-bottom:16px">
           ${words.map((w, idx) => {
             const userChoice = st.answers[w.w] || '';
             const isChecked = st.checked;
@@ -1271,18 +1280,18 @@ function renderSingleExercise(u, ex, exIdx, uState) {
               <div style="background:var(--sunk);border:1px solid ${statusClass === 'correct' ? 'var(--good)' : (statusClass === 'wrong' ? 'var(--bad)' : 'var(--line)')};border-radius:8px;padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:6px">
                 <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">
                   <span style="font-weight:800;font-size:14px">${esc(w.w)}</span>
-                  <span style="font-size:11.5px;color:var(--muted)">${esc(w.ipa)}</span>
+                  <span class="ipa" style="font-family:var(--f-ipa);font-size:11.5px;color:var(--muted)">${esc(w.ipa)}</span>
                   <button class="icon-btn" data-say="${esc(w.w)}" title="Listen" aria-label="Listen to ${esc(w.w)}">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
                   </button>
                 </div>
                 <div style="display:flex;gap:4px">
                   <button type="button" class="btn ${userChoice === 'i_long' ? 'primary' : 'ghost'} btn-sort-choice"
-                    data-word="${esc(w.w)}" data-choice="i_long" style="padding:3px 7px;font-size:11.5px;font-weight:700">
+                    data-word="${esc(w.w)}" data-choice="i_long" style="font-family:var(--f-ipa);padding:3px 7px;font-size:11.5px;font-weight:700">
                     /iː/
                   </button>
                   <button type="button" class="btn ${userChoice === 'i_short' ? 'primary' : 'ghost'} btn-sort-choice"
-                    data-word="${esc(w.w)}" data-choice="i_short" style="padding:3px 7px;font-size:11.5px;font-weight:700">
+                    data-word="${esc(w.w)}" data-choice="i_short" style="font-family:var(--f-ipa);padding:3px 7px;font-size:11.5px;font-weight:700">
                     /ɪ/
                   </button>
                 </div>
@@ -1318,7 +1327,7 @@ function renderSingleExercise(u, ex, exIdx, uState) {
             <div style="font-size:17px;font-weight:800;color:var(--ink)">${esc(ex.title)}</div>
             <div style="font-size:13.5px;color:var(--muted);margin-top:2px">${esc(ex.instruction)}</div>
           </div>
-          ${st.checked ? `<span class="badge" style="background:var(--good);color:#fff;padding:4px 10px;font-weight:700">Checked</span>` : ''}
+          ${st.checked ? `<span class="badge" style="background:var(--good-soft);color:var(--good-ink);border:1px solid var(--good);padding:4px 10px;font-weight:700">Checked</span>` : ''}
         </div>
 
         ${exAudioBar}
@@ -1348,7 +1357,7 @@ function renderSingleExercise(u, ex, exIdx, uState) {
                       ${MIC_ICON}
                     </button>
                   ` : ''}
-                  ${isWrong ? `<span style="font-size:12px;font-weight:700;color:var(--bad)">Correct: "${esc(p.end)}"</span>` : ''}
+                  ${isWrong ? `<span style="font-size:12px;font-weight:700;color:var(--bad-ink)">Correct: "${esc(p.end)}"</span>` : ''}
                 </div>
                 ${isRight ? `<div id="slot-match-${p.id}" class="rec-slot" style="width:100%"></div>` : ''}
               </div>
@@ -1374,7 +1383,7 @@ function renderSingleExercise(u, ex, exIdx, uState) {
             <div style="font-size:17px;font-weight:800;color:var(--ink)">${esc(ex.title)}</div>
             <div style="font-size:13.5px;color:var(--muted);margin-top:2px">${esc(ex.instruction)}</div>
           </div>
-          ${st.checked ? `<span class="badge" style="background:var(--good);color:#fff;padding:4px 10px;font-weight:700">Completed</span>` : ''}
+          ${st.checked ? `<span class="badge" style="background:var(--good-soft);color:var(--good-ink);border:1px solid var(--good);padding:4px 10px;font-weight:700">Completed</span>` : ''}
         </div>
 
         ${exAudioBar}
@@ -1388,7 +1397,7 @@ function renderSingleExercise(u, ex, exIdx, uState) {
             return `
               <div style="background:var(--sunk);border:1px solid ${isRight ? 'var(--good)' : (isWrong ? 'var(--bad)' : 'var(--line)')};border-radius:8px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
                 <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-                  <span style="font-weight:800;font-size:14px;color:var(--accent)">Sentence ${idx + 1}:</span>
+                  <span style="font-weight:800;font-size:14px;color:var(--accent-ink)">Sentence ${idx + 1}:</span>
                   <button type="button" class="btn primary btn-play-pair"
                     data-drill-key="${u.id}_${ex.id}_${drill.id}"
                     data-word-a="${esc(drill.pair[0])}"
@@ -1407,8 +1416,8 @@ function renderSingleExercise(u, ex, exIdx, uState) {
                       ${esc(word)}
                     </button>
                   `).join('')}
-                  ${isRight ? `<span style="color:var(--good);font-weight:800;font-size:13px">✓ Correct</span>` : ''}
-                  ${isWrong ? `<span style="color:var(--bad);font-weight:700;font-size:12.5px">✗ Audio said: "${esc(playedWord)}"</span>` : ''}
+                  ${isRight ? `<span style="color:var(--good-ink);font-weight:800;font-size:13px">✓ Correct</span>` : ''}
+                  ${isWrong ? `<span style="color:var(--bad-ink);font-weight:700;font-size:12.5px">✗ Audio said: "${esc(playedWord)}"</span>` : ''}
                 </div>
               </div>
             `;
@@ -1439,7 +1448,7 @@ function renderSingleExercise(u, ex, exIdx, uState) {
             <div style="font-size:17px;font-weight:800;color:var(--ink)">${esc(ex.title)}</div>
             <div style="font-size:13.5px;color:var(--muted);margin-top:2px">${esc(ex.instruction)}</div>
           </div>
-          ${st.checked ? `<span class="badge" style="background:var(--good);color:#fff;padding:4px 10px;font-weight:700">${correctCount}/${items.length} Correct</span>` : ''}
+          ${st.checked ? `<span class="badge" style="background:var(--good-soft);color:var(--good-ink);border:1px solid var(--good);padding:4px 10px;font-weight:700">${correctCount}/${items.length} Correct</span>` : ''}
         </div>
 
         ${exAudioBar}
@@ -1478,16 +1487,16 @@ function renderSingleExercise(u, ex, exIdx, uState) {
                       <div style="display:inline-flex;align-items:center;gap:6px">
                         <input type="number" min="1" max="20" class="unit-blank-input unit-u1-input ${lRight ? 'correct' : (lWrong ? 'wrong' : '')}"
                           data-ex-id="${ex.id}" data-ans-key="${lKey}" value="${esc(lVal)}" placeholder="?"
-                          style="width:64px;text-align:center" />
-                        ${lWrong ? `<span style="font-size:12px;font-weight:700;color:var(--bad)">(${it.letters})</span>` : ''}
+                          style="width:80px;text-align:center" />
+                        ${lWrong ? `<span style="font-size:12px;font-weight:700;color:var(--bad-ink)">(${it.letters})</span>` : ''}
                       </div>
                     </td>
                     <td style="padding:8px 12px">
                       <div style="display:inline-flex;align-items:center;gap:6px">
                         <input type="number" min="1" max="20" class="unit-blank-input unit-u1-input ${sRight ? 'correct' : (sWrong ? 'wrong' : '')}"
                           data-ex-id="${ex.id}" data-ans-key="${sKey}" value="${esc(sVal)}" placeholder="?"
-                          style="width:64px;text-align:center" />
-                        ${sWrong ? `<span style="font-size:12px;font-weight:700;color:var(--bad)">(${it.sounds})</span>` : ''}
+                          style="width:80px;text-align:center" />
+                        ${sWrong ? `<span style="font-size:12px;font-weight:700;color:var(--bad-ink)">(${it.sounds})</span>` : ''}
                       </div>
                     </td>
                     ${st.checked ? `<td style="padding:8px 12px;font-size:12.5px;color:var(--muted)">${esc(it.explain || '')}</td>` : ''}
@@ -1524,12 +1533,12 @@ function renderSingleExercise(u, ex, exIdx, uState) {
             <div style="font-size:17px;font-weight:800;color:var(--ink)">${esc(ex.title)}</div>
             <div style="font-size:13.5px;color:var(--muted);margin-top:2px">${esc(ex.instruction)}</div>
           </div>
-          ${st.checked ? `<span class="badge" style="background:var(--good);color:#fff;padding:4px 10px;font-weight:700">${correctCount}/${items.length} Correct</span>` : ''}
+          ${st.checked ? `<span class="badge" style="background:var(--good-soft);color:var(--good-ink);border:1px solid var(--good);padding:4px 10px;font-weight:700">${correctCount}/${items.length} Correct</span>` : ''}
         </div>
 
         ${exAudioBar}
 
-        <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(240px, 1fr));gap:10px;margin-bottom:16px">
+        <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(min(100%, 240px), 1fr));gap:10px;margin-bottom:16px">
           ${items.map((it, idx) => {
             const key = `ipa_${idx}`;
             const val = st.answers[key] ?? '';
@@ -1539,7 +1548,7 @@ function renderSingleExercise(u, ex, exIdx, uState) {
               <div style="background:var(--sunk);border:1px solid ${isRight ? 'var(--good)' : (isWrong ? 'var(--bad)' : 'var(--line)')};border-radius:8px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
                 <div style="display:flex;align-items:center;gap:6px">
                   <span style="font-weight:800;color:var(--muted);font-size:12.5px">${idx + 1}.</span>
-                  <span style="font-size:16px;font-weight:800;color:var(--accent)">${esc(it.ipa)}</span>
+                  <span class="ipa" style="font-family:var(--f-ipa);font-size:16px;font-weight:800;color:var(--accent-ink)">${esc(it.ipa)}</span>
                   <button type="button" class="icon-btn" data-say="${esc(it.answer)}" title="Listen to pronunciation" aria-label="Listen">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
                   </button>
@@ -1549,8 +1558,8 @@ function renderSingleExercise(u, ex, exIdx, uState) {
                     data-ex-id="${ex.id}" data-ans-key="${key}" value="${esc(val)}"
                     placeholder="Type word..." autocomplete="off" autocapitalize="none"
                     style="width:105px;max-width:100%" />
-                  ${isRight ? `<span style="color:var(--good);font-weight:800">✓</span>` : ''}
-                  ${isWrong ? `<span style="font-size:12px;font-weight:700;color:var(--bad)">(${esc(it.answer)})</span>` : ''}
+                  ${isRight ? `<span style="color:var(--good-ink);font-weight:800">✓</span>` : ''}
+                  ${isWrong ? `<span style="font-size:12px;font-weight:700;color:var(--bad-ink)">(${esc(it.answer)})</span>` : ''}
                 </div>
               </div>
             `;
@@ -1580,7 +1589,7 @@ function renderSingleExercise(u, ex, exIdx, uState) {
             <div style="font-size:17px;font-weight:800;color:var(--ink)">${esc(ex.title)}</div>
             <div style="font-size:13.5px;color:var(--muted);margin-top:2px">${esc(ex.instruction)}</div>
           </div>
-          ${st.checked ? `<span class="badge" style="background:var(--good);color:#fff;padding:4px 10px;font-weight:700">${correctCount}/${groups.length} Correct</span>` : ''}
+          ${st.checked ? `<span class="badge" style="background:var(--good-soft);color:var(--good-ink);border:1px solid var(--good);padding:4px 10px;font-weight:700">${correctCount}/${groups.length} Correct</span>` : ''}
         </div>
 
         ${exAudioBar}
@@ -1594,9 +1603,9 @@ function renderSingleExercise(u, ex, exIdx, uState) {
             return `
               <div style="background:var(--sunk);border:1.5px solid ${isRight ? 'var(--good)' : (isWrong ? 'var(--bad)' : 'var(--line)')};border-radius:8px;padding:12px 14px">
                 <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px">
-                  <span style="font-weight:800;font-size:13.5px;color:var(--accent)">Group ${gIdx + 1}:</span>
-                  ${isRight ? `<span style="color:var(--good);font-weight:700;font-size:12.5px">✓ Correct</span>` : ''}
-                  ${isWrong ? `<span style="color:var(--bad);font-weight:700;font-size:12.5px">✕ Correct answer: "${esc(grp.correct)}"</span>` : ''}
+                  <span style="font-weight:800;font-size:13.5px;color:var(--accent-ink)">Group ${gIdx + 1}:</span>
+                  ${isRight ? `<span style="color:var(--good-ink);font-weight:700;font-size:12.5px">✓ Correct</span>` : ''}
+                  ${isWrong ? `<span style="color:var(--bad-ink);font-weight:700;font-size:12.5px">✕ Correct answer: "${esc(grp.correct)}"</span>` : ''}
                 </div>
                 <div style="display:flex;flex-wrap:wrap;gap:8px">
                   ${grp.options.map(opt => {
@@ -1605,9 +1614,9 @@ function renderSingleExercise(u, ex, exIdx, uState) {
                     let extraStyle = '';
                     if (st.checked) {
                       if (opt === grp.correct) {
-                        extraStyle = 'border-color:var(--good);background:var(--good-soft);color:var(--good);';
+                        extraStyle = 'border-color:var(--good);background:var(--good-soft);color:var(--good-ink);';
                       } else if (isSelected && opt !== grp.correct) {
-                        extraStyle = 'border-color:var(--bad);background:var(--bad-soft);color:var(--bad);';
+                        extraStyle = 'border-color:var(--bad);background:var(--bad-soft);color:var(--bad-ink);';
                       }
                     }
                     return `
@@ -1655,12 +1664,12 @@ function renderSingleExercise(u, ex, exIdx, uState) {
             <div style="font-size:17px;font-weight:800;color:var(--ink)">${esc(ex.title)}</div>
             <div style="font-size:13.5px;color:var(--muted);margin-top:2px">${esc(ex.instruction)}</div>
           </div>
-          ${st.checked ? `<span class="badge" style="background:var(--good);color:#fff;padding:4px 10px;font-weight:700">${correctCount}/${items.length} Correct</span>` : ''}
+          ${st.checked ? `<span class="badge" style="background:var(--good-soft);color:var(--good-ink);border:1px solid var(--good);padding:4px 10px;font-weight:700">${correctCount}/${items.length} Correct</span>` : ''}
         </div>
 
         ${exAudioBar}
 
-        <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(260px, 1fr));gap:10px;margin-bottom:16px">
+        <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(min(100%, 260px), 1fr));gap:10px;margin-bottom:16px">
           ${items.map((it, idx) => {
             const key = `rhyme_${idx}`;
             const val = st.answers[key] ?? '';
@@ -1674,15 +1683,15 @@ function renderSingleExercise(u, ex, exIdx, uState) {
                   <button type="button" class="icon-btn" data-say="${esc(it.word)}" title="Listen to ${esc(it.word)}" aria-label="Listen to ${esc(it.word)}">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
                   </button>
-                  <span style="font-size:12.5px;color:var(--accent);font-weight:700;background:var(--accent-soft);padding:2px 6px;border-radius:4px">${esc(it.prefix)}</span>
+                  <span style="font-size:12.5px;color:var(--accent-ink);font-weight:700;background:var(--accent-soft);padding:2px 6px;border-radius:4px">${esc(it.prefix)}</span>
                 </div>
                 <div style="display:flex;align-items:center;gap:6px">
                   <input type="text" class="unit-blank-input unit-u1-input ${isRight ? 'correct' : (isWrong ? 'wrong' : '')}"
                     data-ex-id="${ex.id}" data-ans-key="${key}" value="${esc(val)}"
                     placeholder="${esc(it.prefix)}" autocomplete="off" autocapitalize="none"
                     style="width:95px;max-width:100%" />
-                  ${isRight ? `<span style="color:var(--good);font-weight:800">✓</span>` : ''}
-                  ${isWrong ? `<span style="font-size:12px;font-weight:700;color:var(--bad)">(${esc(it.answer)})</span>` : ''}
+                  ${isRight ? `<span style="color:var(--good-ink);font-weight:800">✓</span>` : ''}
+                  ${isWrong ? `<span style="font-size:12px;font-weight:700;color:var(--bad-ink)">(${esc(it.answer)})</span>` : ''}
                 </div>
               </div>
             `;
@@ -2045,26 +2054,26 @@ function renderRulesTab(container) {
   container.innerHTML = `
     <!-- Section S Ending -->
     <div class="card" style="margin-bottom:20px;border-top:4px solid var(--accent)">
-      <div class="eyebrow" style="color:var(--accent);font-weight:700">Unit 42 · Cambridge</div>
+      <div class="eyebrow" style="color:var(--accent-ink);font-weight:700">Unit 42 · Cambridge</div>
       <h2 style="margin:4px 0 8px;font-size:20px">Rule 1: Pronouncing -s / -es Endings</h2>
       <p class="hint" style="margin:0 0 14px;line-height:1.5">
         Applies to plural nouns, 3rd person singular present verbs, and possessive forms ('s).
       </p>
 
-      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));gap:12px;margin-bottom:16px">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(min(100%, 240px), 1fr));gap:12px;margin-bottom:16px">
         <div style="background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:12px">
-          <div style="font-weight:800;color:var(--accent);font-size:16px">1. Pronounced as /ɪz/ (adds a syllable)</div>
-          <div style="font-size:12.5px;margin:4px 0;color:var(--muted)">When ending with sibilant sounds: <b>/s, z, ʃ, ʒ, tʃ, dʒ/</b> (letters: s, x, z, ch, sh, ce, ge).</div>
+          <div style="font-weight:800;color:var(--accent-ink);font-size:16px">1. Pronounced as <span class="ipa" style="font-family:var(--f-ipa);color:inherit">/ɪz/</span> (adds a syllable)</div>
+          <div style="font-size:12.5px;margin:4px 0;color:var(--muted)">When ending with sibilant sounds: <b class="ipa" style="font-family:var(--f-ipa);color:var(--ink)">/s, z, ʃ, ʒ, tʃ, dʒ/</b> (letters: s, x, z, ch, sh, ce, ge).</div>
           <div style="font-size:12px;color:var(--ink)">Examples: <i>boxes, watches, finishes, roses</i></div>
         </div>
         <div style="background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:12px">
-          <div style="font-weight:800;color:var(--bad);font-size:16px">2. Pronounced as /s/</div>
-          <div style="font-size:12.5px;margin:4px 0;color:var(--muted)">When ending with voiceless consonant sounds: <b>/p, t, k, f, θ/</b>.</div>
+          <div style="font-weight:800;color:var(--bad-ink);font-size:16px">2. Pronounced as <span class="ipa" style="font-family:var(--f-ipa);color:inherit">/s/</span></div>
+          <div style="font-size:12.5px;margin:4px 0;color:var(--muted)">When ending with voiceless consonant sounds: <b class="ipa" style="font-family:var(--f-ipa);color:var(--ink)">/p, t, k, f, θ/</b>.</div>
           <div style="font-size:12px;color:var(--ink)">Examples: <i>stops, cats, books, laughs, months</i></div>
         </div>
         <div style="background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:12px">
-          <div style="font-weight:800;color:var(--good);font-size:16px">3. Pronounced as /z/</div>
-          <div style="font-size:12.5px;margin:4px 0;color:var(--muted)">When ending with remaining voiced consonant sounds and vowels: <b>/b, d, g, v, ð, m, n, ŋ, l, r/</b>.</div>
+          <div style="font-weight:800;color:var(--good-ink);font-size:16px">3. Pronounced as <span class="ipa" style="font-family:var(--f-ipa);color:inherit">/z/</span></div>
+          <div style="font-size:12.5px;margin:4px 0;color:var(--muted)">When ending with remaining voiced consonant sounds and vowels: <b class="ipa" style="font-family:var(--f-ipa);color:var(--ink)">/b, d, g, v, ð, m, n, ŋ, l, r/</b>.</div>
           <div style="font-size:12px;color:var(--ink)">Examples: <i>days, dogs, friends, rooms, plays</i></div>
         </div>
       </div>
@@ -2076,7 +2085,7 @@ function renderRulesTab(container) {
             <div class="pronun-word-card-top">
               <div>
                 <div style="font-size:15px;font-weight:800">${esc(item.w)}</div>
-                <div style="font-size:12px;color:var(--muted)">${esc(item.ipa)} · ${esc(item.note)}</div>
+                <div style="font-size:12px;color:var(--muted)"><span class="ipa" style="font-family:var(--f-ipa);font-size:12px">${esc(item.ipa)}</span> · ${esc(item.note)}</div>
               </div>
               <div style="display:flex;gap:4px">
                 <button class="icon-btn" data-say="${esc(item.w)}" title="Listen to ${esc(item.w)}" aria-label="Play ${esc(item.w)}">
@@ -2095,26 +2104,26 @@ function renderRulesTab(container) {
 
     <!-- Section ED Ending -->
     <div class="card" style="border-top:4px solid var(--good)">
-      <div class="eyebrow" style="color:var(--good);font-weight:700">Unit 43 · Cambridge</div>
+      <div class="eyebrow" style="color:var(--good-ink);font-weight:700">Unit 43 · Cambridge</div>
       <h2 style="margin:4px 0 8px;font-size:20px">Rule 2: Pronouncing Past Tense -ed Endings</h2>
       <p class="hint" style="margin:0 0 14px;line-height:1.5">
         Applies to regular verbs in past simple and past participle.
       </p>
 
-      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));gap:12px;margin-bottom:16px">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(min(100%, 240px), 1fr));gap:12px;margin-bottom:16px">
         <div style="background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:12px">
-          <div style="font-weight:800;color:var(--accent);font-size:16px">1. Pronounced as /ɪd/ (adds 1 syllable)</div>
-          <div style="font-size:12.5px;margin:4px 0;color:var(--muted)">ONLY when ending with sound <b>/t/</b> or <b>/d/</b>.</div>
+          <div style="font-weight:800;color:var(--accent-ink);font-size:16px">1. Pronounced as <span class="ipa" style="font-family:var(--f-ipa);color:inherit">/ɪd/</span> (adds 1 syllable)</div>
+          <div style="font-size:12.5px;margin:4px 0;color:var(--muted)">ONLY when ending with sound <b class="ipa" style="font-family:var(--f-ipa);color:var(--ink)">/t/</b> or <b class="ipa" style="font-family:var(--f-ipa);color:var(--ink)">/d/</b>.</div>
           <div style="font-size:12px;color:var(--ink)">Examples: <i>waited, needed, decided, invited</i></div>
         </div>
         <div style="background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:12px">
-          <div style="font-weight:800;color:var(--bad);font-size:16px">2. Pronounced as /t/</div>
-          <div style="font-size:12.5px;margin:4px 0;color:var(--muted)">When ending with voiceless sounds: <b>/p, k, f, s, ʃ, tʃ/</b>.</div>
+          <div style="font-weight:800;color:var(--bad-ink);font-size:16px">2. Pronounced as <span class="ipa" style="font-family:var(--f-ipa);color:inherit">/t/</span></div>
+          <div style="font-size:12.5px;margin:4px 0;color:var(--muted)">When ending with voiceless sounds: <b class="ipa" style="font-family:var(--f-ipa);color:var(--ink)">/p, k, f, s, ʃ, tʃ/</b>.</div>
           <div style="font-size:12px;color:var(--ink)">Examples: <i>looked, watched, stopped, washed, laughed</i></div>
         </div>
         <div style="background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:12px">
-          <div style="font-weight:800;color:var(--good);font-size:16px">3. Pronounced as /d/</div>
-          <div style="font-size:12.5px;margin:4px 0;color:var(--muted)">When ending with other voiced sounds and vowels: <b>/b, g, v, z, m, n, l, r.../</b>.</div>
+          <div style="font-weight:800;color:var(--good-ink);font-size:16px">3. Pronounced as <span class="ipa" style="font-family:var(--f-ipa);color:inherit">/d/</span></div>
+          <div style="font-size:12.5px;margin:4px 0;color:var(--muted)">When ending with other voiced sounds and vowels: <b class="ipa" style="font-family:var(--f-ipa);color:var(--ink)">/b, g, v, z, m, n, l, r.../</b>.</div>
           <div style="font-size:12px;color:var(--ink)">Examples: <i>lived, played, opened, explained, called</i></div>
         </div>
       </div>
@@ -2126,7 +2135,7 @@ function renderRulesTab(container) {
             <div class="pronun-word-card-top">
               <div>
                 <div style="font-size:15px;font-weight:800">${esc(item.w)}</div>
-                <div style="font-size:12px;color:var(--muted)">${esc(item.ipa)} · ${esc(item.note)}</div>
+                <div style="font-size:12px;color:var(--muted)"><span class="ipa" style="font-family:var(--f-ipa);font-size:12px">${esc(item.ipa)}</span> · ${esc(item.note)}</div>
               </div>
               <div style="display:flex;gap:4px">
                 <button class="icon-btn" data-say="${esc(item.w)}" title="Listen to ${esc(item.w)}" aria-label="Play ${esc(item.w)}">

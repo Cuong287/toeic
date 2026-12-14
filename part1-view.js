@@ -196,6 +196,7 @@ export function renderPart1(container) {
   const scenes = topic.scenes || [];
   if (curSceneIdx < 0 || curSceneIdx >= scenes.length) curSceneIdx = 0;
   const currentScene = scenes[curSceneIdx] || scenes[0];
+  appStore?.set('last_part1', { label: currentScene.title });
   const { allDrills, scDrillState, activeDrillIdx, activeDrill, curDrillState } = getSceneDrillContext(currentScene);
 
   const currentDesc = userDescState[currentScene.id] || '';

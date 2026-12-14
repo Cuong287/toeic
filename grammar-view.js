@@ -202,6 +202,7 @@ export function renderGrammar(box, options = {}) {
 
   const currentTopic = GRAMMAR_TOPICS.find(t => t.id === curTopicId) || GRAMMAR_TOPICS[0];
   curTopicId = currentTopic.id;
+  appStore?.set('last_grammar', { label: currentTopic.title });
   const tState = getGrammarTopicState(currentTopic.id);
   const answers = tState.answers || {};
 

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2563EB">
   <style>body{margin:0}[hidden]{display:none!important}</style>
-  <link rel="stylesheet" href="./styles.css?v=77">
+  <link rel="stylesheet" href="./styles.css?v=80">
 <title>TOEIC Prep Hub — Complete TOEIC Learning Platform</title>
 <meta name="description" content="Master TOEIC across 45 topics with vocabulary, word families, sentence translations, listening drills, Cambridge pronunciation, and core grammar.">
 <meta property="og:title" content="TOEIC Prep Hub — Complete TOEIC Learning Platform">
@@ -84,6 +84,12 @@
         <span class="nm">Home Dashboard</span>
         <span class="badge" id="snav-hw-badge" hidden style="background:var(--warn-soft);color:var(--warn-ink);border:1px solid var(--warn);font-size:10px;padding:1px 6px">HW</span>
       </a>
+      <a href="#topic-0" class="snav-item" id="snav-topic0">
+        <span class="icon">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M5 5h14M8 2h8m-9 11h10M7 16h6"/></svg>
+        </span>
+        <span class="nm">Vocabulary drills</span>
+      </a>
       <a href="#pronun" class="snav-item" id="snav-pronun">
         <span class="icon">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
@@ -151,10 +157,17 @@
     </button>
     <header class="mobile-top-bar" id="mobile-top-bar">
       <div class="mobile-top-bar-inner">
-        <button class="icon-btn nav-btn" id="btn-mobile-menu" aria-label="Open topics menu" title="Menu & 45 Topics">
+        <button class="icon-btn nav-btn" id="btn-mobile-menu" aria-controls="side" aria-expanded="false" aria-label="Open topics menu" title="Menu & 45 Topics">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
         </button>
         
+        <a class="hub-brand" href="#home" aria-label="TOEIC Prep Hub home">TOEIC Prep Hub</a>
+        <nav class="hub-nav" aria-label="Main navigation">
+          <a href="#home" data-page="home">Home</a>
+          <a href="#topic-0" data-page="topic0">Vocabulary drills</a>
+          <a href="#ets" data-page="ets">Mock tests</a>
+          <a href="#leaderboard" data-page="leaderboard">Leaderboard</a>
+        </nav>
         <div class="mobile-top-center" id="mobile-topic-nav">
           <button class="icon-btn nav-btn" id="tprev" aria-label="Previous Topic" title="Previous Topic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
           <label class="sr" for="tselect">Topic</label>
@@ -162,9 +175,9 @@
           <button class="icon-btn nav-btn" id="tnext" aria-label="Next Topic" title="Next Topic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
         </div>
 
-        <div class="mobile-top-title" id="mobile-page-title" style="display:none">
+        <a class="mobile-top-title" id="mobile-page-title" href="#home" aria-label="Back to home" style="display:none">
           <span id="mobile-page-title-text">TOEIC Prep Hub</span>
-        </div>
+        </a>
 
         <div class="mobile-top-actions">
           <button class="theme-btn hl-toggle-btn mobile-theme-icon-btn" id="hl-btn-mob" style="padding:5px 8px" title="Highlight Mode" aria-label="Toggle Highlight Mode" aria-pressed="false">
@@ -186,7 +199,7 @@
     <div class="wrap">
       <header class="thead" id="thead"></header>
       <nav class="tabs" role="tablist" aria-label="Topic sections" id="tabs"></nav>
-      <section class="panel" id="panel"></section>
+      <section class="panel" id="panel" tabindex="-1"></section>
     </div>
   </main>
   <div id="modal-container" role="dialog" aria-modal="true" aria-label="Dialog" hidden></div>
@@ -599,7 +612,7 @@ let currentRoute = 'home'; // 'home' | 'topic' | 'review' | 'leaderboard' | 'pro
 
 function readHash(){
   const h = location.hash || '';
-  if (!h || h === '#' || h === '#home' || h === '#dashboard') { currentRoute = 'home'; return true; }
+  if (!h || h === '#' || ['#home', '#home/skills', '#home/progress', '#dashboard'].includes(h)) { currentRoute = 'home'; return true; }
   if (h === '#topic-0' || h === '#t0' || h === '#t0-p1' || h === '#hub') { currentRoute = 'topic0'; return true; }
   if (h === '#pronun' || h === '#pronunciation' || h === '#phat-am' || h === '#speaking') { currentRoute = 'pronun'; return true; }
   if (h === '#part1' || h.startsWith('#part1-')) { currentRoute = 'part1'; return true; }
@@ -610,11 +623,12 @@ function readHash(){
   if (h === '#leaderboard') { currentRoute = 'leaderboard'; return true; }
   if (h === '#profile') { currentRoute = 'profile'; return true; }
   if (h === '#admin') { currentRoute = 'admin'; return true; }
-  const m = h.match(/^#(?:t(\d+)(?:-p([0-4]))?|topic\/(\d+))$/);
-  const tid = m ? +(m[1] || m[3]) : 0;
+  const m = h.match(/^#(?:t(\d+)(?:-p([0-4]))?(?:-(quiz|spell|write|combo))?|topic\/(\d+))$/);
+  const tid = m ? +(m[1] || m[4]) : 0;
   if (m && TOPICS[tid - 1]) {
     currentRoute = 'topic';
     S.t = tid; S.p = m[2] != null ? +m[2] : 1;
+    S.sub = S.p === 1 && m[3] ? m[3] : 'list';
     return true;
   }
   currentRoute = 'notfound';
@@ -622,8 +636,8 @@ function readHash(){
 }
 
 function go(t, p){
+  const moved = currentRoute !== 'topic' || t !== S.t || p !== S.p;
   currentRoute = 'topic';
-  const moved = t !== S.t || p !== S.p;
   S.t = t; S.p = p; if (p === 1) S.sub = 'list';
   const h = `#t${t}-p${p}`;
   if (location.hash !== h) { try { history.replaceState(null,'',h); } catch(e){ location.hash = h; } }
@@ -684,7 +698,7 @@ function ensureVocabClues() {
 function loadPart1Module() {
   if (_modResolved.part1) return Promise.resolve(_modResolved.part1);
   if (!_modPromises.part1) {
-    _modPromises.part1 = import('./part1-view.js?v=77').then((mod) => {
+    _modPromises.part1 = import('./part1-view.js?v=80').then((mod) => {
       mod.initPart1View({
         store,
         esc,
@@ -733,7 +747,7 @@ function loadEtsModule() {
 function loadPronunModule() {
   if (_modResolved.pronun) return Promise.resolve(_modResolved.pronun);
   if (!_modPromises.pronun) {
-    _modPromises.pronun = import('./pronunciation-view.js?v=77').then((mod) => {
+    _modPromises.pronun = import('./pronunciation-view.js?v=80').then((mod) => {
       mod.initPronunciationView({
         store,
         esc,
@@ -759,7 +773,7 @@ function loadPronunModule() {
 function loadPracticeModule() {
   if (_modResolved.practice) return Promise.resolve(_modResolved.practice);
   if (!_modPromises.practice) {
-    _modPromises.practice = import('./practice-view.js?v=77').then((mod) => {
+    _modPromises.practice = import('./practice-view.js?v=80').then((mod) => {
       mod.initPracticeView({ store, esc, speak, confirmModal, showToast });
       _resetPracticeExStateFn = mod.resetPracticeExState || null;
       _modResolved.practice = mod;
@@ -775,7 +789,7 @@ function loadPracticeModule() {
 function loadGrammarModule() {
   if (_modResolved.grammar) return Promise.resolve(_modResolved.grammar);
   if (!_modPromises.grammar) {
-    _modPromises.grammar = import('./grammar-view.js?v=77').then((mod) => {
+    _modPromises.grammar = import('./grammar-view.js?v=80').then((mod) => {
       mod.initGrammarView({ store, esc, speak, confirmModal, showToast });
       _resetGrammarTopicStateFn = mod.resetGrammarTopicState || null;
       _modResolved.grammar = mod;
@@ -870,15 +884,21 @@ function loadAdminModule() {
 
 function renderLazyRoute(routeKey, box, loaderFn, onReady) {
   if (!box) return;
+  function displayModule(mod) {
+    onReady(mod);
+    if (currentRoute === routeKey && ['part1', 'grammar', 'practice', 'pronun'].includes(routeKey)) {
+      rememberModule(routeKey);
+    }
+  }
   if (_modResolved[routeKey]) {
-    onReady(_modResolved[routeKey]);
+    displayModule(_modResolved[routeKey]);
     return;
   }
   const expectedRoute = currentRoute;
   box.innerHTML = `<div class="module-loading-card" role="status"><div class="module-loading-spinner" aria-hidden="true"></div><div>Loading module...</div></div>`;
   loaderFn().then((mod) => {
     if (currentRoute !== expectedRoute) return;
-    onReady(mod);
+    displayModule(mod);
     window.toeicHighlight?.updateCount();
   }).catch((err) => {
     console.error('Failed to load module:', routeKey, err);
@@ -2254,22 +2274,42 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
+// Skip directly to the panel without changing the route.
+$('.skip-link').addEventListener('click', event => {
+  event.preventDefault();
+  $('#panel').focus({ preventScroll: true });
+  $('#panel').scrollIntoView({ block: 'start' });
+});
+
+let drawerTrigger;
 function openSideDrawer() {
+  drawerTrigger = document.activeElement;
   if (sideEl) sideEl.classList.add('mobile-open');
   if (sideBackdrop) sideBackdrop.hidden = false;
+  mobMenuBtn.setAttribute('aria-expanded', 'true');
+  $('.main').inert = true;
+  closeSideBtn.focus();
   document.body.style.overflow = 'hidden';
 }
 function closeSideDrawer() {
-  if (sideEl) sideEl.classList.remove('mobile-open');
+  if (!sideEl?.classList.contains('mobile-open')) return;
+  sideEl.classList.remove('mobile-open');
+  mobMenuBtn.setAttribute('aria-expanded', 'false');
+  $('.main').inert = false;
+  if (sideEl.contains(document.activeElement)) {
+    (drawerTrigger?.isConnected ? drawerTrigger : mobMenuBtn).focus({ preventScroll: true });
+  }
   if (sideBackdrop) sideBackdrop.hidden = true;
   document.body.style.overflow = '';
 }
 
 if (mobMenuBtn) mobMenuBtn.onclick = openSideDrawer;
+document.addEventListener('click', event => {
+  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  if (event.target.closest('.hub-brand, .mobile-top-title, .hub-nav a, .dash-lesson, .dash-quick-card, .dash-topic-card, .side-nav a')) window.scrollTo(0, 0);
+});
 if (sideBackdrop) sideBackdrop.onclick = closeSideDrawer;
 if (closeSideBtn) closeSideBtn.onclick = closeSideDrawer;
-const topTitleBtn = $('#mobile-page-title');
-if (topTitleBtn) topTitleBtn.onclick = () => goTo('home');
 
 if (sideEl) {
   sideEl.addEventListener('click', (e) => {
@@ -2453,39 +2493,27 @@ function openAuthModal(defaultTab = 'login') {
 }
 
 // ---------- Sidebar ----------
+function matchTopic(t, query) {
+  if (!query) return { matches: true, words: [] };
+  const title = splitTitle(t);
+  const contains = value => stripVN(value).includes(query);
+  const words = t.vocab.filter(v => contains(v.w) || contains(v.vi)).map(v => v.w);
+  const inTitle = [t.title, title.main, title.sub, String(t.id).padStart(2,'0')].some(contains);
+  return { matches: inTitle || words.length > 0, words };
+}
+
 function renderSide(){
   const rawQ = ($('#search').value || '').trim();
   const list = $('#tlist'); list.innerHTML = '';
-  const qLower = rawQ.toLowerCase();
   const qPlain = stripVN(rawQ);
 
   let visibleCount = 0;
 
   TOPICS.forEach(t => {
     const st = splitTitle(t);
-    let hits = 0;
-    if (rawQ){
-      const tTitleLower = t.title.toLowerCase();
-      const tTitlePlain = stripVN(t.title);
-      const stMainLower = st.main.toLowerCase();
-      const stMainPlain = stripVN(st.main);
-      const stSubLower = st.sub ? st.sub.toLowerCase() : '';
-      const stSubPlain = st.sub ? stripVN(st.sub) : '';
-
-      const inTitle = tTitleLower.includes(qLower) || tTitlePlain.includes(qPlain)
-        || stMainLower.includes(qLower) || stMainPlain.includes(qPlain)
-        || (st.sub && (stSubLower.includes(qLower) || stSubPlain.includes(qPlain)));
-
-      hits = t.vocab.filter(v => {
-        const wLower = (v.w || '').toLowerCase();
-        const wPlain = stripVN(v.w);
-        const viLower = (v.vi || '').toLowerCase();
-        const viPlain = stripVN(v.vi);
-        return wLower.includes(qLower) || wPlain.includes(qPlain) || viLower.includes(qLower) || viPlain.includes(qPlain);
-      }).length;
-
-      if (!inTitle && !hits) return;
-    }
+    const { matches, words } = matchTopic(t, qPlain);
+    const hits = words.length;
+    if (!matches) return;
     visibleCount++;
     const best = store.get('best:' + t.id, null);
     const completedManual = store.get('completedManual:' + t.id, false);
@@ -2507,6 +2535,7 @@ function renderSide(){
 
   const homeItem = $('#snav-home');
   if (homeItem) homeItem.setAttribute('aria-current', String(currentRoute === 'home'));
+  $('#snav-topic0').setAttribute('aria-current', String(currentRoute === 'topic0'));
   const rItem = $('#snav-review');
   const prItem = $('#snav-pronun');
   if (prItem) prItem.setAttribute('aria-current', String(currentRoute === 'pronun'));
@@ -2830,7 +2859,13 @@ function part1(t, el){
       ${!e?'<span class="hint">Example sentences for this topic will be updated soon.</span>':''}</div><div id="subp" class="panel"></div>`;
   el.querySelectorAll('#sub button').forEach(b => {
     b.setAttribute('aria-pressed', String(b.dataset.s===S.sub));
-    b.addEventListener('click', () => { S.sub = b.dataset.s; part1(t, el); });
+    b.addEventListener('click', () => {
+      S.sub = b.dataset.s;
+      store.set('last', { t: t.id, p: 1, sub: S.sub });
+      const href = topicLink(t.id, 1, S.sub);
+      try { history.replaceState(null, '', href); } catch { location.hash = href; }
+      part1(t, el);
+    });
   });
   const box = el.querySelector('#subp');
   if (S.sub === 'quiz') {
@@ -5198,16 +5233,66 @@ async function renderProfile(box) {
 }
 
 // ---------- Home Dashboard (#home) ----------
-let dashFilter = 'all'; // 'all' | 'in_progress' | 'completed' | 'not_started'
-function renderDashboard(box) {
-  const last = store.get('last', { t: 1, p: 1 });
-  const lastTopic = TOPICS[(last && last.t ? last.t : 1) - 1] || TOPICS[0];
-  const lastPartIdx = (last && typeof last.p === 'number') ? last.p : 1;
-  const lastPartObj = PARTS.find(p => p.k === lastPartIdx) || PARTS[1];
-  const lastTitle = splitTitle(lastTopic);
+const practiceModules = [
+  ['ets', 'ETS 2026 Mock Tests', 'Timed exams and part practice',
+    '<rect x="5" y="4" width="14" height="17" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="m8.5 13 2.5 2.5 5-5"/>'],
+  ['part1', 'Picture Description', 'Part 1 listening and speaking',
+    '<rect x="2.5" y="3.5" width="19" height="17" rx="3"/><circle cx="8.5" cy="9.5" r="1.7"/><path d="m4 19 4-4 2.5 2.5 6-7 5 5"/>'],
+  ['pronun', 'Pronunciation', 'IPA sounds and speaking drills',
+    '<rect x="8.5" y="2" width="7" height="13" rx="3.5"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-3 0h6"/>'],
+  ['practice', 'Translation Practice', 'Sentences, passages and tenses',
+    '<path d="M2 5h13M8.5 2v3M12 5c-.8 5-4 9-9 12M5 9c1.3 2.6 3 4.7 5.5 6M12 21l5-12 5 12m-8-4h6"/>'],
+  ['grammar', 'TOEIC Grammar', '13 topics with practice questions',
+    '<path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2Zm0 0v15"/>'],
+  ['review', 'Saved Vocabulary', 'Review words and take quizzes',
+    '<path d="m12 2 3.1 6.4 7 1-5 5 1.2 7-6.3-3.3-6.3 3.3 1.2-7-5-5 7-1Z"/>']
+];
+const vocabModes = { list: 'Vocabulary', quiz: 'Quiz', write: 'Writing drill', spell: 'Spelling lab', combo: 'Combo drill' };
+function topicLink(id, part, mode) {
+  const suffix = part === 1 && mode !== 'list' && Object.hasOwn(vocabModes, mode) ? '-' + mode : '';
+  return `#t${id}-p${part}${suffix}`;
+}
 
+// Only learning activities replace the shortcut. Browsing the test catalog or profile keeps it intact.
+function rememberModule(route) {
+  const last = store.get('last', null);
+  if (last?.route !== route) store.set('last', { ...last, route });
+}
+
+function dashboardLesson() {
+  const last = store.get('last', null);
+  if (last?.route === 'topic0') {
+    const scope = store.get('t0_scope', '1');
+    const topic = TOPICS.find(t => String(t.id) === scope);
+    return { title: 'Vocabulary drills', detail: topic ? splitTitle(topic).main : 'All topics', href: '#topic-0', recent: true };
+  }
+  const module = practiceModules.find(([route]) => route === last?.route);
+  if (module) {
+    const [route, title, description] = module;
+    const detail = store.get('last_' + route, null)?.label;
+    return { title, detail: detail || description, href: '#' + route, recent: true };
+  }
+  const recent = last && TOPICS[last.t - 1];
+  const topic = recent || TOPICS[0];
+  const part = (recent && PARTS.find(p => p.k === last.p)) || PARTS[1];
+  const mode = part.k === 1 && Object.hasOwn(vocabModes, last?.sub) ? last.sub : 'list';
+  const name = part.k === 1 ? vocabModes[mode] : part.name;
+  const { main, sub } = splitTitle(topic);
+  return {
+    title: `Topic ${String(topic.id).padStart(2, '0')} · ${main}`,
+    detail: [sub, name, part.k === 1 ? topic.vocab.length + ' words' : ''].filter(Boolean).join(' · '),
+    href: topicLink(topic.id, part.k, mode), recent: Boolean(recent)
+  };
+}
+
+let dashFilter = 'all';
+let dashQuery = '';
+function renderDashboard(box) {
+  const lesson = dashboardLesson();
+  const section = location.hash === '#home/skills' ? 'skills' : location.hash === '#home/progress' ? 'progress' : 'topics';
+  const switchingSection = document.activeElement?.closest('.dash-sections');
+  const chevron = '<svg class="dash-chevron" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
   let completedCount = 0;
-  let inProgressCount = 0;
   let totalBest = 0;
   let scoredCount = 0;
 
@@ -5220,7 +5305,6 @@ function renderDashboard(box) {
     const isInProgress = !isCompleted && (maxScore != null);
 
     if (isCompleted) completedCount++;
-    else if (isInProgress) inProgressCount++;
 
     if (typeof maxScore === 'number') {
       totalBest += maxScore;
@@ -5229,242 +5313,137 @@ function renderDashboard(box) {
     return { t, maxScore, isCompleted, isInProgress };
   });
 
-  const notStartedCount = TOPICS.length - completedCount - inProgressCount;
   const overallPct = Math.round((completedCount / TOPICS.length) * 100);
   const avgScore = scoredCount > 0 ? Math.round(totalBest / scoredCount) : 0;
   const savedWordsCount = store.getReviewList().length;
-  const userName = (currentUser && (currentUser.displayName || currentUser.email)) ? (currentUser.displayName || currentUser.email.split('@')[0]) : null;
-  const hasProgress = completedCount > 0 || totalBest > 0 || inProgressCount > 0;
-
-  const filteredTopics = topicStats.filter(item => {
-    if (dashFilter === 'completed') return item.isCompleted;
-    if (dashFilter === 'in_progress') return item.isInProgress;
-    if (dashFilter === 'not_started') return !item.isCompleted && !item.isInProgress;
-    return true;
-  });
-
+  const sections = [['topics', 'Topics', '#home'], ['skills', 'Practice', '#home/skills'], ['progress', 'Progress', '#home/progress']];
   box.innerHTML = `
-    <div class="dash-hero">
+    <section class="dash-hero" aria-labelledby="dashboard-heading">
       <div class="dash-hero-info">
-        <div class="dash-hero-badge">
-          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
-          <span>TOEIC PREP HUB</span>
-        </div>
-        <h1>${userName ? `Welcome back, ${esc(userName)}!` : 'TOEIC Prep Hub — Learning Dashboard'}</h1>
-        <p>Master 45 high-frequency TOEIC vocabulary topics, Cambridge pronunciation, reflex sentence translations, and 13 core grammar modules.</p>
-        <div style="margin-top:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-          <div style="flex:1;min-width:180px;max-width:340px">
-            <div class="dash-hero-prog-row">
-              <span>Overall Course Progress</span>
-              <span class="dash-hero-prog-pct">${completedCount}/${TOPICS.length} topics (${overallPct}%)</span>
-            </div>
-            <div class="qprog">
-              <i style="width:${overallPct}%"></i>
-            </div>
-          </div>
-        </div>
+        <h1 id="dashboard-heading">${esc(lesson.title)}</h1>
+        <p>${esc(lesson.detail)}</p>
+        <a class="dash-lesson" href="${lesson.href}" id="${lesson.recent ? 'dash-btn-continue' : 'dash-btn-start-first'}">
+          ${lesson.recent ? 'Continue learning' : 'Start learning'}
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+        </a>
       </div>
-
-      <div class="dash-continue-card">
-        ${hasProgress ? `
-          <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--accent-ink)">Last Studied</div>
-          <div style="font-size:16px;font-weight:800;color:var(--ink);letter-spacing:-.015em">Topic ${String(lastTopic.id).padStart(2, '0')}: ${esc(lastTitle.main)}</div>
-          <div style="font-size:12.5px;color:var(--muted)">${lastTitle.sub ? esc(lastTitle.sub) + ' · ' : ''}Part ${lastPartObj.k}: ${esc(lastPartObj.name)}</div>
-          <button class="btn primary" id="dash-btn-continue" style="margin-top:4px;width:100%;justify-content:center;display:inline-flex;align-items:center;gap:6px;padding:9px 14px">
-            <span>Continue Learning →</span>
-          </button>
-        ` : `
-          <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--accent-ink)">Get Started</div>
-          <div style="font-size:16px;font-weight:800;color:var(--ink);letter-spacing:-.015em">Topic 01: ${esc(splitTitle(TOPICS[0]).main)}</div>
-          <div style="font-size:12.5px;color:var(--muted)">Begin building high-frequency TOEIC vocabulary</div>
-          <button class="btn primary" id="dash-btn-start-first" style="margin-top:4px;width:100%;justify-content:center;display:inline-flex;align-items:center;gap:6px;padding:9px 14px">
-            <span>Start Topic 01 →</span>
-          </button>
-        `}
-      </div>
-    </div>
-
+      <img src="./img/study.svg?v=80" width="620" height="280" class="dash-art" alt="" fetchpriority="high">
+    </section>
     <div id="dash-homework-container"></div>
-
-    ${hasProgress ? `
-      <div class="stat-grid">
-        <div class="stat-card">
-          <span class="stat-icon" style="background:var(--accent-soft);color:var(--accent-ink)" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-          </span>
-          <div class="stat-body">
-            <div class="val">${completedCount}<span style="font-size:14px;color:var(--muted);font-weight:600"> / ${TOPICS.length}</span></div>
-            <div class="lbl">Topics Completed</div>
-          </div>
+    <section class="dash-library" aria-label="Study options">
+      <nav class="dash-sections" aria-label="Study sections">
+        ${sections.map(([key,label,href]) => `<a href="${href}" ${section === key ? 'aria-current="page"' : ''}>${label}</a>`).join('')}
+      </nav>
+      <div class="dash-content"></div>
+    </section>`;
+  const content = box.querySelector('.dash-content');
+  if (section === 'progress') {
+    content.innerHTML = `
+      <div class="dash-progress">
+        <h2>Course progress</h2>
+        <p>${completedCount} of ${TOPICS.length} topics completed · ${overallPct}%</p>
+        <div class="qprog" role="progressbar" aria-label="Topics completed" aria-valuemax="${TOPICS.length}" aria-valuenow="${completedCount}">
+          <i style="width:${overallPct}%"></i>
         </div>
-        <div class="stat-card">
-          <span class="stat-icon" style="background:var(--good-soft);color:var(--good-ink)" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
-          </span>
-          <div class="stat-body">
-            <div class="val" style="color:var(--good-ink)">${avgScore}%</div>
-            <div class="lbl">Avg. Score (${scoredCount} topics)</div>
-          </div>
-        </div>
-        <div class="stat-card">
-          <span class="stat-icon" style="background:var(--warn-soft);color:var(--warn-ink)" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-          </span>
-          <div class="stat-body">
-            <div class="val" style="color:var(--warn-ink)">${savedWordsCount}</div>
-            <div class="lbl">Saved Vocabulary</div>
-          </div>
-        </div>
-        <div class="stat-card">
-          <span class="stat-icon" style="background:var(--violet-soft);color:var(--violet-ink)" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
-          </span>
-          <div class="stat-body">
-            <div class="val" style="color:var(--violet-ink)">${totalBest}</div>
-            <div class="lbl">Total Points</div>
-          </div>
-        </div>
-      </div>
-    ` : ''}
-
-    <div>
-      <div class="row between" style="margin-bottom:10px">
-        <h2 class="sec" style="margin:0">Core Skills & Practice Modules</h2>
-      </div>
-      <div class="dash-quick-grid">
-        <a href="#ets" class="dash-quick-card is-featured">
-          <span class="dash-quick-icon" style="background:var(--accent-soft);color:var(--accent-ink)">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-          </span>
-          <div style="min-width:0;flex:1">
-            <div style="font-weight:700;font-size:14.5px;margin-bottom:3px;letter-spacing:-.01em">ETS 2026 Mock Tests</div>
-            <div class="hint" style="font-size:12.5px;line-height:1.45">Full 200-question simulated exams and timed part-by-part practice</div>
-          </div>
-          <span class="dash-quick-arrow" aria-hidden="true">→</span>
-        </a>
-        <a href="#part1" class="dash-quick-card">
-          <span class="dash-quick-icon" style="background:var(--sky-soft);color:var(--sky-ink)">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
-          </span>
-          <div style="min-width:0;flex:1">
-            <div style="font-weight:700;font-size:14.5px;margin-bottom:3px;letter-spacing:-.01em">Part 1: Picture Description</div>
-            <div class="hint" style="font-size:12.5px;line-height:1.45">Interactive picture descriptions, speaking drills, and ETS trap notes</div>
-          </div>
-          <span class="dash-quick-arrow" aria-hidden="true">→</span>
-        </a>
-        <a href="#pronun" class="dash-quick-card">
-          <span class="dash-quick-icon" style="background:var(--violet-soft);color:var(--violet-ink)">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
-          </span>
-          <div style="min-width:0;flex:1">
-            <div style="font-weight:700;font-size:14.5px;margin-bottom:3px;letter-spacing:-.01em">Pronunciation & Speaking</div>
-            <div class="hint" style="font-size:12.5px;line-height:1.45">44 IPA sounds, minimal pairs, and Cambridge speaking units</div>
-          </div>
-          <span class="dash-quick-arrow" aria-hidden="true">→</span>
-        </a>
-        <a href="#practice" class="dash-quick-card">
-          <span class="dash-quick-icon" style="background:var(--good-soft);color:var(--good-ink)">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-          </span>
-          <div style="min-width:0;flex:1">
-            <div style="font-weight:700;font-size:14.5px;margin-bottom:3px;letter-spacing:-.01em">Translation & Practice</div>
-            <div class="hint" style="font-size:12.5px;line-height:1.45">16 Unit drills, 15 real passages, and 30 tense drills</div>
-          </div>
-          <span class="dash-quick-arrow" aria-hidden="true">→</span>
-        </a>
-        <a href="#grammar" class="dash-quick-card">
-          <span class="dash-quick-icon" style="background:var(--indigo-soft);color:var(--indigo-ink)">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-          </span>
-          <div style="min-width:0;flex:1">
-            <div style="font-weight:700;font-size:14.5px;margin-bottom:3px;letter-spacing:-.01em">TOEIC Grammar</div>
-            <div class="hint" style="font-size:12.5px;line-height:1.45">13 core topics with 974 ETS-aligned practice questions</div>
-          </div>
-          <span class="dash-quick-arrow" aria-hidden="true">→</span>
-        </a>
-        <a href="#review" class="dash-quick-card">
-          <span class="dash-quick-icon" style="background:var(--warn-soft);color:var(--warn-ink)">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-          </span>
-          <div style="min-width:0;flex:1">
-            <div style="font-weight:700;font-size:14.5px;margin-bottom:3px;letter-spacing:-.01em;display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span>Saved Vocabulary</span><span style="display:inline-flex;align-items:center;padding:1px 7px;border-radius:999px;background:var(--warn-soft);color:var(--warn-ink);font-size:11.5px;font-weight:700;line-height:1.4;white-space:nowrap;font-variant-numeric:tabular-nums">${savedWordsCount}</span></div>
-            <div class="hint" style="font-size:12.5px;line-height:1.45">Review your bookmarked words and take custom quizzes</div>
-          </div>
-          <span class="dash-quick-arrow" aria-hidden="true">→</span>
-        </a>
-      </div>
-    </div>
-
-    <div>
-      <div class="row between" style="margin-bottom:12px;gap:10px">
-        <h2 class="sec" style="margin:0">45 Core TOEIC Topics</h2>
-        <div class="seg seg-sm" role="group" aria-label="Filter topics">
-          <button type="button" data-df="all" aria-pressed="${dashFilter === 'all'}">All (${TOPICS.length})</button>
-          <button type="button" data-df="in_progress" aria-pressed="${dashFilter === 'in_progress'}">In Progress (${inProgressCount})</button>
-          <button type="button" data-df="completed" aria-pressed="${dashFilter === 'completed'}">Completed (${completedCount})</button>
-          <button type="button" data-df="not_started" aria-pressed="${dashFilter === 'not_started'}">Not Started (${notStartedCount})</button>
-        </div>
-      </div>
-
-      ${filteredTopics.length === 0 ? `
-        <div class="card" style="text-align:center;padding:32px">
-          <div class="hint">No topics match this filter yet.</div>
-        </div>
-      ` : `
-        <div class="dash-grid">
-          ${filteredTopics.map(({ t, maxScore, isCompleted, isInProgress }) => {
-            const st = splitTitle(t);
-            const pct = maxScore != null ? Math.min(100, Math.max(0, maxScore)) : (isCompleted ? 100 : 0);
-            return `
-              <a href="#t${t.id}-p1" class="dash-topic-card" data-tid="${t.id}">
-                <div class="dash-topic-top">
-                  <span class="dash-topic-num">Topic ${String(t.id).padStart(2, '0')}</span>
-                  ${isCompleted
-                    ? `<span style="font-size:11.5px;font-weight:700;color:var(--good-ink)">✓ Completed${maxScore != null ? ` · ${maxScore}%` : ''}</span>`
-                    : (isInProgress
-                      ? `<span style="font-size:11.5px;font-weight:700;color:var(--warn-ink)">In Progress · ${maxScore}%</span>`
-                      : `<span style="font-size:11.5px;color:var(--muted)">${t.vocab.length} words</span>`)}
-                </div>
-                <div class="dash-topic-title">${esc(st.main)}</div>
-                ${st.sub ? `<div class="dash-topic-sub">${esc(st.sub)}</div>` : ''}
-                <div class="qprog" style="margin-top:auto">
-                  <i style="width:${pct}%;background:${isCompleted ? 'var(--good)' : 'var(--accent)'}"></i>
-                </div>
-              </a>
-            `;
-          }).join('')}
-        </div>
-      `}
-    </div>
-  `;
-
-  const contBtn = box.querySelector('#dash-btn-continue');
-  if (contBtn) {
-    contBtn.onclick = () => go(lastTopic.id, lastPartObj.k);
+        <dl>
+          <div><dt>Average score${scoredCount ? ` (${scoredCount} ${scoredCount === 1 ? 'topic' : 'topics'})` : ''}</dt><dd>${scoredCount ? avgScore + '%' : 'No scores yet'}</dd></div>
+          <div><dt>Total points</dt><dd>${totalBest}</dd></div>
+          <div><dt><a href="#review" class="dash-quick-card">Saved words ${chevron}</a></dt><dd>${savedWordsCount}</dd></div>
+        </dl>
+      </div>`;
+  } else if (section === 'skills') {
+    content.innerHTML = practiceModules.map(([route, name, description, icon]) => `
+      <a href="#${route}" class="dash-row dash-quick-card">
+        <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${icon}</svg>
+        <span><strong>${name}</strong> <span class="dash-note">${description}</span></span>
+        ${chevron}
+      </a>`).join('');
+  } else {
+    renderTopicDirectory(content, topicStats, chevron);
   }
-  const startFirstBtn = box.querySelector('#dash-btn-start-first');
-  if (startFirstBtn) {
-    startFirstBtn.onclick = (e) => {
-      e.preventDefault();
-      go(1, 1);
-    };
-  }
-  box.querySelectorAll('[data-df]').forEach(btn => {
-    btn.onclick = () => {
-      dashFilter = btn.dataset.df;
-      renderDashboard(box);
-    };
-  });
-  box.querySelectorAll('.dash-topic-card').forEach(card => {
-    card.onclick = e => {
-      e.preventDefault();
-      go(Number(card.dataset.tid), 1);
-    };
-  });
+  if (switchingSection) box.querySelector('.dash-sections [aria-current]').focus({ preventScroll: true });
   const hwContainer = box.querySelector('#dash-homework-container');
   if (hwContainer) renderDashboardHomework(hwContainer);
 }
 window.renderDashboard = renderDashboard;
+
+function renderTopicDirectory(box, topicStats, chevron) {
+  const options = [['all','All topics'], ['in_progress','In progress'], ['completed','Completed'], ['not_started','Not started']];
+  box.innerHTML = `
+    <div class="dash-tools">
+      <label class="dash-search">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+        <input type="search" name="topic-search" autocomplete="off" spellcheck="false" placeholder="Search topics…" aria-label="Search topics or words" value="${esc(dashQuery)}">
+      </label>
+      <select aria-label="Filter by progress" name="progress">
+        ${options.map(([key,label]) => `<option value="${key}">${label}</option>`).join('')}
+      </select>
+    </div>
+    <div class="sr" role="status"></div>
+    <div class="dash-list" id="dash-list"></div>
+    <button class="dash-more" type="button" aria-controls="dash-list" aria-expanded="false" hidden></button>`;
+  const search = box.querySelector('input');
+  const filter = box.querySelector('select');
+  const list = box.querySelector('.dash-list');
+  const more = box.querySelector('.dash-more');
+  const limit = 5;
+  filter.value = dashFilter;
+  function showTopics() {
+    const query = stripVN(dashQuery.trim());
+    const counts = { all: 0, completed: 0, in_progress: 0, not_started: 0 };
+    const matches = [];
+    for (const item of topicStats) {
+      const result = matchTopic(item.t, query);
+      if (!result.matches) continue;
+      const status = item.isCompleted ? 'completed' : item.isInProgress ? 'in_progress' : 'not_started';
+      counts.all++;
+      counts[status]++;
+      if (dashFilter === 'all' || dashFilter === status) matches.push({ ...item, words: result.words });
+    }
+    options.forEach(([key, label], i) => {
+      filter.options[i].textContent = `${label} (${counts[key]})`;
+    });
+    box.querySelector('[role="status"]').textContent = `${matches.length} ${matches.length === 1 ? 'topic' : 'topics'} found`;
+    list.innerHTML = matches.length ? matches.map(({ t, maxScore, isCompleted, isInProgress, words }) => {
+      const st = splitTitle(t);
+      return `
+        <a href="#t${t.id}-p1" class="dash-row dash-topic-card" data-tid="${t.id}">
+          <span class="dash-number">${String(t.id).padStart(2,'0')}</span>
+          <span><strong>${esc(st.main)}</strong> ${st.sub ? `<span class="dash-note" lang="vi">${esc(st.sub)}</span>` : ''}
+          ${words.length ? `<span class="dash-matches">${esc(words.slice(0, 3).join(' · '))}${words.length > 3 ? ` +${words.length - 3}` : ''}</span>` : ''}</span>
+          ${isCompleted
+            ? `<span class="dash-done">Completed${maxScore != null ? ` <b>${maxScore}%</b>` : ''}</span>`
+            : isInProgress ? `<span class="dash-active">In progress <b>${maxScore}%</b></span>`
+            : `<span>${t.vocab.length} words</span>`}
+          ${chevron}
+        </a>`;
+    }).join('') : `<div class="dash-empty">No topics match your selection. <button type="button">Show all topics</button></div>`;
+    more.hidden = Boolean(query) || matches.length <= limit;
+    setExpanded(more.hidden);
+  }
+  function setExpanded(expanded) {
+    more.setAttribute('aria-expanded', String(expanded));
+    more.textContent = expanded ? 'Show fewer topics' : `View all ${list.childElementCount} topics`;
+    for (let i = limit; i < list.children.length; i++) list.children[i].hidden = !expanded;
+  }
+  more.onclick = () => {
+    const expand = more.getAttribute('aria-expanded') === 'false';
+    setExpanded(expand);
+    if (expand) list.children[limit].focus({ preventScroll: true });
+    else more.scrollIntoView({block:'nearest'});
+  };
+  search.oninput = () => { dashQuery = search.value; showTopics(); };
+  filter.onchange = () => { dashFilter = filter.value; showTopics(); };
+  list.onclick = event => {
+    if (!event.target.closest('.dash-empty button')) return;
+    search.value = dashQuery = '';
+    filter.value = dashFilter = 'all';
+    showTopics();
+    search.focus();
+  };
+  showTopics();
+}
+
 
 // ---------- Render Dispatcher ----------
 function render(){
@@ -5481,6 +5460,11 @@ function render(){
   else document.querySelectorAll('.sel-popover').forEach(el => el.remove());
   renderSide();
   const thead = $('#thead'), tabs = $('#tabs'), panel = $('#panel');
+  $('#mobile-top-bar').dataset.route = currentRoute;
+  document.querySelectorAll('.hub-nav a').forEach(link => {
+    if (link.dataset.page === currentRoute) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  });
   const mobTopicNav = $('#mobile-topic-nav');
   const mobPageTitle = $('#mobile-page-title');
   const mobTitleText = $('#mobile-page-title-text');
@@ -5494,7 +5478,7 @@ function render(){
     if (t) {
       renderHead(t);
       [part0, part1, part2, part3, part4][S.p](t, panel);
-      store.set('last', { t: S.t, p: S.p });
+      store.set('last', { t: S.t, p: S.p, sub: S.sub });
     }
   } else {
     if (thead) thead.hidden = true;
@@ -5519,7 +5503,10 @@ function render(){
       if (mobTitleText) mobTitleText.textContent = titles[currentRoute] || 'TOEIC Prep Hub';
     }
     if (currentRoute === 'home') renderDashboard(panel);
-    else if (currentRoute === 'topic0') renderTopic0(panel);
+    else if (currentRoute === 'topic0') {
+      renderTopic0(panel);
+      rememberModule('topic0');
+    }
     else if (currentRoute === 'pronun') renderPronunciation(panel);
     else if (currentRoute === 'part1') renderPart1(panel);
     else if (currentRoute === 'ets') renderEts(panel);

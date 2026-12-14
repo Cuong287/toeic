@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 280" fill="none">
+  <defs>
+    <linearGradient id="blue" x2=".9" y2=".55">
+      <stop stop-color="#4389ff"/><stop offset=".48" stop-color="#2854dc"/><stop offset="1" stop-color="#142e9c"/>
+    </linearGradient>
+    <linearGradient id="pages" x2=".1" y2="1">
+      <stop stop-color="#9ebdef"/><stop offset=".3" stop-color="#f0f7ff"/><stop offset="1" stop-color="#c5d9fc"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".7" y2=".6">
+      <stop stop-color="#ffe697"/><stop offset=".5" stop-color="#ffcd48"/><stop offset="1" stop-color="#ffa516"/>
+    </linearGradient>
+    <linearGradient id="foam" x2=".85" y2=".45">
+      <stop stop-color="#7195ed"/><stop offset=".3" stop-color="#344fa0"/><stop offset=".65" stop-color="#132765"/><stop offset="1" stop-color="#091947"/>
+    </linearGradient>
+    <linearGradient id="band" x2="1" y2=".15">
+      <stop stop-color="#91b9ff"/><stop offset=".32" stop-color="#f4faff"/><stop offset=".58" stop-color="#fff"/><stop offset="1" stop-color="#b8d2ff"/>
+    </linearGradient>
+    <linearGradient id="cup" x2="1" y2=".2">
+      <stop stop-color="#fff"/><stop offset=".3" stop-color="#eaf3ff"/><stop offset=".8" stop-color="#a1c3ff"/><stop offset="1" stop-color="#6694eb"/>
+    </linearGradient>
+    <radialGradient id="shadow">
+      <stop stop-color="#0b2698" stop-opacity=".8"/><stop offset="1" stop-color="#102ebb" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g transform="translate(23 26) scale(.9)">
+  <style>
+    @media (max-width: 310px) {
+      .flight { display:none }
+    }
+  </style>
+  <g class="flight">
+  <!-- Flight path and folded paper plane -->
+  <path d="M446 156c73 5 77-65 44-46-24 14 17 47 65-42" stroke="#709ae5" stroke-opacity=".8" stroke-width="2" stroke-dasharray="5 7" stroke-linecap="round"/>
+  <path fill="#eef9ff" d="m494 53 88-29-36 65-12-24z"/>
+  <path fill="#abcfff" d="m526 62 56-38-45 47-11 12z"/>
+  <path fill="#699dfc" d="m526 83 7-16 5 6z"/>
+  <path fill="white" d="m494 53 88-29-56 38z"/>
+  </g>
+  <!-- Listening cue -->
+  <g transform="translate(130 86) rotate(-10)">
+    <path d="M20 5h46a20 20 0 0 1 20 20v18a20 20 0 0 1-20 20h-4l3 16-22-16H20A20 20 0 0 1 0 43V25A20 20 0 0 1 20 5" fill="#1b47be" opacity=".5"/>
+    <path d="M20 0h46a20 20 0 0 1 20 20v18a20 20 0 0 1-20 20h-4l3 16-22-16H20A20 20 0 0 1 0 38V20A20 20 0 0 1 20 0" fill="url(#band)"/>
+    <path d="M19 26v6m8-12v18m8-24v30m8-23v16m8-20v24m8-18v12m8-9v6" stroke="#2c63e8" stroke-linecap="round" stroke-width="4.5"/>
+  </g>
+  <ellipse cx="351" cy="247" rx="207" ry="28" fill="url(#shadow)"/>
+  <!-- Bound volumes -->
+  <g transform="translate(211 224) rotate(-4)">
+    <path d="M0 0 66-33h214v33l-64 35H0Z" fill="#112976"/>
+    <path d="M0 0 66-33h214L216 1H0Z" fill="#629aff"/>
+    <path d="m214 4 62-33q-4 13 0 27l-62 33" fill="url(#pages)"/>
+    <path d="m220 13 51-28m-51 36 44-24" stroke="#91afe1"/>
+    <rect x="-6" width="224" height="35" rx="7" fill="url(#blue)"/>
+    <path d="M13 1v33m7-33v33m175-33v33m6-33v33" stroke="#6ba3ff" stroke-width="3"/>
+    <path d="M41 17h82" stroke="#9ec2ff" stroke-width="4" stroke-linecap="round"/>
+    <path d="m239 7 16-9 4 40-10-6-7 14z" fill="url(#gold)"/>
+  </g>
+  <g transform="translate(196 195) rotate(-2)">
+    <path d="m0 0 65-37h214v28l-64 37H0Z" fill="#5e91ec"/>
+    <path d="m0 0 65-37h214L215 0" fill="#9ebffa"/>
+    <path d="m212 3 63-36v22l-63 36" fill="url(#pages)"/>
+    <path d="m221 5 47-26m-47 33 41-23" stroke="#99b4dd"/>
+    <rect x="-5" width="222" height="28" rx="6" fill="url(#band)"/>
+    <path d="M10 1v26M182 1v26m7-26v26" stroke="#85acf4" stroke-width="4"/>
+  </g>
+  <g transform="translate(222 159) rotate(-5)">
+    <path d="m0 0 61-30h204V6l-62 33H0Z" fill="#ec8417"/>
+    <path d="m0 0 61-30h204L203 2" fill="#ffe292"/>
+    <path d="m201 4 60-30q-4 14 0 30l-60 31" fill="url(#pages)"/>
+    <path d="m214 5 43-22m-44 31 35-18m-35 27 43-23" stroke="#97b4e7"/>
+    <rect x="-6" width="212" height="39" rx="7" fill="url(#gold)"/>
+    <path d="M11 1v37m5-37v37m167-37v37m5-37v37" stroke="#fff5b9" stroke-width="2.5"/>
+    <text x="98" y="29" text-anchor="middle" fill="#1b3274" font-family="Arial,sans-serif" font-size="26" font-weight="900" letter-spacing="3">TOEIC</text>
+    <ellipse cx="106" cy="-6" rx="104" ry="16" fill="url(#shadow)" opacity=".55"/>
+  </g>
+  <!-- Headphones -->
+  <g transform="translate(335 111) rotate(-8)">
+    <path d="M-84 3C-104-119 91-124 84 4" stroke="#183377" stroke-width="19"/>
+    <path d="M-89 2C-111-129 101-134 89 3" stroke="url(#band)" stroke-width="20"/>
+    <path d="M-96-15C-102-121 81-137 96-20" stroke="white" stroke-opacity=".77" stroke-width="3"/>
+    <path d="M-89 8v-24m178-3V5" stroke="#658ddd" stroke-width="10"/>
+    <g transform="translate(73 9) rotate(22)">
+      <rect x="-8" y="-36" width="39" height="70" rx="19" fill="url(#cup)"/>
+      <rect x="-24" y="-32" width="39" height="67" rx="18" fill="url(#foam)"/>
+      <ellipse cx="-13" cy="1" rx="17" ry="32" fill="#1f377a"/>
+      <ellipse cx="-14" cy="1" rx="10" ry="21" fill="#0b1c52"/>
+      <path d="M4-32c19 3 18 59 2 65" stroke="#ffbe32" stroke-width="3"/>
+    </g>
+    <g transform="translate(-69 7) rotate(-21)">
+      <rect x="-9" y="-35" width="39" height="73" rx="18" fill="url(#foam)"/>
+      <rect x="-20" y="-34" width="33" height="71" rx="16" fill="#ffbb26"/>
+      <rect x="-38" y="-37" width="48" height="75" rx="23" fill="url(#cup)"/>
+      <ellipse cx="-23" cy="0" rx="18" ry="34" fill="url(#band)"/>
+      <ellipse cx="-24" rx="13" ry="25" fill="url(#cup)" stroke="white" stroke-width="1.5"/>
+      <path d="M-28-2v6m4-12V9m4-13v8" stroke="#3b6bd7" stroke-width="2.6" stroke-linecap="round"/>
+    </g>
+  </g>
+  </g>
+</svg>

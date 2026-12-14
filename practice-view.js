@@ -13,6 +13,12 @@ const practiceExState = {};
 
 export function initPracticeView(context) {
   appStore = context.store;
+  const last = appStore?.get('last_practice', null);
+  if (last && ['units','paragraphs','tenses'].includes(last.tab)) {
+    curTab = last.tab;
+    curUnitIdx = Math.max(0, PRACTICE_UNITS.findIndex(unit => unit.id === last.unit));
+    curParaIdx = Math.max(0, PRACTICE_PARAGRAPHS.findIndex(para => para.id === last.para));
+  }
   appEsc = context.esc;
   appSpeak = context.speak;
   appConfirmModal = context.confirmModal;
@@ -357,6 +363,12 @@ async function fetchSuggestedTranslation(viText) {
   return "";
 }
 
+function rememberPractice(label) {
+  appStore?.set('last_practice', {
+    label, tab: curTab, unit: PRACTICE_UNITS[curUnitIdx]?.id, para: PRACTICE_PARAGRAPHS[curParaIdx]?.id
+  });
+}
+
 export function renderPractice(box) {
   box.innerHTML = `
     <div class="card" style="margin-bottom:16px;padding:18px 20px">
@@ -413,6 +425,7 @@ export function renderPractice(box) {
 function renderUnitsSection(container) {
   const esc = appEsc || (s => String(s ?? ''));
   const currentUnit = PRACTICE_UNITS[curUnitIdx] || PRACTICE_UNITS[0];
+  rememberPractice(currentUnit.unitTag);
   const uState = getPracticeExState(currentUnit.id);
   const userAnswers = uState.answers || {};
   const checkedMap = uState.checked || {};
@@ -814,6 +827,7 @@ function cleanPassageText(s) {
 function renderParasSection(container) {
   const esc = appEsc || (s => String(s ?? ''));
   const currentPara = PRACTICE_PARAGRAPHS[curParaIdx] || PRACTICE_PARAGRAPHS[0];
+  rememberPractice(currentPara.title);
   const pState = getPracticeExState(currentPara.id);
   const userAnswers = pState.answers || {};
   const checkedMap = pState.checked || {};
@@ -1140,6 +1154,7 @@ function renderParasSection(container) {
 // 3. RENDER 30 CÂU LUYỆN THÌ
 // -------------------------------------------------------------
 function renderTensesSection(container) {
+  rememberPractice('Tense drills');
   const esc = appEsc || (s => String(s ?? ''));
   const tState = getPracticeExState('practice_tenses_30');
   const userAnswers = tState.answers || {};

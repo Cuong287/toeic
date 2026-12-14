@@ -24,6 +24,18 @@ const MIC_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 export function initPronunciationView(context) {
   if (!context) return;
   store = context.store || store;
+  const last = store?.get('last_pronun', null);
+  if (last && ['ipa', 'units', 'pairs', 'rules'].includes(last.tab)) {
+    curPronunTab = last.tab;
+    curSelectedIpaId = IPA_DATA.find(it => it.id === last.sound)?.id || curSelectedIpaId;
+    curSelectedPairId = MINIMAL_PAIRS.find(it => it.id === last.pair)?.id || curSelectedPairId;
+    const unit = PRONUN_UNITS.find(it => it.id === last.unit);
+    if (unit) {
+      curSelectedUnitId = unit.id;
+      curSelectedSection = unit.section;
+    }
+    if (['sections', 'exercises', 'ai_speaking'].includes(last.mode)) curUnitViewMode = last.mode;
+  }
   esc = context.esc || esc;
   speak = context.speak || speak;
   showToast = context.showToast || showToast;
@@ -308,6 +320,13 @@ export function renderPronunciation(box) {
   renderPronunSubTab(box.querySelector('#pronun-content'));
 }
 
+function rememberPronunciation(label) {
+  store?.set('last_pronun', {
+    label, tab: curPronunTab, sound: curSelectedIpaId, pair: curSelectedPairId,
+    unit: curSelectedUnitId, mode: curUnitViewMode
+  });
+}
+
 function renderPronunSubTab(container) {
   if (!container) return;
   if (curPronunTab === 'ipa') renderIpaTab(container);
@@ -330,6 +349,7 @@ function renderIpaTab(container) {
   });
 
   const curIpa = IPA_DATA.find(it => it.id === curSelectedIpaId) || IPA_DATA[0];
+  rememberPronunciation(`IPA · ${curIpa.ipa} · ${curIpa.sample}`);
 
   container.innerHTML = `
     <div class="ipa-filter-bar">
@@ -428,6 +448,7 @@ function renderIpaTab(container) {
 // --------------------------------------------------------------------------
 function renderPairsTab(container) {
   const curPair = MINIMAL_PAIRS.find(p => p.id === curSelectedPairId) || MINIMAL_PAIRS[0];
+  rememberPronunciation(`Minimal pairs · ${curPair.pair}`);
 
   container.innerHTML = `
     <div style="background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:16px">
@@ -611,6 +632,7 @@ function setupEarQuiz(quizBox, pair) {
 function renderUnitsTab(container) {
   const sectionUnits = PRONUN_UNITS.filter(u => u.section === curSelectedSection);
   let curUnit = sectionUnits.find(u => u.id === curSelectedUnitId) || sectionUnits[0] || PRONUN_UNITS[0];
+  rememberPronunciation(`Unit ${curUnit.id} · ${curUnit.title}`);
 
   container.innerHTML = `
     <!-- Top Filter & Unit Selector -->
@@ -2021,6 +2043,7 @@ function renderUnitAiSpeaking(u, box) {
 }
 
 function renderRulesTab(container) {
+  rememberPronunciation('Pronunciation rules · -s and -ed');
   const sWords = [
     { w: "boxes", ipa: "/ˈbɒksɪz/", group: "iz", note: "after x (/ks/) → /ɪz/" },
     { w: "watches", ipa: "/ˈwɒtʃɪz/", group: "iz", note: "after ch (/tʃ/) → /ɪz/" },

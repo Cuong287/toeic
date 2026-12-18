@@ -1,9 +1,10 @@
 // TOEIC Prep Hub: App Shell precache for fast cold load & offline resilience. Lazy modules & WebP media cache dynamically on first use. Audio streams directly from network.
-const V = 'so-tu-toeic-v80';
+const V = 'so-tu-toeic-v83';
 const CORE = [
   './',
   './index.html',
   './styles.css',
+  './ets-simulation.css',
   './img/study.svg?v=80',
   './firebase-config.js',
   './homework-service.js',

@@ -1,0 +1,309 @@
+/* The library follows the site theme. The exam uses a fixed light palette. */
+.cbt-test-list, .cbt-sections {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 32px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0 22px;
+}
+.cbt-test {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 14px;
+  text-align: left;
+  align-items: center;
+  padding: 22px 4px;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.cbt-test:nth-last-child(-n+2) { border-bottom: none }
+.cbt-test small, .cbt-sections span { color: var(--muted); font-size: 13px; font-weight: 500 }
+.cbt-test svg, .cbt-test:hover { color: var(--brand, #2058db) }
+.cbt-sections { padding: 20px; background: var(--bg) }
+.cbt-sections strong { display: block; margin-bottom: 4px; font-size: 17px }
+.cbt-sections p { margin: 10px 0 0; font-size: 14px; line-height: 1.55 }
+
+html:has(.cbt-room[open]) { overflow: hidden }
+.cbt-room {
+  --ink: #111;
+  --surface: #fff;
+  --bg: #fafafa;
+  --muted: #444;
+  --line: #d6d6d6;
+  --blue: #075092;
+  --inset: clamp(16px, 4vw, 120px);
+  color-scheme: light;
+  position: fixed;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.45 Arial, Helvetica, sans-serif;
+  letter-spacing: normal;
+  overflow: hidden;
+}
+.cbt-room[open] { display: flex; flex-direction: column }
+.cbt-room [hidden] { display: none }
+.cbt-room :is(button, input, .cbt-material):focus-visible,
+.cbt-test:focus-visible { outline: 3px solid #368def; outline-offset: 2px }
+.cbt-room button {
+  background: var(--blue);
+  color: #fff;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  font-weight: 600;
+  font-size: 15px;
+  padding: 9px 18px;
+  min-height: 38px;
+  line-height: 1.25;
+}
+.cbt-room button.outline { background: white; border-color: var(--blue); color: var(--blue) }
+.cbt-room button:hover:not(:disabled) { filter: brightness(.91) }
+.cbt-room button:disabled { opacity: .55; cursor: default }
+.cbt-room h1, .cbt-room h2, .cbt-room h3 {
+  color: var(--blue);
+  font: bold 20px/1.35 Arial, Helvetica, sans-serif;
+  letter-spacing: normal;
+  margin: 0 0 12px;
+}
+.cbt-top {
+  position: relative;
+  background: #001738;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 14px;
+  flex: none;
+  padding: 12px var(--inset);
+  min-height: 70px;
+  box-shadow: 0 10px 32px #00173817;
+}
+.cbt-brand {
+  justify-self: start;
+  white-space: nowrap;
+  font: 800 17px/1.25 Arial, sans-serif;
+  letter-spacing: -.55px;
+  color: #132342;
+  background: #fff;
+  padding: 11px 13px;
+  border-radius: 9px 0;
+}
+.cbt-brand span { color: #2154cf }
+.cbt-room .cbt-top h1 {
+  text-align: center;
+  color: #fff;
+  margin: 0;
+  font-size: clamp(18px, 1.56vw, 28px);
+}
+.cbt-tools {
+  display: flex;
+  position: relative;
+  justify-self: end;
+  align-items: stretch;
+  gap: 9px;
+  font-size: 15px;
+}
+.cbt-tools > :is(span, button) {
+  display: flex;
+  align-items: center;
+  border-radius: 6px;
+  font-weight: bold;
+  padding: 0 15px;
+  gap: 7px;
+  font-variant-numeric: tabular-nums;
+}
+.cbt-count { background: white; color: var(--blue) }
+.cbt-clock, .cbt-tools [data-action="volume"] { background: #1972c6; color: white }
+.cbt-tools [data-action="volume"] { padding: 0 9px }
+.cbt-tools [data-action="submit"] { background: #ed811a; color: #141414 }
+.cbt-tools .urgent { background: #a71c09; padding: 2px 4px }
+.cbt-volume {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 10px);
+  left: 0;
+  padding: 16px;
+  background: white;
+  border: 1px solid #bbb;
+  box-shadow: 0 6px 18px #0002;
+}
+.cbt-slider, .cbt-sample, .cbt-actions { display: flex; align-items: center; gap: 16px }
+.cbt-slider { flex: auto; color: var(--blue); font-weight: 700 }
+.cbt-slider input { accent-color: var(--blue); flex: auto; width: 150px; min-width: 70px; height: 30px }
+.cbt-slider output { min-width: 46px; text-align: right }
+.cbt-check {
+  background: white;
+  border: 1px solid var(--line);
+  width: min(620px, 94%);
+  padding: clamp(18px, 3vw, 42px);
+  margin: auto;
+  overflow: auto;
+}
+.cbt-check > p:first-child { margin: 0 0 6px; color: var(--muted); font-size: 14px }
+.cbt-check h2 { font-size: 26px }
+.cbt-sample { margin: 22px 0; padding: 22px 0; border-block: 1px solid var(--line); flex-wrap: wrap }
+.cbt-error { color: #a62910 }
+.cbt-actions { justify-content: flex-end; margin-top: 25px; gap: 10px }
+
+.cbt-stage {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  gap: 2vw;
+  margin: clamp(16px, 3.8vh, 40px) var(--inset) 0;
+}
+.cbt-stage:has(+ [hidden]) { margin-bottom: 6vh }
+.cbt-material, .cbt-questions {
+  background: white;
+  border: 1px solid #dcdcdc;
+  padding: clamp(14px, 1vw, 22px);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  scrollbar-color: #b9b9b9 #eee;
+}
+.cbt-questions { display: flex; flex-direction: column; overflow: hidden }
+.cbt-items { overflow: auto; padding-right: 5px; min-height: 0 }
+.cbt-graphic {
+  display: block;
+  width: 94%;
+  max-height: 70vh;
+  object-fit: contain;
+  margin: 6vh auto 10px;
+}
+/* These scans include the beginning of the printed question below the chart. */
+.cbt-material .cbt-graphic:is([src$="t01/g_q62_64.webp"], [src$="t01/g_q98_100.webp"]) {
+  max-height: none;
+  clip-path: inset(0 3% 40% 0);
+}
+.cbt-status:not(:empty) { margin: 24px 0; line-height: 1.7; color: #23405e }
+.cbt-intro { margin: 24px 0 18px }
+.cbt-material .ets-doc-card {
+  font: inherit;
+  line-height: 1.55;
+  padding: 16px;
+  border-color: #666;
+  border-radius: 0;
+  box-shadow: none;
+  margin-bottom: 26px;
+  overflow-x: auto;
+}
+.cbt-material .ets-doc-type { color: var(--blue); font-size: 15px; text-transform: none }
+.cbt-material .ets-page-img { max-width: 100%; cursor: auto }
+.cbt-room fieldset { padding: 0; border: 0; min-width: 0; margin: 0; outline: none }
+.cbt-room fieldset + fieldset { margin-top: 24px }
+.cbt-room legend { padding: 0; margin-bottom: 10px; font-weight: 600; max-width: 100%; width: 100% }
+.cbt-room fieldset.marked legend::after { content: ' ⚑'; color: #a94e00 }
+.cbt-room fieldset.active:not(:only-child) legend { color: var(--blue) }
+.cbt-option {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 13px 14px;
+  border: 1px solid #d5d5d5;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.cbt-option + .cbt-option { margin-top: 8px }
+.cbt-option:hover { background: #f5f9fd }
+.cbt-option input, .cbt-nav input { margin: 0; width: 18px; height: 18px; flex: none; align-self: center; accent-color: #1470ab }
+.cbt-nav {
+  flex: none;
+  display: flex;
+  align-items: stretch;
+  background: #f3f3f3;
+  border-top: 1px solid #ddd;
+  padding-left: var(--inset);
+}
+.cbt-nav label { display: flex; align-items: center; gap: 8px; margin-right: auto; cursor: pointer }
+.cbt-nav label span { color: var(--muted) }
+.cbt-nav input { height: 23px; width: 23px }
+.cbt-nav button {
+  display: grid;
+  place-items: center;
+  height: 58px;
+  width: 58px;
+  padding: 0;
+  background: #478536;
+  border-radius: 0;
+}
+.cbt-nav button:disabled { background: #bfbfbf }
+.cbt-nav [data-action="review"] { background: var(--blue) }
+.cbt-nav svg { width: 26px; height: 26px }
+
+.cbt-popup {
+  background: white;
+  border-radius: 8px;
+  border: 0;
+  padding: 24px clamp(14px, 4vw, 52px) 0;
+  color: #151515;
+  width: min(96%, 620px);
+  max-height: 95%;
+  margin: auto;
+  overscroll-behavior: contain;
+}
+.cbt-popup::backdrop { background: #0007 }
+.cbt-popup h2, .cbt-popup p { text-align: center; margin: 0 0 12px }
+.cbt-popup h2 { font-size: 26px }
+.cbt-popup h3 { font-size: 17px; margin: 14px 0 6px }
+.cbt-summary { background: var(--blue); color: white; padding: 10px 16px; border-radius: 5px; font-weight: bold }
+.cbt-key { display: flex; gap: 12px; flex-wrap: wrap; margin: 14px 0; font-size: 14px }
+.cbt-key span::before { content: ''; display: inline-block; background: #e4e4e4; height: 12px; width: 12px; margin-right: 5px }
+.cbt-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px }
+.cbt-grid button { background: #e4e4e4; color: #222; border-radius: 3px; padding: 3px 0; font-size: 14px; min-height: 34px }
+.cbt-key .answered::before, .cbt-grid .answered { background: var(--blue); color: white }
+.cbt-key .marked::before, .cbt-grid .marked { background: #ff952d; color: #251101 }
+.cbt-popup .cbt-actions { position: sticky; bottom: 0; padding: 16px 0; margin-top: 0; background: #fff }
+.cbt-popup { scroll-padding-block: 16px 76px }
+
+@media (max-width: 1050px) {
+  .cbt-top { grid-template-columns: auto 1fr auto; gap: 10px }
+  .cbt-top .cbt-brand { font-size: 14px; padding: 8px }
+  .cbt-tools { gap: 6px }
+  .cbt-tools > :is(span, button) { padding: 0 9px; font-size: 14px }
+  .cbt-room { --inset: 16px }
+  .cbt-test { gap: 6px }
+}
+@media (max-width: 800px) {
+  .cbt-test-list, .cbt-sections { grid-template-columns: 1fr }
+  .cbt-test-list .cbt-test:nth-last-child(2) { border-bottom: 1px solid var(--line) }
+  .cbt-test { font-size: 14px; padding: 18px 0 }
+  .cbt-sections { gap: 18px }
+  .cbt-top { display: flex; flex-direction: column; padding: 10px; gap: 8px; min-height: 0 }
+  .cbt-top .cbt-brand { display: none }
+  .cbt-room .cbt-top h1 { font-size: 16px }
+  .cbt-tools > :is(span, button) { padding: 0 8px; font-size: 13px }
+  .cbt-room { --inset: 10px; font-size: 15px }
+  .cbt-room .cbt-stage { display: block; overflow-y: auto; margin-block: 10px }
+  .cbt-stage :is(.cbt-questions, .cbt-material, .cbt-items) { display: block; overflow: visible; padding: 12px }
+  .cbt-stage .cbt-items { padding: 0 }
+  .cbt-stage h2 { font-size: 17px; margin-bottom: 6px }
+  .cbt-questions { margin-top: 10px }
+  .cbt-graphic { margin: 12px auto 0; max-height: 34vh; width: 100% }
+  .cbt-nav button { height: 46px; width: 44px }
+  .cbt-nav label { font-size: 13px; gap: 4px }
+  .cbt-nav input { width: 18px; height: 18px }
+  .cbt-key { font-size: 12px; gap: 6px }
+  .cbt-grid { gap: 3px }
+  .cbt-grid button { font-size: 12px }
+}
+@media (max-width: 400px) {
+  .cbt-grid { grid-template-columns: repeat(5, 1fr) }
+  .cbt-clock svg { display: none }
+  .cbt-nav label { font-size: 12px; flex-wrap: wrap }
+  .cbt-test-list { padding-inline: 10px }
+  .cbt-test small { font-size: 11px }
+}

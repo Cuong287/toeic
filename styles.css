@@ -1353,6 +1353,20 @@ mark{background:var(--mark);color:var(--mark-ink);border-radius:3px;padding:0 2p
 .qdesc-vi i {
   font-style: normal;
 }
+details.qdesc-vi {
+  padding: 0;
+  background: none;
+  border-left: 0;
+}
+details.qdesc-vi summary {
+  width: fit-content;
+  min-height: 32px;
+  padding: 6px 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-ink);
+  cursor: pointer;
+}
 .qdesc-tag {
   font-weight: 700;
   color: var(--accent-ink);
@@ -2561,7 +2575,7 @@ mark{background:var(--mark);color:var(--mark-ink);border-radius:3px;padding:0 2p
   .dash-sections { gap:0; justify-content:space-between }
   .dash-sections a { flex:1; text-align:center; font-size:15px; padding-bottom:10px }
   .dash-tools { padding:16px 0 8px; gap:8px }
-  .dash-tools select { width:148px; padding:6px; font-size:14px }
+  .dash-tools select { flex:none; width:auto; padding:6px; font-size:14px }
   .dash-search { max-width:none }
   .dash-search svg { left:9px }
   .dash-search input { padding:6px 6px 6px 34px }
@@ -2577,7 +2591,7 @@ mark{background:var(--mark);color:var(--mark-ink);border-radius:3px;padding:0 2p
   .dash-art { right:-6%; width:58% }
   .dash-lesson { padding-inline:12px }
   .dash-lesson svg { display:none }
-  .dash-tools select { width:132px; font-size:13px }
+  .dash-tools select { font-size:13px }
 }
 
 @media (max-width:350px) {
@@ -2585,6 +2599,18 @@ mark{background:var(--mark);color:var(--mark-ink);border-radius:3px;padding:0 2p
   .dash-search input { padding-inline:10px }
   .dash-hero h1 { font-size:23px }
 }
+
+/* Keep all four answers above the bottom bar on phones */
+@media (max-width:640px) {
+  #thead:has(~ #panel .opts) { gap:2px }
+  #thead:has(~ #panel .opts) .meta, #thead:has(~ #panel .opts) h1 .en { display:none }
+  #thead:has(~ #panel .opts) h1 { font-size:19px; margin:0 }
+  #panel:has(.opts) #sub + .hint { display:none }
+  #panel .quiz-bar-row.is-running .seg { display:none !important }
+}
+
+/* Unfinished ETS practice */
+.ets-draft { display:flex; flex-flow:row wrap; align-items:center; justify-content:space-between; gap:12px; padding:16px 18px }
 
 /* Spelling Lab */
 .sl-card{display:flex;flex-direction:column;gap:16px}
@@ -5968,10 +5994,12 @@ mark.ets-hl {
 
 .ets-q-blank {
   display: inline-block;
+  min-width: 64px;
+  text-align: center;
   font-weight: 800;
   color: var(--accent-ink);
   letter-spacing: 0.04em;
-  padding: 0 3px;
+  padding: 0 4px;
   border-bottom: 2px solid var(--accent);
 }
 
@@ -6505,8 +6533,15 @@ mark.ets-hl {
 
 @media (max-width: 640px) {
   .ets-cbt-bar .ets-timer-toggle,
-  .ets-cbt-bar #ets-progress-text {
+  .ets-cbt-bar #ets-progress-text,
+  .ets-cbt-bar .ets-exam-title {
     display: none;
+  }
+  .ets-cbt-bar .ets-exam-bar-left .seg button {
+    flex: 1 0 auto;
+  }
+  .ets-cbt-bar .ets-exam-bar-right > * {
+    margin-inline: 0 !important;
   }
 }
 

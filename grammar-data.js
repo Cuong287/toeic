@@ -12,7 +12,7 @@ export const GRAMMAR_TOPICS = [
       {
         "id": "tenses_q1",
         "num": 1,
-        "stem": "John is so intelligent = smart = clever . How many languages ---- he speak?",
+        "stem": "John is so intelligent. How many languages ---- he speak?",
         "options": {
           "A": "was",
           "B": "did",
@@ -20,7 +20,7 @@ export const GRAMMAR_TOPICS = [
           "D": "does"
         },
         "answer": "D",
-        "explanation": "intelligent = smart = clever"
+        "explanation": "Câu ở thì Hiện tại đơn, động từ chính 'speak' ở dạng nguyên mẫu và chủ ngữ là 'he' nên dùng trợ động từ 'does'. Từ đồng nghĩa: intelligent = smart = clever."
       },
       {
         "id": "tenses_q2",
@@ -51,7 +51,7 @@ export const GRAMMAR_TOPICS = [
       {
         "id": "tenses_q4",
         "num": 4,
-        "stem": "Monica ----with her sister at the moment until she finds a flat=căn hộ in this city.",
+        "stem": "Monica ---- with her sister at the moment until she finds a flat in this city.",
         "options": {
           "A": "had stayed",
           "B": "stayed",
@@ -116,7 +116,7 @@ export const GRAMMAR_TOPICS = [
       {
         "id": "tenses_q9",
         "num": 9,
-        "stem": "Henry ---- into the restaurant when the writer was having dinner with her new colleagues = đồng nghiệp.",
+        "stem": "Henry ---- into the restaurant when the writer was having dinner with her new colleagues.",
         "options": {
           "A": "has gone",
           "B": "was going",
@@ -2734,7 +2734,7 @@ export const GRAMMAR_TOPICS = [
         "options": {
           "A": "register",
           "B": "registered",
-          "C": "register",
+          "C": "registers",
           "D": "registration"
         },
         "answer": "B",
@@ -5847,7 +5847,7 @@ export const GRAMMAR_TOPICS = [
           "A": "limit",
           "B": "limited",
           "C": "limiting",
-          "D": "limit"
+          "D": "limitation"
         },
         "answer": "A",
         "explanation": "Sau cấu trúc 'decide to + V0' cần một động từ nguyên mẫu. Chọn 'limit' (hạn chế/giới hạn)."
@@ -5916,7 +5916,7 @@ export const GRAMMAR_TOPICS = [
       {
         "id": "pronouns_q3",
         "num": 3,
-        "stem": "Which boxes contained clothing?",
+        "stem": "Which boxes contained clothing? ----.",
         "options": {
           "A": "The ones",
           "B": "The one",
@@ -6150,7 +6150,7 @@ export const GRAMMAR_TOPICS = [
       {
         "id": "pronouns_q21",
         "num": 21,
-        "stem": "Neither of us spoke = We ---",
+        "stem": "Neither of us spoke = We ----",
         "options": {
           "A": "neither spoke",
           "B": "either spoke",
@@ -6254,7 +6254,7 @@ export const GRAMMAR_TOPICS = [
       {
         "id": "pronouns_q29",
         "num": 29,
-        "stem": "Have you learned by heart all those five poems? I have learned",
+        "stem": "Have you learned by heart all those five poems? I have learned ----.",
         "options": {
           "A": "both of them",
           "B": "either of them",
@@ -6787,10 +6787,10 @@ export const GRAMMAR_TOPICS = [
       {
         "id": "pronouns_q70",
         "num": 70,
-        "stem": "Board members are free to discussed the issues among ------- before the formal votes are taken. (126 ETS1 2018)",
+        "stem": "Board members are free to discuss the issues among ------- before the formal votes are taken. (126 ETS1 2018)",
         "options": {
           "A": "themselves",
-          "B": "theirs",
+          "B": "their",
           "C": "theirs",
           "D": "they"
         },
@@ -7911,6 +7911,7 @@ export const GRAMMAR_TOPICS = [
         "id": "prepositions_q29",
         "num": 29,
         "stem": "If you don't pay your rent, your landlord is going to kick you out!",
+        "focus": "kick you out",
         "options": {
           "A": "lend you some money",
           "B": "play football with you",
@@ -7924,6 +7925,7 @@ export const GRAMMAR_TOPICS = [
         "id": "prepositions_q30",
         "num": 30,
         "stem": "Yesterday I ran into Sam at the grocery store. I had not seen him for years.",
+        "focus": "ran into",
         "options": {
           "A": "met",
           "B": "visited",
@@ -7937,6 +7939,7 @@ export const GRAMMAR_TOPICS = [
         "id": "prepositions_q31",
         "num": 31,
         "stem": "Let's go over that report again before we submit it.",
+        "focus": "go over",
         "options": {
           "A": "dictate",
           "B": "print",
@@ -7950,6 +7953,7 @@ export const GRAMMAR_TOPICS = [
         "id": "prepositions_q32",
         "num": 32,
         "stem": "I will not stand for your bad attitude any longer.",
+        "focus": "stand for",
         "options": {
           "A": "like",
           "B": "tolerate",
@@ -8028,6 +8032,7 @@ export const GRAMMAR_TOPICS = [
         "id": "prepositions_q38",
         "num": 38,
         "stem": "Be careful! The tree is going to fall.",
+        "focus": "Be careful",
         "options": {
           "A": "Look out",
           "B": "Look up",
@@ -8041,6 +8046,7 @@ export const GRAMMAR_TOPICS = [
         "id": "prepositions_q39",
         "num": 39,
         "stem": "The organization was established in 950 in the USA.",
+        "focus": "established",
         "options": {
           "A": "come around",
           "B": "set up",
@@ -8054,6 +8060,7 @@ export const GRAMMAR_TOPICS = [
         "id": "prepositions_q40",
         "num": 40,
         "stem": "Within their home country, National Red Cross and Red Crescent societies assume the duties and responsibilities of a national relief society.",
+        "focus": "assume",
         "options": {
           "A": "take on",
           "B": "get off",
@@ -8066,7 +8073,8 @@ export const GRAMMAR_TOPICS = [
       {
         "id": "prepositions_q41",
         "num": 41,
-        "stem": "The bomb exploded in the garage; fortunately no one hurt.",
+        "stem": "The bomb exploded in the garage; fortunately no one was hurt.",
+        "focus": "exploded",
         "options": {
           "A": "put on",
           "B": "went off",
@@ -8080,6 +8088,7 @@ export const GRAMMAR_TOPICS = [
         "id": "prepositions_q42",
         "num": 42,
         "stem": "They had to delay their trip because of the bad weather.",
+        "focus": "delay",
         "options": {
           "A": "get through",
           "B": "put off",
@@ -8093,6 +8102,7 @@ export const GRAMMAR_TOPICS = [
         "id": "prepositions_q43",
         "num": 43,
         "stem": "It took me a very long time to recover from the shock of her death.",
+        "focus": "recover from",
         "options": {
           "A": "turn off",
           "B": "take on",
@@ -8106,6 +8116,7 @@ export const GRAMMAR_TOPICS = [
         "id": "prepositions_q44",
         "num": 44,
         "stem": "He did not particularly want to play any competitive sport.",
+        "focus": "play",
         "options": {
           "A": "use up",
           "B": "do with",
@@ -8223,6 +8234,7 @@ export const GRAMMAR_TOPICS = [
         "id": "prepositions_q53",
         "num": 53,
         "stem": "Did your son pass the university entrance examination?",
+        "focus": "pass",
         "options": {
           "A": "make up",
           "B": "get along",
@@ -8235,7 +8247,8 @@ export const GRAMMAR_TOPICS = [
       {
         "id": "prepositions_q54",
         "num": 54,
-        "stem": "What may happen if John will not arrive in time?",
+        "stem": "What may happen if John does not arrive in time?",
+        "focus": "arrive",
         "options": {
           "A": "go along",
           "B": "count on",
@@ -8249,6 +8262,7 @@ export const GRAMMAR_TOPICS = [
         "id": "prepositions_q55",
         "num": 55,
         "stem": "Johnny sometimes visits his grandparents in the countryside.",
+        "focus": "visits",
         "options": {
           "A": "calls on",
           "B": "keeps off",
@@ -8262,6 +8276,7 @@ export const GRAMMAR_TOPICS = [
         "id": "prepositions_q56",
         "num": 56,
         "stem": "They decided to postpone their journey till the end of the month because of the epidemic.",
+        "focus": "postpone",
         "options": {
           "A": "take up",
           "B": "turn round",
@@ -8418,6 +8433,7 @@ export const GRAMMAR_TOPICS = [
         "id": "prepositions_q68",
         "num": 68,
         "stem": "The small white flowers are my favorite. They give off a wonderful honey smell that scents the entire garden.",
+        "focus": "give off",
         "options": {
           "A": "release",
           "B": "stop",
@@ -8431,6 +8447,7 @@ export const GRAMMAR_TOPICS = [
         "id": "prepositions_q69",
         "num": 69,
         "stem": "I couldn't make out what he had talked about because I was not used to his accent.",
+        "focus": "make out",
         "options": {
           "A": "stand",
           "B": "understand",
@@ -8444,6 +8461,7 @@ export const GRAMMAR_TOPICS = [
         "id": "prepositions_q70",
         "num": 70,
         "stem": "I'm sorry. I didn't mean to interrupt you. Please, go on and finish what you were saying.",
+        "focus": "go on",
         "options": {
           "A": "talk",
           "B": "quit",
@@ -8456,7 +8474,8 @@ export const GRAMMAR_TOPICS = [
       {
         "id": "prepositions_q71",
         "num": 71,
-        "stem": "The firefighters fought the blaze while the crowd was looking on it.",
+        "stem": "The firefighters fought the blaze while the crowd was looking on.",
+        "focus": "looking on",
         "options": {
           "A": "blowing",
           "B": "watering",

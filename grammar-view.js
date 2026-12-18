@@ -1,5 +1,5 @@
 // grammar-view.js - Core TOEIC Grammar Module (13 Topics)
-import { GRAMMAR_TOPICS } from './grammar-data.js?v=77';
+import { GRAMMAR_TOPICS } from './grammar-data.js?v=83';
 
 let appStore = null;
 let appEsc = null;
@@ -484,8 +484,9 @@ function renderQuestionsList(container, topic, box, opts = {}) {
     const isCorrect = hasAnswerKey && selectedOpt === q.answer;
     const isWrong = hasAnswerKey && selectedOpt && selectedOpt !== q.answer;
 
-    // Highlight blank lines in stem
-    const formattedStem = esc(q.stem).replace(/(----+|____+|[._]{4,})/g, '<span style="border-bottom:2px dashed var(--accent);padding:0 14px;color:var(--accent-ink);font-weight:700">____</span>');
+    // Highlight blank lines in stem (single clean dashed underline, no duplicate underscore text)
+    const formattedStem = esc(q.stem).replace(/(----+|____+|[._]{4,})/g, '<span style="display:inline-block;min-width:64px;border-bottom:2px dashed var(--accent);margin:0 4px;vertical-align:baseline" aria-label="blank">&nbsp;</span>')
+      .replace(esc(q.focus || ''), (words) => words && `<u>${words}</u>`);
 
     return `
       <div class="card q-card" id="qcard-${esc(q.id)}" style="padding:16px 18px;border:1px solid ${selectedOpt ? (isCorrect ? 'var(--good)' : (isWrong ? 'var(--bad)' : 'var(--line)')) : 'var(--line)'};background:var(--surface);border-radius:8px">
@@ -507,6 +508,7 @@ function renderQuestionsList(container, topic, box, opts = {}) {
         <!-- Question Stem -->
         <div style="font-size:15px;line-height:1.6;font-weight:600;margin-bottom:14px;color:var(--ink)">
           ${formattedStem}
+          ${q.focus ? '<div class="hint" style="font-weight:500">Choose the option closest in meaning to the underlined words.</div>' : ''}
         </div>
 
         <!-- 4 Options Grid -->

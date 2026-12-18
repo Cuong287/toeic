@@ -1,11 +1,13 @@
-// ets-view.js - Official ETS 2026 Computer-Based TOEIC (CBT) Exam Engine
+// ETS 2026 practice, computer-based simulations and results.
+import { createSimulation } from './ets-simulation.js?v=83';
 
 import {
   loadTestContent as defaultLoadTestContent,
   ETS_PART_DIRECTIONS as defaultPartDirections,
-} from './ets-data.js?v=77';
+} from './ets-data.js?v=83';
 
 const HISTORY_KEY = 'ets2026_history';
+const DRAFT_KEY = 'ets2026_draft';
 const VOLUME_KEY = 'ets2026_volume';
 const MAX_HISTORY = 20;
 const AUDIO_SPEEDS = [0.8, 1.0, 1.2];
@@ -53,7 +55,7 @@ let curView = 'catalog'; // 'catalog' | 'setup' | 'exam' | 'review' | 'results'
 let selectedTestId = null;
 
 const setupState = {
-  examMode: 'practice', // 'real' | 'practice'
+  examMode: 'real', // 'real' | 'practice'
   scope: 'full', // 'full' | 'listening' | 'reading' | 'parts'
   selectedParts: new Set([1, 2, 3, 4, 5, 6, 7]),
   timerMode: 'standard', // 'standard' | 'untimed' | 'custom'
@@ -61,6 +63,8 @@ const setupState = {
 };
 
 let session = null;
+let simulation = null;
+let loadId = 0;
 let lastAttempt = null;
 let globalVolume = 0.85;
 
@@ -68,7 +72,6 @@ let globalVolume = 0.85;
 let timerInterval = null;
 let activeAudio = null;
 let activeAudioBarEl = null;
-let autoAdvanceTimeout = null;
 let lightboxEl = null;
 let lightboxKeyHandler = null;
 let examKeyHandler = null;
@@ -102,6 +105,7 @@ export function initEtsView(ctx = {}) {
     etsPartDirections = ctx.ETS_PART_DIRECTIONS;
   }
   globalVolume = loadSavedVolume();
+  window.addEventListener('pagehide', saveDraft);
 }
 
 // ============================================================================
@@ -158,6 +162,50 @@ function saveAttemptToHistory(attempt) {
   const list = getHistory().filter((item) => item && item.id !== attempt.id);
   list.unshift(attempt);
   appStore.set(HISTORY_KEY, list.slice(0, MAX_HISTORY));
+}
+
+// An unfinished practice session is kept on this device so that Back, a reload
+// or a closed tab never costs the learner their answers.
+function saveDraft() {
+  if (!appStore || !session || session.isRealExam || session.finalized || curView !== 'exam') return;
+  if (!Object.keys(session.answers).length) return;
+  appStore.set(DRAFT_KEY, {
+    testId: session.testId,
+    mode: session.mode,
+    modeLabel: session.modeLabel,
+    questionList: session.questionList,
+    pageIdx: session.pageIdx,
+    answers: session.answers,
+    flags: [...session.flags],
+    struck: Object.entries(session.struck).map(([q, opts]) => [q, [...opts]]),
+    checkedQuestions: [...session.checkedQuestions],
+    timerMode: session.timerMode,
+    timeLimitSec: session.timeLimitSec,
+    remainingSec: session.remainingSec,
+    elapsedSec: session.elapsedSec,
+    savedAt: Date.now(),
+  });
+}
+
+function clearDraft() {
+  if (appStore) appStore.set(DRAFT_KEY, null);
+}
+
+function getDraft() {
+  const draft = appStore ? appStore.get(DRAFT_KEY, null) : null;
+  const test = draft && Array.isArray(draft.questionList) && draft.answers ? getTestById(draft.testId) : null;
+  return test && test.status === 'ready' ? draft : null;
+}
+
+function resumeDraft(draft) {
+  return startNewSession(getTestById(draft.testId), {
+    mode: draft.mode,
+    modeLabel: draft.modeLabel,
+    questionList: draft.questionList,
+    minutes: (draft.timeLimitSec || 0) / 60,
+    timerMode: draft.timerMode,
+    draft,
+  });
 }
 
 function getTestById(id) {
@@ -238,7 +286,7 @@ function getSetupSelection() {
       questionList,
       minutes: 120,
       timerMode: 'standard',
-      modeLabel: 'Real Exam (IIG/ETS)',
+      modeLabel: 'Test simulation',
     };
   }
 
@@ -420,15 +468,7 @@ function getTranscriptData(content, key) {
 // Cleanup: Audio, Timer, Lightbox, Detach Observer
 // ============================================================================
 
-function clearAutoAdvance() {
-  if (autoAdvanceTimeout) {
-    clearTimeout(autoAdvanceTimeout);
-    autoAdvanceTimeout = null;
-  }
-}
-
 function stopAllAudio() {
-  clearAutoAdvance();
   if (activeAudio) {
     try {
       activeAudio.pause();
@@ -471,6 +511,9 @@ function unbindExamKeyboard() {
 }
 
 function cleanupAll(removeFocus = true) {
+  loadId++;
+  simulation?.destroy();
+  simulation = null;
   stopTimer();
   stopAllAudio();
   closeLightbox();
@@ -512,9 +555,9 @@ function startTimer() {
       return;
     }
     if (session.paused) return;
-    if (session.pendingDirectionsPart != null) return;
 
     session.elapsedSec += 1;
+    if (session.elapsedSec % 10 === 0) saveDraft();
 
     if (session.timerMode !== 'untimed' && session.timeLimitSec > 0) {
       session.remainingSec = Math.max(0, session.remainingSec - 1);
@@ -557,7 +600,7 @@ function updateTimerDisplay() {
 // Session Lifecycle
 // ============================================================================
 
-async function startNewSession(test, { examMode = 'practice', mode, modeLabel, questionList, minutes, timerMode }) {
+async function startNewSession(test, { examMode = 'practice', mode, modeLabel, questionList, minutes, timerMode, draft }) {
   cleanupAll(true);
   const sortedQs = [...new Set(questionList)].sort((a, b) => a - b);
   const questionSet = new Set(sortedQs);
@@ -568,14 +611,20 @@ async function startNewSession(test, { examMode = 'practice', mode, modeLabel, q
     return;
   }
 
+  const requestId = loadId;
   let content = null;
   try {
     content = await etsLoadContent(test);
   } catch {
     content = null;
   }
+  if (requestId !== loadId || !activeBox?.isConnected) return;
 
   const isRealExam = examMode === 'real';
+  if (isRealExam && !content?.questions) {
+    appShowToast('Unable to load this test. Check your connection and try again.');
+    return;
+  }
   const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 1024;
 
   session = {
@@ -604,9 +653,6 @@ async function startNewSession(test, { examMode = 'practice', mode, modeLabel, q
     autoNextAudio: true,
     paletteOpen: isDesktop,
     reviewFilter: 'all',
-    seenDirections: new Set(),
-    pendingDirectionsPart: isRealExam ? pages[0].part : null,
-    audioPlayedTabs: new Set(),
     transcriptOpen: new Set(),
     transcriptHideClues: new Set(),
     checkedQuestions: new Set(),
@@ -614,9 +660,38 @@ async function startNewSession(test, { examMode = 'practice', mode, modeLabel, q
     activeDocIdx: 0,
   };
 
+  if (draft) {
+    selectedTestId = test.id;
+    Object.assign(session, {
+      pageIdx: Math.max(0, Math.min(draft.pageIdx || 0, pages.length - 1)),
+      answers: { ...draft.answers },
+      flags: new Set(draft.flags || []),
+      struck: Object.fromEntries((draft.struck || []).map(([q, opts]) => [q, new Set(opts)])),
+      checkedQuestions: new Set(draft.checkedQuestions || []),
+      remainingSec: draft.remainingSec || 0,
+      elapsedSec: draft.elapsedSec || 0,
+    });
+  }
+
   curView = 'exam';
-  renderCurrent();
-  startTimer();
+  if (isRealExam) {
+    setFocusMode(true);
+    simulation = createSimulation({
+      session, test, esc, formatTimer, getOptionsForPart, getQuestionData, getOptionText,
+      getQuestionStem, getPageGroupKey, getPageQuestions, getPassageData, getGraphicImages,
+      renderDocCard, directions: etsPartDirections, volume: globalVolume, saveVolume,
+      finish: finalizeExam,
+      exit() {
+        cleanupAll();
+        session = null;
+        curView = 'setup';
+        renderCurrent();
+      },
+    });
+  } else {
+    renderCurrent();
+    startTimer();
+  }
 }
 
 async function openReviewForAttempt(attempt) {
@@ -633,12 +708,14 @@ async function openReviewForAttempt(attempt) {
   const questionSet = new Set(qList);
   const pages = filterPagesForQuestions(test, questionSet);
 
+  const requestId = loadId;
   let content = null;
   try {
     content = await etsLoadContent(test);
   } catch {
     content = null;
   }
+  if (requestId !== loadId || !activeBox?.isConnected) return;
 
   const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 1024;
 
@@ -670,9 +747,6 @@ async function openReviewForAttempt(attempt) {
     autoNextAudio: true,
     paletteOpen: isDesktop,
     reviewFilter: 'all',
-    seenDirections: new Set([1, 2, 3, 4, 5, 6, 7]),
-    pendingDirectionsPart: null,
-    audioPlayedTabs: new Set(),
     transcriptOpen: new Set(),
     transcriptHideClues: new Set(),
     checkedQuestions: new Set(),
@@ -697,6 +771,7 @@ function finalizeExam() {
   const test = getTestById(session.testId);
   if (!test) return;
   session.finalized = true;
+  if (!session.isRealExam) clearDraft();
 
   cleanupAll(true);
 
@@ -810,7 +885,30 @@ function getRetryQuestions(attempt, test) {
 // Main Entry & Render Router
 // ============================================================================
 
+// Called before the app follows a Back / hash navigation. A running simulation
+// cannot be resumed, so it stays open and asks first.
+export function holdExam() {
+  return Boolean(simulation && simulation.askLeave());
+}
+
+export function leaveEts() {
+  if (!activeBox) return;
+  if (curView === 'exam' && session && !session.isRealExam && !session.finalized && Object.keys(session.answers).length) {
+    saveDraft();
+    appShowToast('Practice saved. Open ETS Tests to resume.');
+  }
+  cleanupAll();
+  detachObserver?.disconnect();
+  detachObserver = null;
+  activeBox = null;
+  if (curView === 'exam' || curView === 'review') {
+    session = null;
+    curView = 'catalog';
+  }
+}
+
 export function renderEts(box) {
+  if (simulation) return;
   if (!box) return;
   if (activeBox && activeBox !== box) {
     cleanupAll(true);
@@ -821,7 +919,9 @@ export function renderEts(box) {
 }
 
 function renderCurrent() {
-  if (!activeBox) return;
+  if (!activeBox || simulation) return;
+  // A new screen invalidates pending test loads, even within the same route.
+  loadId++;
   if (!activeBox.isConnected) {
     cleanupAll(true);
     return;
@@ -872,67 +972,36 @@ function renderCatalog(box) {
   setFocusMode(false);
   const history = getHistory();
 
-  const cardsHtml = etsTests
-    .map((test) => {
-      const isReady = test.status === 'ready';
-      const stats = getTestStatsFromHistory(test.id, history);
-      const qCount = test.questionsCount || 200;
-      const dur = test.durationMin || 120;
+  const cardsHtml = etsTests.map((test) => {
+    const { count, bestScaled, bestAccuracy } = getTestStatsFromHistory(test.id, history);
+    const ready = test.status === 'ready';
+    const best = bestScaled != null ? `${bestScaled} / 990` : `${bestAccuracy}%`;
+    return `
+      <button type="button" class="cbt-test" data-open-test="${esc(test.id)}" ${ready ? '' : 'disabled'}>
+        <span>${esc(test.title)}</span>
+        <small>${!ready ? 'Coming soon' : count ? `Best ${best}` : 'Not attempted'}</small>
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      </button>`;
+  }).join('');
 
-      if (!isReady) {
-        return `
-          <article class="ets-test-card is-soon">
-            <div class="ets-test-top" style="flex-direction:column;align-items:flex-start;gap:6px">
-              <h2 class="ets-test-title" style="white-space:nowrap">${esc(test.title)}</h2>
-              <div class="ets-test-badges" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-                <span class="ets-test-badge">Coming Soon</span>
-              </div>
-            </div>
-            <div class="ets-test-meta">
-              <span>${qCount} Qs · ${dur} min</span>
-            </div>
-          </article>
-        `;
-      }
-
-      const cbtBadgeHtml = test.digitized
-        ? '<span class="ets-cbt-badge">CBT Text</span>'
-        : '';
-
-      let scoreBadgeHtml = '<span class="ets-test-badge">Ready</span>';
-      if (stats.bestScaled !== null) {
-        scoreBadgeHtml = `<span class="ets-test-badge" style="background:var(--good-soft);color:var(--good-ink)">Best: ${stats.bestScaled} / 990</span>`;
-      } else if (stats.bestAccuracy !== null) {
-        scoreBadgeHtml = `<span class="ets-test-badge">Best: ${stats.bestAccuracy}%</span>`;
-      }
-
-      const attemptLabel =
-        stats.count === 0
-          ? 'Not attempted'
-          : stats.count === 1
-          ? '1 attempt'
-          : `${stats.count} attempts`;
-
-      return `
-        <article class="ets-test-card">
-          <div class="ets-test-top" style="flex-direction:column;align-items:flex-start;gap:6px">
-            <h2 class="ets-test-title" style="white-space:nowrap">${esc(test.title)}</h2>
-            <div class="ets-test-badges" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-              ${cbtBadgeHtml}
-              ${scoreBadgeHtml}
-            </div>
-          </div>
-          <div class="ets-test-meta">
-            <span>${qCount} Qs · ${dur} min</span>
-            <span>${esc(attemptLabel)}</span>
-          </div>
-          <div class="ets-test-actions">
-            <button type="button" class="btn primary" data-open-test="${esc(test.id)}" aria-label="Open ${esc(test.title)}">Open Test</button>
-          </div>
-        </article>
-      `;
-    })
-    .join('');
+  const draft = getDraft();
+  const draftHtml = draft
+    ? `
+      <section class="card ets-draft" aria-label="Unfinished practice">
+        <div>
+          <div class="eyebrow">UNFINISHED PRACTICE</div>
+          <strong>${esc(getTestById(draft.testId).title)}</strong>
+          <div class="hint">${esc(draft.modeLabel || 'Practice')} · ${Object.keys(draft.answers).length}/${draft.questionList.length} answered · ${
+            draft.timerMode === 'untimed' ? 'Untimed' : `${formatTimer(draft.remainingSec)} left`
+          }</div>
+        </div>
+        <div class="row" style="gap:8px">
+          <button type="button" class="btn ghost" id="ets-draft-discard">Discard</button>
+          <button type="button" class="btn primary" id="ets-draft-resume">Resume</button>
+        </div>
+      </section>
+    `
+    : '';
 
   const recentHtml = history.length
     ? `
@@ -956,22 +1025,44 @@ function renderCatalog(box) {
       <header class="ets-header">
         <div>
           <div class="eyebrow">ETS 2026 PRACTICE TESTS</div>
-          <h1>Official TOEIC Mock Exams</h1>
-          <p class="hint">200 questions · 120 minutes · Computer-Based TOEIC (CBT) &amp; ETS scaled scoring (10–990)</p>
+          <h1>TOEIC Listening &amp; Reading</h1>
+          <p class="hint">Choose a test for a full computer-based simulation or practice by part.</p>
         </div>
       </header>
-      <div class="ets-catalog-grid">
+      ${draftHtml}
+      <div class="cbt-test-list">
         ${cardsHtml}
       </div>
       ${recentHtml}
     </div>
   `;
 
+  box.querySelector('#ets-draft-resume')?.addEventListener('click', async (event) => {
+    const btn = event.currentTarget;
+    btn.disabled = true;
+    await resumeDraft(draft);
+    if (btn.isConnected) btn.disabled = false;
+  });
+  box.querySelector('#ets-draft-discard')?.addEventListener('click', async () => {
+    const ok = await askConfirm({
+      title: 'Discard practice',
+      message: 'Delete the saved answers of this unfinished practice?',
+      confirmText: 'Discard',
+      cancelText: 'Keep',
+      danger: true,
+    });
+    if (!ok) return;
+    clearDraft();
+    renderCurrent();
+  });
+
   box.querySelectorAll('[data-open-test]').forEach((btn) => {
     btn.addEventListener('click', () => {
       selectedTestId = btn.getAttribute('data-open-test');
+      setupState.examMode = 'real';
       curView = 'setup';
       renderCurrent();
+      window.scrollTo(0, 0);
     });
   });
 
@@ -1032,8 +1123,8 @@ function renderSetup(box, test) {
   const isReal = setupState.examMode === 'real';
 
   const examModeButtons = [
-    { id: 'real', label: 'Real Exam (IIG/ETS)' },
-    { id: 'practice', label: 'Practice Mode' },
+    { id: 'real', label: 'Test simulation' },
+    { id: 'practice', label: 'Practice mode' },
   ]
     .map((m) => {
       const on = setupState.examMode === m.id;
@@ -1046,13 +1137,11 @@ function renderSetup(box, test) {
     .join('');
 
   const realExamInfoHtml = `
-    <div class="ets-mode-info">
-      <div style="font-weight:700;font-size:14px;color:var(--ink)">Authentic Computer-Based TOEIC Simulation</div>
-      <ul style="margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:4px">
-        <li>Full 200 questions in 120 minutes (Listening Parts 1–4 followed by Reading Parts 5–7).</li>
-        <li>Listening audio plays automatically once per question or group (no pause, rewind, or speed change) and advances automatically when finished.</li>
-        <li>Part Directions screen appears before each Part; full-screen Focus Mode hides site navigation.</li>
-      </ul>
+    <div class="cbt-sections">
+      <div><strong>Listening</strong><span>100 questions · About 45 minutes</span>
+        <p>Each recording plays once. Questions advance automatically.</p></div>
+      <div><strong>Reading</strong><span>100 questions · 75 minutes</span>
+        <p>Move between questions, mark items for review and submit before time runs out.</p></div>
     </div>
   `;
 
@@ -1171,18 +1260,13 @@ function renderSetup(box, test) {
       </div>
 
       <section class="ets-setup-card">
-        <div class="row between" style="align-items:flex-start">
-          <div>
-            <div class="eyebrow">EXAM CONFIGURATION</div>
-            <h1 style="margin:4px 0 4px;font-size:22px;font-weight:800">${esc(test.title)}</h1>
-            <p class="hint" style="margin:0">Choose strict IIG/ETS Real Exam simulation or flexible Practice Mode.</p>
-          </div>
-          ${test.digitized ? '<span class="ets-cbt-badge">CBT Text</span>' : ''}
+        <div>
+          <div class="eyebrow">TOEIC LISTENING &amp; READING</div>
+          <h1 style="margin:4px 0;font-size:22px;font-weight:800">${esc(test.title)}</h1>
         </div>
 
-        <div style="display:flex;flex-direction:column;gap:8px">
-          <span style="font-size:13px;font-weight:700;color:var(--ink)">Exam Mode</span>
-          <div class="seg">
+        <div>
+          <div class="seg" role="group" aria-label="Exam mode">
             ${examModeButtons}
           </div>
         </div>
@@ -1192,10 +1276,10 @@ function renderSetup(box, test) {
         <div class="row between" style="padding-top:12px;border-top:1px solid var(--line)">
           <div class="row" style="gap:6px">
             <strong>${sel.questionList.length} questions</strong>
-            <span class="hint" id="ets-setup-time-summary">· ${esc(timeSummary)} · ${esc(sel.modeLabel)}</span>
+            <span class="hint" id="ets-setup-time-summary">· ${esc(timeSummary)}</span>
           </div>
           <button type="button" class="btn primary" id="ets-start-exam" ${canStart ? '' : 'disabled'}>
-            ${isReal ? 'Begin Real Exam' : 'Start Practice'}
+            ${isReal ? 'Check volume' : 'Start Practice'}
           </button>
         </div>
       </section>
@@ -1270,6 +1354,17 @@ function renderSetup(box, test) {
         appShowToast('Select at least one part to start.');
         return;
       }
+      if (currentSel.examMode !== 'real' && getDraft()) {
+        const ok = await askConfirm({
+          title: 'Replace saved practice?',
+          message: 'You have an unfinished practice. Starting a new one deletes its saved answers.',
+          confirmText: 'Start New',
+          cancelText: 'Cancel',
+          danger: true,
+        });
+        if (!ok || !startBtn.isConnected) return;
+        clearDraft();
+      }
       startBtn.disabled = true;
       try {
         await startNewSession(test, {
@@ -1324,6 +1419,7 @@ function getBlankPillText(qNum, content) {
 }
 
 function renderPart6BlankPill(qNum, content) {
+  if (session?.isRealExam) return `<b>---[${qNum}]---</b>`;
   const ans = session && session.answers ? session.answers[qNum] : '';
   const filledClass = ans ? 'is-filled' : '';
   const label = getBlankPillText(qNum, content);
@@ -1669,7 +1765,7 @@ function renderDigitizedQuestionCard(q, partId, test, isReview, qData) {
     let formattedStem = esc(stemRaw);
     if (partId === 5) {
       const chosenText = userAns ? getOptionText(qData, userAns) : '';
-      const blankContent = chosenText ? esc(chosenText) : '________';
+      const blankContent = chosenText ? esc(chosenText) : '&nbsp;';
       const blankClass = chosenText ? 'ets-q-blank is-filled' : 'ets-q-blank';
       formattedStem = formattedStem.replace(/(?:_{3,}|-{3,})/g, `<span class="${blankClass}" data-p5-blank="${q}">${blankContent}</span>`);
     }
@@ -1763,7 +1859,7 @@ function renderDigitizedQuestionCard(q, partId, test, isReview, qData) {
 }
 
 // ============================================================================
-// View 3: Exam Room (CBT Exam & Review)
+// View 3: Practice & Review
 // ============================================================================
 
 function renderExamRoom(box) {
@@ -1775,11 +1871,8 @@ function renderExamRoom(box) {
   }
 
   const isReview = curView === 'review';
-  const isRealExam = Boolean(session.isRealExam && !isReview);
   const page = session.pages[session.pageIdx] || session.pages[0];
   const partMeta = getPartMeta(page.part) || { id: page.part, section: page.part <= 4 ? 'L' : 'R', name: `Part ${page.part}`, title: '' };
-  const isListeningPart = partMeta.section === 'L';
-  const isRealListening = isRealExam && isListeningPart;
 
   const hasImages = Array.isArray(page.images) && page.images.length > 0;
   const pageQuestions = getPageQuestions(page, session.questionSet);
@@ -1787,7 +1880,6 @@ function renderExamRoom(box) {
   const groupKey = getPageGroupKey(page);
   const content = session.content;
 
-  const showDirections = isRealExam && session.pendingDirectionsPart === page.part;
 
   const activePartIds = [...new Set(session.pages.map((p) => p.part))];
   const answeredCount = session.questionList.reduce(
@@ -1796,7 +1888,7 @@ function renderExamRoom(box) {
   );
   const totalCount = session.questionList.length;
 
-  const allowPause = !isReview && !isRealExam;
+  const allowPause = !isReview;
 
   const timerText = session.timerHidden
     ? '--:--'
@@ -1815,36 +1907,14 @@ function renderExamRoom(box) {
         : ''
       : '';
 
-  // Part jump pills: locked to current section in Real Exam Mode
   const partPillsHtml = activePartIds
     .map((pid) => {
       const on = page.part === pid;
-      let locked = false;
-      if (isRealExam) {
-        if (isListeningPart) locked = true; // Cannot jump during Listening
-        else if (pid <= 4) locked = true; // Cannot go back to Listening from Reading
-      }
-      return `<button type="button" class="${on ? 'active' : ''}" aria-pressed="${on}" aria-label="Part ${pid}" title="Part ${pid}" data-jump-part="${pid}" ${locked ? 'disabled' : ''}>P${pid}</button>`;
+      return `<button type="button" class="${on ? 'active' : ''}" aria-pressed="${on}" aria-label="Part ${pid}" title="Part ${pid}" data-jump-part="${pid}">P${pid}</button>`;
     })
     .join('');
 
-  // Audio Bar renderer (Real Exam strict vs Practice/Review full)
   const renderAudioBar = (audioSrc, gIdx) => {
-    if (isRealExam) {
-      const alreadyPlayed = session.audioPlayedTabs.has(page.id);
-      return `
-        <div class="ets-audio-bar is-cbt-locked" data-audio-src="${esc(audioSrc)}" data-audio-idx="${gIdx}" data-cbt-strict="1">
-          <button type="button" class="btn primary ets-cbt-audio-start" data-cbt-start-audio ${alreadyPlayed ? 'hidden' : ''} style="display:none;padding:4px 10px;font-size:12px">
-            ${SVG.play} <span>Start Audio</span>
-          </button>
-          <span class="ets-audio-status" data-audio-status>${alreadyPlayed ? 'Audio completed' : 'Playing audio...'}</span>
-          <div class="ets-audio-progress-track">
-            <div class="ets-audio-progress-fill" data-audio-fill style="width:${alreadyPlayed ? '100%' : '0%'}"></div>
-          </div>
-          <span class="ets-audio-time" data-audio-time>0:00 / 0:00</span>
-        </div>
-      `;
-    }
     return `
       <div class="ets-audio-bar" data-audio-src="${esc(audioSrc)}" data-audio-idx="${gIdx}">
         <button type="button" class="ets-audio-play" data-audio-toggle aria-label="Play audio">
@@ -1863,30 +1933,13 @@ function renderExamRoom(box) {
   let stageHtml = '';
   let showZoomControls = false;
 
-  if (showDirections) {
-    const dirText = etsPartDirections[page.part] || '';
-    stageHtml = `
-      <div class="ets-directions-card">
-        <div class="eyebrow">${isListeningPart ? 'SECTION I · LISTENING' : 'SECTION II · READING'}</div>
-        <h2 style="margin:6px 0 10px;font-size:22px;font-weight:800">Part ${page.part}: ${esc(partMeta.title)}</h2>
-        <p class="ets-directions-text">${esc(dirText)}</p>
-        ${
-          isListeningPart
-            ? '<p class="hint" style="margin:0 0 16px">Listening audio will play automatically once per question or group and advance to the next screen when finished.</p>'
-            : '<p class="hint" style="margin:0 0 16px">You may navigate freely among Reading questions (Parts 5–7) and flag items for review.</p>'
-        }
-        <div class="ets-directions-actions">
-          <button type="button" class="btn primary" id="ets-dir-continue">Continue &rarr;</button>
-        </div>
-      </div>
-    `;
-  } else if (page.part === 1) {
+  if (page.part === 1) {
     // Part 1: Big cropped photo + CBT radio options (A)-(D) + Review transcript
     const q = pageQuestions[0];
     const firstGroup = (page.groups || [])[0] || {};
     const audioHtml = firstGroup.audio ? renderAudioBar(firstGroup.audio, 0) : '';
     const cardHtml = q != null ? renderDigitizedQuestionCard(q, 1, test, isReview, null) : '';
-    const transcriptHtml = (isReview || !isRealExam) && q != null ? renderReviewTranscript(1, q, test, q, content, isReview) : '';
+    const transcriptHtml = q != null ? renderReviewTranscript(1, q, test, q, content, isReview) : '';
     stageHtml = `
       <div class="ets-photo-stage">
         <div class="ets-photo-frame">
@@ -1914,7 +1967,7 @@ function renderExamRoom(box) {
     const firstGroup = (page.groups || [])[0] || {};
     const audioHtml = firstGroup.audio ? renderAudioBar(firstGroup.audio, 0) : '';
     const cardHtml = q != null ? renderDigitizedQuestionCard(q, 2, test, isReview, null) : '';
-    const transcriptHtml = (isReview || !isRealExam) && q != null ? renderReviewTranscript(2, q, test, q, content, isReview) : '';
+    const transcriptHtml = q != null ? renderReviewTranscript(2, q, test, q, content, isReview) : '';
     stageHtml = `
       <div class="ets-audio-only-stage">
         <div class="ets-questions-card ets-audio-focus-card">
@@ -1923,14 +1976,10 @@ function renderExamRoom(box) {
               <strong style="font-size:16px">Question ${q} (Q7–31)</strong>
               <span class="hint">Part 2 · Question-Response</span>
             </div>
-            ${
-              !isRealExam
-                ? `<label class="row" style="gap:6px;font-size:12.5px;font-weight:600;cursor:pointer">
-                    <input type="checkbox" id="ets-autonext-chk" ${session.autoNextAudio ? 'checked' : ''} style="accent-color:var(--accent)" />
-                    <span>Auto-Next</span>
-                  </label>`
-                : ''
-            }
+            <label class="row" style="gap:6px;font-size:12.5px;font-weight:600;cursor:pointer">
+              <input type="checkbox" id="ets-autonext-chk" ${session.autoNextAudio ? 'checked' : ''} style="accent-color:var(--accent)" />
+              <span>Auto-Next</span>
+            </label>
           </div>
           ${audioHtml}
           ${cardHtml}
@@ -1946,7 +1995,7 @@ function renderExamRoom(box) {
     const qCardsHtml = pageQuestions
       .map((q) => renderDigitizedQuestionCard(q, page.part, test, isReview, getQuestionData(content, q)))
       .join('');
-    const transcriptHtml = isReview || !isRealExam ? renderReviewTranscript(page.part, groupKey, test, null, content, isReview) : '';
+    const transcriptHtml = renderReviewTranscript(page.part, groupKey, test, null, content, isReview);
 
     const hasGraphics = graphics.length > 0;
     const trIsOpen = Boolean(transcriptHtml && session.transcriptOpen && session.transcriptOpen.has(String(groupKey)));
@@ -2127,8 +2176,6 @@ function renderExamRoom(box) {
   const paletteHtml = renderPaletteContent(test, isReview, pageQSet);
   const isFirstPage = session.pageIdx <= 0;
   const isLastPage = session.pageIdx >= session.pages.length - 1;
-  const prevLocked = isFirstPage || isRealListening || (isRealExam && page.part === 5 && session.pages[session.pageIdx - 1]?.part <= 4);
-  const nextLocked = isRealListening && !showDirections;
   const tabPositionLabel = `${page.label || `Part ${page.part}`} · Tab ${session.pageIdx + 1} / ${session.pages.length}`;
 
   const pauseBannerHtml = allowPause
@@ -2197,7 +2244,6 @@ function renderExamRoom(box) {
               <div class="row" style="gap:10px">
                 <strong style="font-size:15.5px">${esc(page.label || `Part ${page.part}`)}</strong>
                 <span class="hint">Tab ${session.pageIdx + 1} / ${session.pages.length}</span>
-                ${isRealExam ? '<span class="ets-test-badge">Real Exam</span>' : ''}
               </div>
               <div class="row" style="gap:10px">
                 ${
@@ -2223,17 +2269,14 @@ function renderExamRoom(box) {
 
             ${stageHtml}
 
-            ${
-              !showDirections
-                ? `
               <div class="ets-tab-footer row between" style="padding-top:6px">
-                <button type="button" class="btn ghost" id="ets-prev-page" ${prevLocked ? 'disabled' : ''}>
+                <button type="button" class="btn ghost" id="ets-prev-page" ${isFirstPage ? 'disabled' : ''}>
                   &larr; Previous
                 </button>
                 <div class="row" style="gap:10px">
                   <span class="hint">${esc(tabPositionLabel)}</span>
                   ${
-                    !isReview && !isRealExam
+                    !isReview
                       ? `<button type="button" class="btn" id="ets-check-tab">${pageQuestions.length > 1 ? 'Check Answers' : 'Check Answer'}</button>`
                       : ''
                   }
@@ -2243,12 +2286,9 @@ function renderExamRoom(box) {
                     ? isReview
                       ? `<button type="button" class="btn primary" id="ets-last-results">Back to Results</button>`
                       : `<button type="button" class="btn primary" id="ets-last-submit">Submit Exam</button>`
-                    : `<button type="button" class="btn primary" id="ets-next-page" ${nextLocked ? 'disabled' : ''}>Next &rarr;</button>`
+                    : `<button type="button" class="btn primary" id="ets-next-page">Next &rarr;</button>`
                 }
               </div>
-            `
-                : ''
-            }
           </div>
 
           <aside class="ets-palette-pane ${session.paletteOpen ? 'is-open' : ''}" id="ets-palette-pane" aria-label="Questions">
@@ -2287,7 +2327,7 @@ function renderExamRoom(box) {
     </div>
   `;
 
-  bindExamRoomEvents(box, test, page, isReview, isRealExam, showDirections, pageQuestions);
+  bindExamRoomEvents(box, test, page, isReview, pageQuestions);
   window.toeicHighlight?.updateCount();
 }
 
@@ -2359,9 +2399,6 @@ function renderQuestionRow(q, partId, test, isReview) {
 }
 
 function renderPaletteContent(test, isReview, pageQSet) {
-  const isRealExam = Boolean(session.isRealExam && !isReview);
-  const curPage = session.pages[session.pageIdx] || session.pages[0];
-  const isListeningNow = curPage && curPage.part <= 4;
   const sections = [];
 
   etsParts.forEach((part) => {
@@ -2380,7 +2417,6 @@ function renderPaletteContent(test, isReview, pageQSet) {
 
     if (!qs.length) return;
 
-    const partLocked = isRealExam && (isListeningNow || part.id <= 4);
 
     const btnsHtml = qs
       .map((q) => {
@@ -2400,7 +2436,7 @@ function renderPaletteContent(test, isReview, pageQSet) {
           classes.push('is-answered');
         }
 
-        return `<button type="button" class="${classes.join(' ')}" data-palette-q="${q}" ${partLocked ? 'disabled' : ''}>${q}</button>`;
+        return `<button type="button" class="${classes.join(' ')}" data-palette-q="${q}">${q}</button>`;
       })
       .join('');
 
@@ -2431,6 +2467,7 @@ function selectAnswer(box, q, opt) {
   }
 
   session.answers[q] = opt;
+  saveDraft();
 
   // Update digitized option cards
   const card = box.querySelector(`[data-q-card="${q}"]`);
@@ -2489,6 +2526,7 @@ function toggleFlag(box, q) {
   const nowFlagged = !session.flags.has(q);
   if (nowFlagged) session.flags.add(q);
   else session.flags.delete(q);
+  saveDraft();
 
   const btn = box.querySelector(`[data-flag-q="${q}"]`);
   if (btn) {
@@ -2548,15 +2586,9 @@ function clearPassageHighlights(docPane) {
 
 function navigateToPage(box, targetIdx, triggerAutoPlay = false) {
   if (!session || targetIdx < 0 || targetIdx >= session.pages.length) return;
-  const nextPage = session.pages[targetIdx];
   session.pageIdx = targetIdx;
-  if (session.isRealExam && curView === 'exam' && !session.seenDirections.has(nextPage.part)) {
-    session.pendingDirectionsPart = nextPage.part;
-    pendingAutoPlay = false;
-  } else {
-    session.pendingDirectionsPart = null;
-    pendingAutoPlay = triggerAutoPlay;
-  }
+  saveDraft();
+  pendingAutoPlay = triggerAutoPlay;
   renderCurrent();
   scrollMainTop(box);
 }
@@ -2565,16 +2597,7 @@ function navigateToPage(box, targetIdx, triggerAutoPlay = false) {
 // Exam Room Event Binding
 // ============================================================================
 
-function bindExamRoomEvents(box, test, page, isReview, isRealExam, showDirections, pageQuestions) {
-  // Directions Continue button (Real Exam Mode)
-  box.querySelector('#ets-dir-continue')?.addEventListener('click', () => {
-    session.seenDirections.add(page.part);
-    session.pendingDirectionsPart = null;
-    const isListening = page.part <= 4;
-    pendingAutoPlay = isListening;
-    renderCurrent();
-  });
-
+function bindExamRoomEvents(box, test, page, isReview, pageQuestions) {
   // Global Volume slider
   const volInput = box.querySelector('#ets-vol');
   if (volInput) {
@@ -2671,12 +2694,12 @@ function bindExamRoomEvents(box, test, page, isReview, isRealExam, showDirection
     if (!isReview) {
       const ok = await askConfirm({
         title: 'Exit Exam',
-        message: 'Your current progress will not be saved if you exit now. Leave exam?',
-        confirmText: 'Exit Exam',
+        message: 'Your answers are saved on this device. You can resume from the ETS Tests page.',
+        confirmText: 'Save & Exit',
         cancelText: 'Stay',
-        danger: true,
       });
       if (!ok) return;
+      saveDraft();
     }
     cleanupAll(true);
     session = null;
@@ -2875,7 +2898,7 @@ function bindExamRoomEvents(box, test, page, isReview, isRealExam, showDirection
   const checkTabBtn = box.querySelector('#ets-check-tab');
   if (checkTabBtn) {
     checkTabBtn.addEventListener('click', () => {
-      if (!session || curView !== 'exam' || session.isRealExam) return;
+      if (!session || curView !== 'exam') return;
       if (!session.checkedQuestions) session.checkedQuestions = new Set();
       const pageQs = getPageQuestions(page, session.questionSet);
       const answeredOnTab = pageQs.filter((q) => Boolean(session.answers[q]));
@@ -2966,9 +2989,7 @@ function bindExamRoomEvents(box, test, page, isReview, isRealExam, showDirection
   }
 
   bindPaletteJumpButtons(box, setPaletteOpen);
-  if (!showDirections) {
-    bindAudioBars(box, page, isRealExam);
-  }
+  bindAudioBars(box, page);
 
   // Keyboard shortcuts
   unbindExamKeyboard();
@@ -2978,7 +2999,6 @@ function bindExamRoomEvents(box, test, page, isReview, isRealExam, showDirection
       setPaletteOpen(false);
       return;
     }
-    if (showDirections) return;
     if (e.altKey || e.ctrlKey || e.metaKey) return;
 
     const active = document.activeElement;
@@ -3017,13 +3037,8 @@ function bindExamRoomEvents(box, test, page, isReview, isRealExam, showDirection
       return;
     }
 
-    // ArrowLeft / ArrowRight navigation (disabled during Real Exam Listening)
-    const isRealListening = isRealExam && page.part <= 4;
-    if (isRealListening) return;
 
     if (e.key === 'ArrowLeft' && session.pageIdx > 0) {
-      const prevPage = session.pages[session.pageIdx - 1];
-      if (isRealExam && page.part === 5 && prevPage && prevPage.part <= 4) return;
       e.preventDefault();
       navigateToPage(box, session.pageIdx - 1, false);
     } else if (e.key === 'ArrowRight' && session.pageIdx < session.pages.length - 1) {
@@ -3074,10 +3089,10 @@ function scrollMainTop(box) {
 }
 
 // ============================================================================
-// Inline Audio Player (Strict CBT Auto-Play vs Full Practice Controls)
+// Inline Audio Player (Practice & Review)
 // ============================================================================
 
-function bindAudioBars(box, page, isRealExam) {
+function bindAudioBars(box, page) {
   const bars = Array.from(box.querySelectorAll('.ets-audio-bar'));
   if (!bars.length) return;
 
@@ -3092,13 +3107,10 @@ function bindAudioBars(box, page, isRealExam) {
     audio.preload = 'metadata';
     audio.src = src;
     audio.volume = globalVolume;
-    audio.playbackRate = isRealExam ? 1.0 : session ? session.audioSpeed : 1.0;
+    audio.playbackRate = session ? session.audioSpeed : 1.0;
 
     const toggleBtn = bar.querySelector('[data-audio-toggle]');
     const range = bar.querySelector('[data-audio-range]');
-    const fillEl = bar.querySelector('[data-audio-fill]');
-    const statusEl = bar.querySelector('[data-audio-status]');
-    const startBtn = bar.querySelector('[data-cbt-start-audio]');
     const timeEl = bar.querySelector('[data-audio-time]');
 
     const syncTime = () => {
@@ -3110,9 +3122,6 @@ function bindAudioBars(box, page, isRealExam) {
       if (range && dur > 0) {
         range.value = String(Math.round((cur / dur) * 1000));
       }
-      if (fillEl && dur > 0) {
-        fillEl.style.width = `${Math.min(100, Math.round((cur / dur) * 100))}%`;
-      }
     };
 
     audio.addEventListener('loadedmetadata', syncTime);
@@ -3123,8 +3132,6 @@ function bindAudioBars(box, page, isRealExam) {
         toggleBtn.innerHTML = SVG.pause;
         toggleBtn.setAttribute('aria-label', 'Pause audio');
       }
-      if (statusEl) statusEl.textContent = 'Playing audio...';
-      if (startBtn) startBtn.style.display = 'none';
     });
 
     audio.addEventListener('pause', () => {
@@ -3139,30 +3146,13 @@ function bindAudioBars(box, page, isRealExam) {
         toggleBtn.innerHTML = SVG.play;
         toggleBtn.setAttribute('aria-label', 'Play audio');
       }
-      if (fillEl) fillEl.style.width = '100%';
-      if (statusEl) statusEl.textContent = 'Audio completed';
       if (activeAudio === audio) {
         activeAudio = null;
         activeAudioBarEl = null;
       }
 
-      // Real Exam Mode: mark played once & auto-advance to next tab
-      if (isRealExam && session && !session.paused) {
-        session.audioPlayedTabs.add(page.id);
-        if (session.pageIdx + 1 < session.pages.length) {
-          clearAutoAdvance();
-          autoAdvanceTimeout = setTimeout(() => {
-            if (!session || curView !== 'exam' || !activeBox || !activeBox.isConnected) return;
-            const nextPage = session.pages[session.pageIdx + 1];
-            const nextIsListening = nextPage && nextPage.part <= 4;
-            navigateToPage(box, session.pageIdx + 1, nextIsListening);
-          }, 600);
-        }
-        return;
-      }
-
       // Practice Mode Part 2 Auto-Next Audio
-      if (!isRealExam && page.part === 2 && session && session.autoNextAudio && !session.paused) {
+      if (page.part === 2 && session && session.autoNextAudio && !session.paused) {
         const curIdx = bars.indexOf(bar);
         const nextBar = curIdx >= 0 ? bars[curIdx + 1] : null;
         if (nextBar && nextBar.isConnected) {
@@ -3183,12 +3173,6 @@ function bindAudioBars(box, page, isRealExam) {
         toggleBtn.innerHTML = SVG.play;
         toggleBtn.setAttribute('aria-label', 'Play audio');
       }
-      if (statusEl) statusEl.textContent = 'Audio unavailable';
-      if (isRealExam) {
-        // Unlock Next button so user is never trapped if audio file fails
-        const nextBtn = box.querySelector('#ets-next-page');
-        if (nextBtn) nextBtn.disabled = false;
-      }
       if (activeAudio === audio) {
         activeAudio = null;
         activeAudioBarEl = null;
@@ -3199,40 +3183,6 @@ function bindAudioBars(box, page, isRealExam) {
     audioMap.set(bar, audio);
     return audio;
   };
-
-  // Real Exam Mode strict single-play auto-start
-  if (isRealExam) {
-    const bar = bars[0];
-    const startBtn = bar.querySelector('[data-cbt-start-audio]');
-    const statusEl = bar.querySelector('[data-audio-status]');
-
-    const attemptStrictPlay = () => {
-      if (session.audioPlayedTabs.has(page.id)) return;
-      const audio = getOrCreateAudio(bar);
-      if (activeAudio && activeAudio !== audio) stopAllAudio();
-      audio.volume = globalVolume;
-      audio.playbackRate = 1.0;
-      activeAudio = audio;
-      activeAudioBarEl = bar;
-      const p = audio.play();
-      if (p && typeof p.catch === 'function') {
-        p.catch(() => {
-          if (statusEl) statusEl.textContent = 'Click Start Audio to begin';
-          if (startBtn) startBtn.style.display = 'inline-flex';
-        });
-      }
-    };
-
-    startBtn?.addEventListener('click', attemptStrictPlay);
-
-    if (!session.audioPlayedTabs.has(page.id)) {
-      pendingAutoPlay = false;
-      requestAnimationFrame(() => {
-        if (bar.isConnected) attemptStrictPlay();
-      });
-    }
-    return;
-  }
 
   // Practice / Review Mode full controls
   bars.forEach((bar) => {
@@ -3406,7 +3356,7 @@ function renderResults(box, attempt) {
 
   if (attempt.isFullTest && typeof attempt.totalScaled === 'number') {
     ringValue = String(attempt.totalScaled);
-    ringSub = 'of 990';
+    ringSub = 'Estimated / 990';
   } else if (attempt.lcTotal === 100 && attempt.rcTotal === 0 && typeof attempt.lcScaled === 'number') {
     ringValue = String(attempt.lcScaled);
     ringSub = 'LC / 495';

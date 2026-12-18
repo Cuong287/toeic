@@ -286,7 +286,7 @@ export function createSimulation({
     find('.cbt-stage').innerHTML = `
       <section class="cbt-material" tabindex="0" aria-label="Part ${part} material">${renderMaterial(currentPage)}</section>
       <section class="cbt-questions" aria-label="Questions">
-        <h2 class="cbt-wide">Question</h2><div class="cbt-items">${questions.map(q => renderQuestion(q, part)).join('')}</div>
+        <div class="cbt-items">${questions.map(q => renderQuestion(q, part)).join('')}</div>
       </section>`;
     const stage = find('.cbt-stage');
     stage.scrollTop = 0;
@@ -555,8 +555,7 @@ export function showSimulationScore(box, attempt, breakdown, esc) {
   function section(id, name, score, correct) {
     const rows = breakdown.filter(row => row.section === id);
     const skipped = rows.reduce((sum, row) => sum + row.skipped, 0);
-    return `<section class="cbt-section-score">
-      <h2>${name}</h2>
+    return `<section class="cbt-section-score" aria-label="${name}">
       ${scale(name + ' score', score, 495)}
       <p>${correct} correct · ${100 - skipped - correct} incorrect · ${skipped} unanswered</p>
       <ul>${rows.map(row => `<li><span>${esc(row.name)} · ${esc(row.title)}</span><b>${row.correct} / ${row.total}</b></li>`).join('')}</ul>

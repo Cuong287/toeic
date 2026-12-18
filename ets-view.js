@@ -1,10 +1,10 @@
 // ETS 2026 practice, computer-based simulations and results.
-import { prepareStage, setReadingPane, shortHeading, brand, prompts, renderPhoto, createSimulation, showSimulationScore } from './ets-simulation.js?v=87';
+import { prepareStage, setReadingPane, shortHeading, brand, prompts, renderPhoto, createSimulation, showSimulationScore } from './ets-simulation.js?v=88';
 
 import {
   loadTestContent as defaultLoadTestContent,
   ETS_PART_DIRECTIONS as defaultPartDirections,
-} from './ets-data.js?v=87';
+} from './ets-data.js?v=88';
 
 const HISTORY_KEY = 'ets2026_history';
 const DRAFT_KEY = 'ets2026_draft';
@@ -931,16 +931,7 @@ function renderCurrent() {
   closeLightbox();
   unbindExamKeyboard();
 
-  if (curView === 'setup') {
-    setFocusMode(false);
-    const test = getTestById(selectedTestId);
-    if (!test || test.status !== 'ready') {
-      curView = 'catalog';
-      renderCatalog(activeBox);
-      return;
-    }
-    renderSetup(activeBox, test);
-  } else if (curView === 'exam' || curView === 'review') {
+  if (curView === 'exam' || curView === 'review') {
     if (!session) {
       setFocusMode(false);
       curView = 'catalog';
@@ -958,7 +949,6 @@ function renderCurrent() {
     }
     renderResults(activeBox, lastAttempt);
   } else {
-    setFocusMode(false);
     renderCatalog(activeBox);
   }
 }
@@ -972,15 +962,18 @@ function renderCatalog(box) {
   setFocusMode(false);
   const history = getHistory();
 
-  const cardsHtml = etsTests.map((test) => {
+  const selected = getTestById(selectedTestId);
+  const current = selected?.status === 'ready' ? selected : etsTests.find(t => t.status === 'ready');
+  if (!current) curView = 'catalog';
+  selectedTestId = current?.id;
+  const testsHtml = etsTests.map((test) => {
     const { count, bestScaled, bestAccuracy } = getTestStatsFromHistory(test.id, history);
     const ready = test.status === 'ready';
     const best = bestScaled != null ? `${bestScaled} / 990` : `${bestAccuracy}%`;
     return `
-      <button type="button" class="cbt-test" data-open-test="${esc(test.id)}" ${ready ? '' : 'disabled'}>
-        <span class="cbt-wide">${esc(test.title)}</span>
-        <span class="cbt-compact">Test ${String(test.num).padStart(2, '0')}</span>
-        <small class="${ready && !count ? 'cbt-wide' : ''}">${!ready ? 'Coming soon' : count ? `Best ${best}` : 'Not attempted'}</small>
+      <button type="button" class="cbt-test" data-open-test="${esc(test.id)}" aria-current="${current === test}" ${ready ? '' : 'disabled'}>
+        <span>Test ${String(test.num).padStart(2, '0')}</span>
+        <small>${!ready ? 'Coming soon' : count ? `Best ${best}` : ''}</small>
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg>
       </button>`;
   }).join('');
@@ -988,10 +981,9 @@ function renderCatalog(box) {
   const draft = getDraft();
   const draftHtml = draft
     ? `
-      <section class="card ets-draft" aria-label="Unfinished practice">
+      <section class="ets-draft" aria-label="Unfinished practice">
         <div>
-          <div class="eyebrow">UNFINISHED PRACTICE</div>
-          <strong>${esc(getTestById(draft.testId).title)}</strong>
+          <strong>Continue Test ${String(getTestById(draft.testId).num).padStart(2, '0')}</strong>
           <div class="hint">${esc(draft.modeLabel || 'Practice')} · ${Object.keys(draft.answers).length}/${draft.questionList.length} answered · ${
             draft.timerMode === 'untimed' ? 'Untimed' : `${formatTimer(draft.remainingSec)} left`
           }</div>
@@ -1004,36 +996,23 @@ function renderCatalog(box) {
     `
     : '';
 
-  const recentHtml = history.length
-    ? `
-      <section class="card" style="padding:18px;display:flex;flex-direction:column;gap:12px">
-        <div class="row between">
-          <div>
-            <div class="eyebrow">HISTORY</div>
-            <h2 style="margin:2px 0 0;font-size:17px">Recent Attempts</h2>
-          </div>
-          <span class="hint">${history.length} saved</span>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:8px">
-          ${history.slice(0, 10).map((att) => renderAttemptRow(att, true)).join('')}
-        </div>
-      </section>
-    `
-    : '';
-
   box.innerHTML = `
-    <div class="ets-wrap">
-      <header class="mod-head"><div class="mod-title"><div>
+    <div class="ets-wrap ets-catalog" data-view="${curView}">
+      <header class="mod-head"><div class="mod-title">
         <h1>ETS 2026 Tests</h1>
-        <p>Take a full test or practice by part.</p>
-      </div></div></header>
+        <p>Listening &amp; Reading · 200 questions per test</p>
+      </div></header>
       ${draftHtml}
-      <div class="cbt-test-list">
-        ${cardsHtml}
+      <div class="ets-book">
+        <nav class="cbt-test-list" aria-label="Choose a test">${testsHtml}</nav>
+        <div class="ets-details"></div>
       </div>
-      ${recentHtml}
+      ${renderHistory(history, true)}
     </div>
   `;
+
+  bindAttemptRowActions(box, history);
+  if (current) renderSetup(box.querySelector('.ets-details'), current, history.filter(a => a?.testId === current.id));
 
   box.querySelector('#ets-draft-resume')?.addEventListener('click', async (event) => {
     const btn = event.currentTarget;
@@ -1043,8 +1022,8 @@ function renderCatalog(box) {
   });
   box.querySelector('#ets-draft-discard')?.addEventListener('click', async () => {
     const ok = await askConfirm({
-      title: 'Discard practice',
-      message: 'Delete the saved answers of this unfinished practice?',
+      title: 'Discard saved practice?',
+      message: 'This will delete your saved answers for this practice session.',
       confirmText: 'Discard',
       cancelText: 'Keep',
       danger: true,
@@ -1057,35 +1036,39 @@ function renderCatalog(box) {
   box.querySelectorAll('[data-open-test]').forEach((btn) => {
     btn.addEventListener('click', () => {
       selectedTestId = btn.getAttribute('data-open-test');
-      setupState.examMode = 'real';
       curView = 'setup';
       renderCurrent();
-      window.scrollTo(0, 0);
+      const choice = box.querySelector('.cbt-test[aria-current="true"]');
+      if (choice?.getClientRects().length) {
+        choice.focus({ preventScroll: true });
+      } else {
+        window.scrollTo(0, 0);
+        box.querySelector('.ets-setup-card h2')?.focus({ preventScroll: true });
+      }
     });
   });
+}
 
-  bindAttemptRowActions(box, history);
+function renderHistory(history, allTests) {
+  if (!history.length) return '';
+  return `<section class="ets-history">
+    <h2>Recent attempts</h2>
+    ${history.slice(0, 10).map(att => renderAttemptRow(att, allTests)).join('')}
+  </section>`;
 }
 
 function renderAttemptRow(att, showTestTitle) {
-  const scoreBadge =
-    att.isFullTest && typeof att.totalScaled === 'number'
-      ? `<span class="ets-test-badge" style="background:var(--good-soft);color:var(--good-ink)">${att.totalScaled} / 990</span>`
-      : `<span class="ets-test-badge">${att.totalCorrect} / ${att.totalQuestions} (${att.accuracy}%)</span>`;
-
+  const hasScore = att.isFullTest && typeof att.totalScaled === 'number';
+  const score = hasScore ? `${att.totalScaled} / 990` : `${att.accuracy}%`;
   return `
-    <div class="row between" style="padding:10px 12px;border-radius:var(--r-sm);background:var(--sunk);border:1px solid var(--line)">
-      <div style="display:flex;flex-direction:column;gap:3px">
-        <div class="row" style="gap:8px">
-          <strong>${esc(showTestTitle ? att.testTitle || att.testId : att.modeLabel || 'Attempt')}</strong>
-          ${showTestTitle ? `<span class="hint">${esc(att.modeLabel || 'Practice')}</span>` : ''}
-          ${scoreBadge}
-        </div>
-        <span class="hint">
-          ${esc(formatAttemptDate(att.date))} · ${att.totalCorrect}/${att.totalQuestions} correct (${att.accuracy}%) · Time <span style="font-family:var(--f-mono,ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace);font-variant-numeric:tabular-nums">${formatTimer(att.elapsedSec || 0)}</span>
-        </span>
+    <div class="ets-attempt">
+      <div>
+        <strong>${showTestTitle ? esc(att.testTitle || att.testId) : esc(att.modeLabel || 'Attempt')}</strong>
+        ${showTestTitle ? `<span class="hint">${esc(att.modeLabel || 'Practice')}</span>` : ''}
+        <div class="hint">${esc(formatAttemptDate(att.date))} · ${formatTimer(att.elapsedSec || 0)}</div>
       </div>
-      <div class="row" style="gap:6px">
+      <div><strong>${score}</strong><div class="hint">${att.totalCorrect}/${att.totalQuestions} correct${hasScore ? ` (${att.accuracy}%)` : ''}</div></div>
+      <div class="row">
         <button type="button" class="btn ghost" data-att-results="${esc(att.id)}">Results</button>
         <button type="button" class="btn" data-att-review="${esc(att.id)}">Review</button>
       </div>
@@ -1113,16 +1096,13 @@ function bindAttemptRowActions(container, history) {
 // View 2: Test Setup
 // ============================================================================
 
-function renderSetup(box, test) {
-  stopTimer();
-  setFocusMode(false);
-  const history = getHistory().filter((a) => a && a.testId === test.id);
+function renderSetup(box, test, history) {
   const sel = getSetupSelection();
   const isReal = setupState.examMode === 'real';
 
   const examModeButtons = [
     { id: 'real', label: 'Test simulation' },
-    { id: 'practice', label: 'Practice mode' },
+    { id: 'practice', label: 'Practice' },
   ]
     .map((m) => {
       const on = setupState.examMode === m.id;
@@ -1136,25 +1116,29 @@ function renderSetup(box, test) {
 
   const realExamInfoHtml = `
     <div class="cbt-sections">
-      <div><strong>Listening</strong><span>100 questions · About 45 minutes</span>
-        <p>Each recording plays once. Questions advance automatically.</p></div>
-      <div><strong>Reading</strong><span>100 questions · 75 minutes</span>
-        <p>You can mark questions and change answers before submitting.</p></div>
+      <section>
+        <h3>Listening</h3><span>About 45 min</span>
+        <div>Questions 1–100</div>
+        <p>Recordings play once. Questions advance automatically.</p>
+      </section>
+      <section>
+        <h3>Reading</h3><span>75 min</span>
+        <div>Questions 101–200</div>
+        <p>You can change your answers and mark questions to review.</p>
+      </section>
     </div>
   `;
 
-  const scopeButtons = [
-    { id: 'full', label: 'Full Test', count: 200 },
-    { id: 'listening', label: 'Listening', count: 100 },
-    { id: 'reading', label: 'Reading', count: 100 },
-    { id: 'parts', label: 'Practice by Parts' },
+  const scopeOptions = [
+    { id: 'full', label: 'Full test' },
+    { id: 'listening', label: 'Listening' },
+    { id: 'reading', label: 'Reading' },
+    { id: 'parts', label: 'By part' },
   ]
     .map((m) => {
       const on = setupState.scope === m.id;
       return `
-        <button type="button" class="${on ? 'active' : ''}" aria-pressed="${on}" data-setup-scope="${m.id}">
-          ${esc(m.label)}${m.count ? `<span class="cbt-wide"> (${m.count} Qs)</span>` : ''}
-        </button>
+        <label><input type="radio" name="practice-scope" data-setup-scope="${m.id}" ${on ? 'checked' : ''}>${esc(m.label)}</label>
       `;
     })
     .join('');
@@ -1164,7 +1148,7 @@ function renderSetup(box, test) {
       ? `
       <div style="display:flex;flex-direction:column;gap:8px">
         <div class="row between">
-          <span style="font-size:13px;font-weight:700;color:var(--ink)">Select Parts</span>
+          <span style="font-size:13px;font-weight:700;color:var(--ink)">Choose parts</span>
           <div class="row" style="gap:6px">
             <button type="button" class="btn ghost" data-parts-preset="listening">Listening</button>
             <button type="button" class="btn ghost" data-parts-preset="reading">Reading</button>
@@ -1178,10 +1162,9 @@ function renderSetup(box, test) {
               return `
                 <label class="ets-part-pick ${checked ? 'is-checked' : ''}">
                   <input type="checkbox" data-toggle-part="${p.id}" ${checked ? 'checked' : ''} />
-                  <span class="ets-part-details">
-                    <strong style="font-size:13.5px">${esc(p.name)} (${p.count})</strong>
-                    <span class="hint" style="font-size:12px">${esc(p.title)}</span>
-                  </span>
+                  <strong>${esc(p.name)}</strong>
+                  <span>${esc(p.title)}</span>
+                  <span class="hint">${p.count}</span>
                 </label>
               `;
             })
@@ -1192,24 +1175,24 @@ function renderSetup(box, test) {
       : '';
 
   const practiceConfigHtml = `
-    <div style="display:flex;flex-direction:column;gap:8px">
-      <span style="font-size:13px;font-weight:700;color:var(--ink)">Section &amp; Scope</span>
-      <div class="seg">
-        ${scopeButtons}
+    <div class="ets-settings-group">
+      <strong id="practice-scope-label">Questions</strong>
+      <div class="ets-settings" role="group" aria-labelledby="practice-scope-label">
+        ${scopeOptions}
       </div>
     </div>
 
     ${partsPickerHtml}
 
-    <div style="display:flex;flex-direction:column;gap:8px">
-      <span style="font-size:13px;font-weight:700;color:var(--ink)">Timer</span>
+    <div class="ets-settings-group">
+      <strong id="practice-timer-label">Timer</strong>
       <div class="row" style="gap:10px">
-        <div class="seg">
+        <div class="ets-settings" role="group" aria-labelledby="practice-timer-label">
           ${['standard', 'untimed', 'custom']
             .map((tm) => {
               const on = setupState.timerMode === tm;
               const label = tm === 'standard' ? 'Standard' : tm === 'untimed' ? 'Untimed' : 'Custom';
-              return `<button type="button" class="${on ? 'active' : ''}" aria-pressed="${on}" data-timer-mode="${tm}">${label}</button>`;
+              return `<label><input type="radio" name="practice-timer" data-timer-mode="${tm}" ${on ? 'checked' : ''}>${label}</label>`;
             })
             .join('')}
         </div>
@@ -1234,38 +1217,17 @@ function renderSetup(box, test) {
     </div>
   `;
 
-  const timeSummary = sel.timerMode === 'untimed' ? 'Untimed' : `${sel.minutes} minutes`;
+  const timeSummary = sel.timerMode === 'untimed' ? 'Untimed' : `${sel.minutes} ${sel.minutes === 1 ? 'minute' : 'minutes'}`;
   const canStart = sel.questionList.length > 0;
 
-  const recentHtml = history.length
-    ? `
-      <section class="card" style="padding:18px;display:flex;flex-direction:column;gap:12px">
-        <div>
-          <div class="eyebrow">PAST SESSIONS</div>
-          <h2 style="margin:2px 0 0;font-size:17px">Recent Attempts for This Test</h2>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:8px">
-          ${history.slice(0, 8).map((att) => renderAttemptRow(att, false)).join('')}
-        </div>
-      </section>
-    `
-    : '';
-
   box.innerHTML = `
-    <div class="ets-wrap">
-      <div>
-        <button type="button" class="btn ghost" id="ets-back-catalog">&larr; Back to Tests</button>
-      </div>
-
       <section class="ets-setup-card">
-        <div>
-          <h1 style="margin:4px 0;font-size:22px;font-weight:800">${esc(test.title)}</h1>
+        <div class="row between">
+          <button type="button" class="btn ghost" id="ets-back-catalog">&larr; All tests</button>
+          <h2 tabindex="-1">Test ${String(test.num).padStart(2, '0')}</h2>
         </div>
-
-        <div>
-          <div class="seg" role="group" aria-label="Exam mode">
-            ${examModeButtons}
-          </div>
+        <div class="ets-mode" role="group" aria-label="Exam mode">
+          ${examModeButtons}
         </div>
 
         ${isReal ? realExamInfoHtml : practiceConfigHtml}
@@ -1276,31 +1238,41 @@ function renderSetup(box, test) {
             <span class="hint" id="ets-setup-time-summary">· ${esc(timeSummary)}</span>
           </div>
           <button type="button" class="btn primary" id="ets-start-exam" ${canStart ? '' : 'disabled'}>
-            ${isReal ? 'Check volume' : 'Start Practice'}
+            ${isReal ? 'Check volume' : 'Start practice'}
           </button>
         </div>
       </section>
 
-      ${recentHtml}
-    </div>
+      ${renderHistory(history, false)}
   `;
 
   box.querySelector('#ets-back-catalog')?.addEventListener('click', () => {
     curView = 'catalog';
     renderCurrent();
+    activeBox.querySelector('.cbt-test[aria-current="true"]')?.focus();
   });
+
+  // Keep focus on the same control when changing options using the keyboard.
+  function refreshSetup(control, attr) {
+    const selector = `[${attr}="${control.getAttribute(attr)}"]`;
+    loadId++;
+    curView = 'setup';
+    box.closest('.ets-catalog').dataset.view = curView;
+    renderSetup(box, test, history);
+    box.querySelector(selector)?.focus({ preventScroll: true });
+  }
 
   box.querySelectorAll('[data-exam-mode]').forEach((btn) => {
     btn.addEventListener('click', () => {
       setupState.examMode = btn.getAttribute('data-exam-mode');
-      renderCurrent();
+      refreshSetup(btn, 'data-exam-mode');
     });
   });
 
   box.querySelectorAll('[data-setup-scope]').forEach((btn) => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('change', () => {
       setupState.scope = btn.getAttribute('data-setup-scope');
-      renderCurrent();
+      refreshSetup(btn, 'data-setup-scope');
     });
   });
 
@@ -1309,7 +1281,7 @@ function renderSetup(box, test) {
       const pid = Number(chk.getAttribute('data-toggle-part'));
       if (chk.checked) setupState.selectedParts.add(pid);
       else setupState.selectedParts.delete(pid);
-      renderCurrent();
+      refreshSetup(chk, 'data-toggle-part');
     });
   });
 
@@ -1319,14 +1291,14 @@ function renderSetup(box, test) {
       if (preset === 'listening') setupState.selectedParts = new Set([1, 2, 3, 4]);
       else if (preset === 'reading') setupState.selectedParts = new Set([5, 6, 7]);
       else setupState.selectedParts = new Set([1, 2, 3, 4, 5, 6, 7]);
-      renderCurrent();
+      refreshSetup(btn, 'data-parts-preset');
     });
   });
 
   box.querySelectorAll('[data-timer-mode]').forEach((btn) => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('change', () => {
       setupState.timerMode = btn.getAttribute('data-timer-mode');
-      renderCurrent();
+      refreshSetup(btn, 'data-timer-mode');
     });
   });
 
@@ -1337,7 +1309,7 @@ function renderSetup(box, test) {
       setupState.customMinutes = val;
       const summaryEl = box.querySelector('#ets-setup-time-summary');
       if (summaryEl) {
-        summaryEl.textContent = `· ${val} minutes · ${sel.modeLabel}`;
+        summaryEl.textContent = `· ${val} ${val === 1 ? 'minute' : 'minutes'}`;
       }
     });
   }
@@ -1598,7 +1570,7 @@ function renderReviewTranscript(partId, key, test, qNum, content, isReview = tru
   const trKey = String(key);
   const hideClues = session && session.transcriptHideClues && session.transcriptHideClues.has(trKey);
 
-  // Part 1: 4 statements (A)-(D); bolds the correct statement (toggleable with Hide Clues)
+  // Part 1: 4 statements (A)-(D); bolds the correct statement (toggleable with Hide clues)
   if (partId === 1) {
     const officialKey = getOfficialKey(test, qNum);
     let rowsHtml = '';
@@ -1622,12 +1594,12 @@ function renderReviewTranscript(partId, key, test, qNum, content, isReview = tru
           <strong>Audio Transcript · Question ${qNum}</strong>
           <div class="row" style="gap:6px">
             <button type="button" class="btn ghost" data-toggle-clues="${esc(trKey)}" style="padding:3px 8px;font-size:12px" ${isOpen ? '' : 'hidden'}>
-              ${hideClues ? 'Show Clues' : 'Hide Clues'}
+              ${hideClues ? 'Show clues' : 'Hide clues'}
             </button>
             ${
               !isReview
                 ? `<button type="button" class="btn ghost" data-toggle-transcript="${esc(trKey)}" style="padding:3px 8px;font-size:12.5px">
-                    ${isOpen ? 'Hide Transcript' : 'Show Transcript'}
+                    ${isOpen ? 'Hide transcript' : 'Show transcript'}
                   </button>`
                 : ''
             }
@@ -1638,7 +1610,7 @@ function renderReviewTranscript(partId, key, test, qNum, content, isReview = tru
     `;
   }
 
-  // Part 2: Question + (A)/(B)/(C); bolds the correct response (toggleable with Hide Clues)
+  // Part 2: Question + (A)/(B)/(C); bolds the correct response (toggleable with Hide clues)
   if (partId === 2) {
     const officialKey = getOfficialKey(test, qNum);
     let bodyHtml = '';
@@ -1665,12 +1637,12 @@ function renderReviewTranscript(partId, key, test, qNum, content, isReview = tru
           <strong>Audio Transcript · Question ${qNum}</strong>
           <div class="row" style="gap:6px">
             <button type="button" class="btn ghost" data-toggle-clues="${esc(trKey)}" style="padding:3px 8px;font-size:12px" ${isOpen ? '' : 'hidden'}>
-              ${hideClues ? 'Show Clues' : 'Hide Clues'}
+              ${hideClues ? 'Show clues' : 'Hide clues'}
             </button>
             ${
               !isReview
                 ? `<button type="button" class="btn ghost" data-toggle-transcript="${esc(trKey)}" style="padding:3px 8px;font-size:12.5px">
-                    ${isOpen ? 'Hide Transcript' : 'Show Transcript'}
+                    ${isOpen ? 'Hide transcript' : 'Show transcript'}
                   </button>`
                 : ''
             }
@@ -1724,10 +1696,10 @@ function renderReviewTranscript(partId, key, test, qNum, content, isReview = tru
         <strong>Audio Transcript · Questions ${esc(trKey)}</strong>
         <div class="row" style="gap:6px">
           <button type="button" class="btn ghost" data-toggle-clues="${esc(trKey)}" style="padding:3px 8px;font-size:12px" ${isOpen ? '' : 'hidden'}>
-            ${hideClues ? 'Show Clues' : 'Hide Clues'}
+            ${hideClues ? 'Show clues' : 'Hide clues'}
           </button>
           <button type="button" class="btn ghost" data-toggle-transcript="${esc(trKey)}" style="padding:3px 8px;font-size:12.5px">
-            ${isOpen ? 'Hide Transcript' : 'Show Transcript'}
+            ${isOpen ? 'Hide transcript' : 'Show transcript'}
           </button>
         </div>
       </div>
@@ -1763,11 +1735,11 @@ function renderDigitizedQuestionCard(q, partId, test, isReview, qData) {
   let reviewStatusHtml = '';
   if (showResult) {
     if (!userAns) {
-      reviewStatusHtml = `<span class="ets-q-status is-skip">Skipped · Key: ${esc(key)}</span>`;
+      reviewStatusHtml = `<span class="ets-q-status is-skip">Skipped · Answer ${esc(key)}</span>`;
     } else if (userAns === key) {
       reviewStatusHtml = `<span class="ets-q-status is-good">Correct</span>`;
     } else {
-      reviewStatusHtml = `<span class="ets-q-status is-bad">Your: ${esc(userAns)} · Key: ${esc(key)}</span>`;
+      reviewStatusHtml = `<span class="ets-q-status is-bad">You chose ${esc(userAns)} · Answer ${esc(key)}</span>`;
     }
   }
 
@@ -1824,7 +1796,7 @@ function renderDigitizedQuestionCard(q, partId, test, isReview, qData) {
       <div class="ets-q-head">
         <div class="row" style="gap:8px">
           <span class="ets-q-num">Question ${q}</span>
-          <span data-q-status="${q}">${reviewStatusHtml}</span>
+          <span role="status" data-q-status="${q}">${reviewStatusHtml}</span>
         </div>
         <button
           type="button"
@@ -1981,10 +1953,10 @@ function renderExamRoom(box) {
         <div class="row" style="gap:6px">${docTabsHtml}</div>
         <div class="row" style="gap:6px">
           <button type="button" class="btn ghost" id="ets-hl-apply" title="Select text in passage then click Highlight" style="padding:4px 8px;font-size:12px">
-            ${SVG.highlighter} <span>Highlight</span>
+            ${SVG.highlighter} <span>Highlight selection</span>
           </button>
           <button type="button" class="btn ghost" id="ets-hl-clear" title="Clear highlights" style="padding:4px 8px;font-size:12px">
-            Clear Highlights
+            Clear highlights
           </button>
         </div>
       </div>
@@ -2100,8 +2072,8 @@ function renderExamRoom(box) {
             }
             ${
               isReview
-                ? `<button type="button" class="btn primary" id="ets-back-results">Results</button>`
-                : `<button type="button" class="btn primary" id="ets-submit-btn">Submit</button>`
+                ? `<button type="button" class="btn" id="ets-back-results">Results</button>`
+                : `<button type="button" class="btn" id="ets-submit-btn">Submit</button>`
             }
             <button type="button" class="btn ghost" id="ets-exit-btn">Exit</button>
             <button type="button" class="btn ghost" id="practice-more-toggle" aria-haspopup="dialog" aria-label="More tools">
@@ -2150,7 +2122,7 @@ function renderExamRoom(box) {
             ? isReview
               ? '<button type="button" class="btn primary" id="ets-last-results">Results</button>'
               : '<button type="button" class="btn primary" id="ets-last-submit">Submit</button>'
-            : '<button type="button" class="btn primary" id="ets-next-page">Next &rarr;</button>'}
+            : '<button type="button" class="btn primary" id="ets-next-page">Next</button>'}
         </div>
       </footer>
       <dialog class="practice-more" aria-labelledby="practice-more-title">
@@ -2238,11 +2210,11 @@ function renderQuestionRow(q, partId, test, isReview) {
   let reviewStatusHtml = '';
   if (showResult) {
     if (!userAns) {
-      reviewStatusHtml = `<span class="ets-q-status is-skip">Skipped · Key: ${esc(key)}</span>`;
+      reviewStatusHtml = `<span class="ets-q-status is-skip">Skipped · Answer ${esc(key)}</span>`;
     } else if (userAns === key) {
       reviewStatusHtml = `<span class="ets-q-status is-good">Correct</span>`;
     } else {
-      reviewStatusHtml = `<span class="ets-q-status is-bad">Your: ${esc(userAns)} · Key: ${esc(key)}</span>`;
+      reviewStatusHtml = `<span class="ets-q-status is-bad">You chose ${esc(userAns)} · Answer ${esc(key)}</span>`;
     }
   }
 
@@ -2253,7 +2225,7 @@ function renderQuestionRow(q, partId, test, isReview) {
         <div class="ets-bubbles" role="group" aria-label="Question ${q} choices">
           ${bubblesHtml}
         </div>
-        <span data-q-status="${q}">${reviewStatusHtml}</span>
+        <span role="status" data-q-status="${q}">${reviewStatusHtml}</span>
       </div>
       <button
         type="button"
@@ -2717,7 +2689,7 @@ function bindExamRoomEvents(box, test, page, isReview, pageQuestions) {
       if (boxEl) boxEl.classList.toggle('is-open', nowOpen);
       if (bodyEl) bodyEl.hidden = !nowOpen;
       if (cluesBtn) cluesBtn.hidden = !nowOpen;
-      btn.textContent = nowOpen ? 'Hide Transcript' : 'Show Transcript';
+      btn.textContent = nowOpen ? 'Hide transcript' : 'Show transcript';
     });
   });
 
@@ -2730,7 +2702,7 @@ function bindExamRoomEvents(box, test, page, isReview, pageQuestions) {
       if (nowHide) session.transcriptHideClues.add(key);
       else session.transcriptHideClues.delete(key);
       if (boxEl) boxEl.classList.toggle('is-hide-clues', nowHide);
-      btn.textContent = nowHide ? 'Show Clues' : 'Hide Clues';
+      btn.textContent = nowHide ? 'Show clues' : 'Hide clues';
     });
   });
 
@@ -2860,7 +2832,7 @@ function bindExamRoomEvents(box, test, page, isReview, pageQuestions) {
           statusSlot.innerHTML =
             userAns === key
               ? `<span class="ets-q-status is-good">Correct</span>`
-              : `<span class="ets-q-status is-bad">Your: ${esc(userAns)} · Key: ${esc(key)}</span>`;
+              : `<span class="ets-q-status is-bad">You chose ${esc(userAns)} · Answer ${esc(key)}</span>`;
         }
         // Update palette button in-place
         const palBtn = box.querySelector(`[data-palette-q="${q}"]`);
@@ -2871,13 +2843,9 @@ function bindExamRoomEvents(box, test, page, isReview, pageQuestions) {
         }
       });
 
-      if (checkedNow === 0) {
-        appShowToast('Selected answers on this tab are already checked.');
-      } else if (checkedNow === 1) {
-        appShowToast(correctNow === 1 ? 'Correct!' : 'Incorrect — check the highlighted key.');
-      } else {
-        appShowToast(`Checked ${checkedNow} answers: ${correctNow}/${checkedNow} correct.`);
-      }
+      // Single-question feedback is already visible beside the question.
+      if (!checkedNow) appShowToast('Already checked.');
+      else if (pageQs.length > 1) appShowToast(`${correctNow} of ${checkedNow} correct.`);
     });
   }
 
@@ -3202,7 +3170,7 @@ function openLightbox(images, startIdx, title) {
           ? `
         <div style="position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:2001">
           <button type="button" class="btn" data-lb-prev ${curIdx === 0 ? 'disabled' : ''}>&larr; Prev (${curIdx + 1}/${images.length})</button>
-          <button type="button" class="btn" data-lb-next ${curIdx === images.length - 1 ? 'disabled' : ''}>Next &rarr;</button>
+          <button type="button" class="btn" data-lb-next ${curIdx === images.length - 1 ? 'disabled' : ''}>Next</button>
         </div>
       `
           : ''
@@ -3262,132 +3230,53 @@ function renderResults(box, attempt) {
   const breakdown = test ? computePartBreakdown(attempt, test) : [];
   const retryQs = test ? getRetryQuestions(attempt, test) : [];
 
-  let ringValue = `${attempt.accuracy}%`;
-  let ringSub = `${attempt.totalCorrect} / ${attempt.totalQuestions}`;
-
-  if (attempt.isFullTest && typeof attempt.totalScaled === 'number') {
-    ringValue = String(attempt.totalScaled);
-    ringSub = 'Estimated / 990';
-  } else if (attempt.lcTotal === 100 && attempt.rcTotal === 0 && typeof attempt.lcScaled === 'number') {
-    ringValue = String(attempt.lcScaled);
-    ringSub = 'LC / 495';
-  } else if (attempt.rcTotal === 100 && attempt.lcTotal === 0 && typeof attempt.rcScaled === 'number') {
-    ringValue = String(attempt.rcScaled);
-    ringSub = 'RC / 495';
-  }
-
-  const lcBarHtml =
-    attempt.lcTotal > 0 && typeof attempt.lcScaled === 'number'
-      ? `
-      <div class="ets-part-row">
-        <div class="ets-part-row-head">
-          <span>Listening ${attempt.lcTotal < 100 ? '(Estimated)' : ''}</span>
-          <span>${attempt.lcScaled} / 495 · ${attempt.lcCorrect}/${attempt.lcTotal} raw</span>
-        </div>
-        <div class="ets-bar-track">
-          <div class="ets-bar-fill" style="width:${Math.round((attempt.lcScaled / 495) * 100)}%"></div>
-        </div>
-      </div>
-    `
-      : '';
-
-  const rcBarHtml =
-    attempt.rcTotal > 0 && typeof attempt.rcScaled === 'number'
-      ? `
-      <div class="ets-part-row">
-        <div class="ets-part-row-head">
-          <span>Reading ${attempt.rcTotal < 100 ? '(Estimated)' : ''}</span>
-          <span>${attempt.rcScaled} / 495 · ${attempt.rcCorrect}/${attempt.rcTotal} raw</span>
-        </div>
-        <div class="ets-bar-track">
-          <div class="ets-bar-fill is-good" style="width:${Math.round((attempt.rcScaled / 495) * 100)}%"></div>
-        </div>
-      </div>
-    `
-      : '';
-
-  const breakdownHtml = breakdown
-    .map((row) => {
-      const fillClass = row.accuracy >= 80 ? 'is-good' : row.accuracy >= 50 ? '' : 'is-warn';
-      return `
-        <div class="ets-part-row">
-          <div class="ets-part-row-head">
-            <span>${esc(row.name)}: ${esc(row.title)}</span>
-            <span>${row.correct} / ${row.total} (${row.accuracy}%)</span>
-          </div>
-          <div class="ets-bar-track">
-            <div class="ets-bar-fill ${fillClass}" style="width:${row.accuracy}%"></div>
-          </div>
-        </div>
-      `;
-    })
-    .join('');
+  const sections = [
+    { name: 'Listening', score: attempt.lcScaled, correct: attempt.lcCorrect, total: attempt.lcTotal },
+    { name: 'Reading', score: attempt.rcScaled, correct: attempt.rcCorrect, total: attempt.rcTotal },
+  ].filter(section => section.total > 0 && typeof section.score === 'number');
+  const totalScore = attempt.isFullTest && typeof attempt.totalScaled === 'number'
+    ? `${attempt.totalScaled} / 990` : '';
+  const results = breakdown.map(row => `
+    <tr>
+      <th scope="row">${esc(row.name)} <span>${esc(row.title)}</span></th>
+      <td>${row.correct} / ${row.total}</td>
+      <td>${row.skipped}</td>
+      <td>${row.accuracy}%</td>
+    </tr>`).join('');
 
   box.innerHTML = `
-    <div class="ets-wrap">
-      <div>
-        <button type="button" class="btn ghost" id="ets-res-back">&larr; Back to Tests</button>
-      </div>
-
+    <div class="ets-wrap ets-report">
+      <div><button type="button" class="btn ghost" id="ets-res-back">&larr; All tests</button></div>
       <section class="ets-score-card">
-        <div>
-          <div class="eyebrow">EXAM RESULTS</div>
-          <h1 style="margin:4px 0 2px;font-size:22px;font-weight:800">${esc(attempt.testTitle || 'ETS 2026 Practice Test')}</h1>
-          <p class="hint" style="margin:0">${esc(attempt.modeLabel || 'Practice')} · ${esc(formatAttemptDate(attempt.date))}</p>
+        <header>
+          <h1>${esc(attempt.testTitle || 'ETS 2026 Practice Test')}</h1>
+          <p class="hint">${esc(attempt.modeLabel || 'Practice')} · ${esc(formatAttemptDate(attempt.date))}</p>
+        </header>
+        <dl class="ets-score-summary">
+          ${totalScore ? `<div><dt>Estimated score</dt><dd>${totalScore}</dd></div>` : ''}
+          <div><dt>Correct</dt><dd>${attempt.totalCorrect} / ${attempt.totalQuestions}</dd></div>
+          <div><dt>Accuracy</dt><dd>${attempt.accuracy}%</dd></div>
+          <div><dt>Time taken</dt><dd>${formatTimer(attempt.elapsedSec || 0)}</dd></div>
+        </dl>
+        ${sections.length ? `<table aria-label="Section scores">
+          <thead><tr><th scope="col">Section</th><th scope="col">Correct</th><th scope="col">Estimated score</th></tr></thead>
+          <tbody>${sections.map(section => `<tr>
+            <th scope="row">${section.name}</th>
+            <td>${section.correct} / ${section.total}</td>
+            <td>${section.score} / 495</td>
+          </tr>`).join('')}</tbody>
+        </table>` : ''}
+        <div class="row ets-review-actions">
+          <button type="button" class="btn primary" id="ets-res-review">Review answers</button>
+          ${retryQs.length && test
+            ? `<button type="button" class="btn" id="ets-res-retry">Retry missed or flagged (${retryQs.length})</button>`
+            : ''}
         </div>
-
-        <div class="ets-score-hero">
-          <div class="ets-score-ring">
-            <strong>${esc(ringValue)}</strong>
-            <span>${esc(ringSub)}</span>
-          </div>
-
-          <div style="flex:1;min-width:min(100%,220px);display:flex;flex-direction:column;gap:12px">
-            ${lcBarHtml}
-            ${rcBarHtml}
-            <div class="row" style="gap:18px;padding-top:4px">
-              <div>
-                <div class="hint">Raw Correct</div>
-                <strong style="font-size:15px;font-variant-numeric:tabular-nums">${attempt.totalCorrect} / ${attempt.totalQuestions}</strong>
-              </div>
-              <div>
-                <div class="hint">Accuracy</div>
-                <strong style="font-size:15px;font-variant-numeric:tabular-nums">${attempt.accuracy}%</strong>
-              </div>
-              <div>
-                <div class="hint">Time Taken</div>
-                <strong style="font-size:15px;font-family:var(--f-mono,ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace);font-variant-numeric:tabular-nums">${formatTimer(attempt.elapsedSec || 0)}</strong>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="row" style="gap:8px;padding-top:6px;border-top:1px solid var(--line)">
-          <button type="button" class="btn primary" id="ets-res-review">Review All Answers</button>
-          ${
-            retryQs.length > 0 && test
-              ? `<button type="button" class="btn" id="ets-res-retry">Retry Incorrect &amp; Flagged (${retryQs.length})</button>`
-              : ''
-          }
-          <button type="button" class="btn ghost" id="ets-res-catalog">Back to Tests</button>
-        </div>
+        ${results ? `<table aria-label="Results by part">
+          <thead><tr><th scope="col">Part</th><th scope="col">Correct</th><th scope="col">Skipped</th><th scope="col">Accuracy</th></tr></thead>
+          <tbody>${results}</tbody>
+        </table>` : ''}
       </section>
-
-      ${
-        breakdown.length
-          ? `
-        <section class="card" style="padding:18px;display:flex;flex-direction:column;gap:14px">
-          <div>
-            <div class="eyebrow">PERFORMANCE BY PART</div>
-            <h2 style="margin:2px 0 0;font-size:17px">Per-Part Breakdown</h2>
-          </div>
-          <div class="ets-part-breakdown">
-            ${breakdownHtml}
-          </div>
-        </section>
-      `
-          : ''
-      }
     </div>
   `;
 
@@ -3396,7 +3285,6 @@ function renderResults(box, attempt) {
     renderCurrent();
   };
   box.querySelector('#ets-res-back')?.addEventListener('click', goCatalog);
-  box.querySelector('#ets-res-catalog')?.addEventListener('click', goCatalog);
 
   box.querySelector('#ets-res-review')?.addEventListener('click', () => {
     openReviewForAttempt(attempt);

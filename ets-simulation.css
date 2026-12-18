@@ -1,33 +1,122 @@
 /* Shared TOEIC practice and test simulation styles. */
-.cbt-test-list, .cbt-sections {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 32px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 0 22px;
+/* Test index and instructions share one page on wide screens. */
+.ets-catalog {
+  width: 100%; max-width: 1000px; margin-inline: auto;
+  font-variant-numeric: tabular-nums;
 }
+/* Keep blue for the main action, selections and keyboard focus. */
+:is(.ets-catalog, .ets-report, .ets-practice) .btn {
+  border-radius: 4px; box-shadow: none;
+}
+:is(.ets-catalog, .ets-report, .ets-practice) .btn.ghost:not(.is-active) { color: var(--muted) }
+:is(.ets-catalog, .ets-report, .ets-practice) .btn.ghost:hover:not(:disabled, .is-active) {
+  color: var(--ink); background: var(--sunk);
+}
+.ets-catalog .mod-title { align-items: baseline }
+.ets-catalog .mod-title h1 { font-size: 24px; font-weight: 700 }
+.ets-catalog .ets-draft { padding: 0 0 18px; border-bottom: 1px solid var(--line-strong) }
+.ets-draft .hint { margin-top: 4px }
+.ets-book {
+  display: grid; grid-template-columns: minmax(236px, 29%) minmax(0, 1fr);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+}
+.cbt-test-list { border-right: 1px solid var(--line); padding: 10px 0 }
 .cbt-test {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-  gap: 14px;
-  text-align: left;
-  align-items: center;
-  padding: 22px 4px;
-  background: none;
-  border: none;
-  border-bottom: 1px solid var(--line);
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--ink);
+  display: grid; grid-template-columns: 1fr auto 18px; align-items: center;
+  width: 100%; min-height: 48px; gap: 10px; padding: 8px 18px;
+  text-align: left; background: transparent; color: var(--ink);
+  font: 550 15px var(--f-ui); font-variant-numeric: tabular-nums; border: 0;
 }
-.cbt-test:nth-last-child(-n+2) { border-bottom: none }
-.cbt-test small, .cbt-sections span { color: var(--muted); font-size: 13px; font-weight: 500 }
-.cbt-test svg, .cbt-test:hover { color: var(--accent-ink) }
-.cbt-sections { padding: 20px; background: var(--bg) }
-.cbt-sections strong { display: block; margin-bottom: 4px; font-size: 17px }
-.cbt-sections p { margin: 10px 0 0; font-size: 14px; line-height: 1.55 }
+.cbt-test small { color: var(--muted); font: 400 13px var(--f-ui) }
+.cbt-test svg { width: 17px; color: var(--muted) }
+.cbt-test:disabled { color: var(--muted); cursor: default }
+.cbt-test:disabled svg { visibility: hidden }
+.ets-details { min-width: 0; padding: 30px clamp(24px, 3.5vw, 48px) }
+.ets-details .ets-history, #ets-back-catalog { display: none }
+.ets-details .ets-setup-card { display: flex; flex-direction: column; gap: 20px }
+.ets-setup-card h2 { margin: 0; font: 700 26px/1.2 var(--f-display); letter-spacing: -.025em }
+.ets-mode { display: flex; gap: 28px; border-bottom: 1px solid var(--line) }
+.ets-mode button {
+  color: var(--muted); background: none; border: 0; border-bottom: 3px solid transparent;
+  padding: 0 0 10px; font: 600 15px var(--f-ui); min-height: 44px; margin-bottom: -1px;
+}
+.ets-mode button[aria-pressed="true"] { color: var(--accent-ink); border-color: currentColor }
+.ets-mode button:hover:not([aria-pressed="true"]) { color: var(--ink) }
+.ets-catalog :is(button, input):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px }
+.cbt-sections section {
+  display: grid; grid-template-columns: 1fr auto; align-items: baseline;
+  gap: 4px 12px; padding-block: 4px 20px;
+}
+.cbt-sections section + section { border-top: 1px solid var(--line); padding-block: 20px 4px }
+.cbt-sections h3 { font: 650 18px/1.4 var(--f-display); margin: 0 }
+.cbt-sections span { font-size: 14px; font-weight: 600 }
+.cbt-sections div { font-size: 13px; color: var(--muted) }
+.cbt-sections p { grid-column: 1 / -1; margin: 6px 0 0; font-size: 15px; line-height: 1.5 }
+.ets-setup-card .ets-start-row { padding-top: 20px; font-size: 15px }
+.ets-settings-group { display: flex; flex-direction: column; gap: 8px }
+.ets-settings { display: flex; align-items: center; flex-wrap: wrap; gap: 0 24px }
+.ets-settings label { display: flex; min-height: 42px; align-items: center; gap: 8px; font-size: 15px; cursor: pointer }
+.ets-settings input { width: 17px; height: 17px; accent-color: var(--accent); margin: 0 }
+.ets-settings label:has(:checked) { font-weight: 600 }
+.ets-setup-card :is(#practice-scope-label, #practice-timer-label) { font-size: 15px; font-weight: 650 }
+.ets-setup-card .ets-part-picks { display: grid; grid-template-columns: 1fr }
+.ets-setup-card .ets-part-pick {
+  display: flex; align-items: center; gap: 10px; padding: 8px 0; cursor: pointer;
+  min-height: 44px; border-top: 1px solid var(--line); font-size: 14px;
+}
+.ets-setup-card .ets-part-pick .hint { margin-left: auto }
+.ets-setup-card .ets-part-pick strong { white-space: nowrap }
+.ets-setup-card .ets-part-pick input[type="checkbox"] { flex: none; accent-color: var(--accent); margin: 0; width: 18px; height: 18px }
+.ets-setup-card .ets-part-pick:hover { background: var(--sunk) }
+#ets-start-exam { min-height: 44px; padding-inline: 20px; box-shadow: none }
+.ets-history { margin-top: 12px }
+.ets-history h2 { font-size: 18px; margin: 0 0 8px }
+.ets-attempt {
+  border-top: 1px solid var(--line); display: grid; align-items: center;
+  grid-template-columns: 1fr minmax(9rem, 22%) auto; gap: 12px;
+  font-size: 14px; padding: 14px 0;
+}
+.ets-attempt strong + span { margin-left: 6px }
+.ets-attempt .row { gap: 6px }
+@media (min-width: 801px) {
+  .cbt-test svg { visibility: hidden }
+  .cbt-test[aria-current="true"] { font-weight: 700; background: var(--sunk); color: var(--ink) }
+  .cbt-test[aria-current="true"] svg { visibility: visible; color: var(--accent-ink) }
+  .cbt-test:hover:enabled:not([aria-current="true"]) { color: var(--accent-ink) }
+}
+@media (max-width: 800px) {
+  .ets-catalog { gap: 12px }
+  .ets-catalog[data-view="setup"] .mod-head { display: none }
+  .ets-catalog .mod-title p { font-size: 13px }
+  .ets-book { display: block; background: transparent; border: none }
+  .ets-catalog[data-view="catalog"] .ets-details,
+  .ets-catalog[data-view="setup"] :is(.cbt-test-list, .ets-draft),
+  .ets-catalog[data-view="setup"] > .ets-history { display: none }
+  .ets-details { padding: 0 }
+  .ets-details .ets-history { display: block; margin-top: 24px }
+  .ets-details .ets-setup-card { gap: 14px }
+  .ets-details:has(.ets-part-picks) .ets-setup-card { gap: 10px }
+  .ets-details:has(.ets-part-picks) .ets-settings-group { gap: 2px }
+  #ets-back-catalog { display: inline-flex; padding-left: 0; color: var(--muted); min-height: 44px }
+  .ets-details .ets-setup-card h2 { margin-top: -44px; align-self: flex-end; line-height: 44px; font-size: 19px }
+  .cbt-test-list { border: none; padding: 0 }
+  .cbt-test { min-height: 55px; padding: 8px 2px; font-size: 16px; border-bottom: 1px solid var(--line) }
+  .cbt-test:active { background: var(--accent-soft) }
+  .cbt-sections section { padding-block: 0 16px }
+  .cbt-sections section + section { padding-block: 16px 0 }
+  .cbt-sections h3 { font-size: 17px }
+  .cbt-sections p { margin-top: 3px; font-size: 14px }
+  .ets-setup-card .ets-start-row { padding-top: 16px }
+  .ets-setup-card:has(.ets-part-picks) .ets-start-row {
+    position: sticky; bottom: 0; background: var(--bg);
+    padding-block: 10px max(10px, env(safe-area-inset-bottom));
+  }
+  .ets-setup-card :is(.ets-part-pick, .ets-settings label, #ets-custom-min-input) { scroll-margin-block: 80px 124px }
+  .ets-attempt { grid-template-columns: 1fr auto; gap: 8px }
+  .ets-attempt > div:nth-child(2) { text-align: right }
+  .ets-attempt .hint { display: block; margin-left: 0 }
+  .ets-attempt .row { grid-column: 1 / -1; justify-content: flex-end }
+}
 
 html:has(.cbt-room[open]), html:has(.ets-practice) { overflow: hidden }
 .cbt-room, .ets-practice {
@@ -55,7 +144,7 @@ html:has(.cbt-room[open]), html:has(.ets-practice) { overflow: hidden }
 .cbt-room button {
   background: var(--accent);
   color: var(--on-accent);
-  border-radius: 6px;
+  border-radius: 4px;
   border: 1px solid transparent;
   font-weight: 600;
   font-size: 15px;
@@ -63,12 +152,14 @@ html:has(.cbt-room[open]), html:has(.ets-practice) { overflow: hidden }
   min-height: 38px;
   line-height: 1.25;
 }
-.cbt-room button.outline { background: var(--surface); border-color: var(--accent-ink); color: var(--accent-ink) }
+.cbt-room button.outline, .cbt-sample button, .cbt-tools [data-action="submit"] {
+  background: var(--surface); border-color: var(--line-strong); color: var(--ink);
+}
 .cbt-room button:hover:not(:disabled) { filter: brightness(.91) }
 .cbt-room button:disabled { opacity: .55; cursor: default }
 .cbt-room h1, .cbt-room h2, .cbt-room h3, .ets-practice .cbt-material > h2 {
-  color: var(--accent-ink);
-  font: 700 18px/1.4 var(--f-display);
+  color: var(--ink);
+  font: 650 18px/1.4 var(--f-display);
   letter-spacing: normal;
   margin: 0 0 12px;
 }
@@ -83,7 +174,6 @@ html:has(.cbt-room[open]), html:has(.ets-practice) { overflow: hidden }
   flex: none;
   padding: 12px var(--inset);
   min-height: 70px;
-  box-shadow: var(--shadow-sm);
 }
 .cbt-brand {
   justify-self: start;
@@ -118,10 +208,9 @@ html:has(.cbt-room[open]), html:has(.ets-practice) { overflow: hidden }
   gap: 7px;
   font-variant-numeric: tabular-nums;
 }
-.cbt-count { background: var(--accent-soft); color: var(--accent-ink) }
-.cbt-clock, .cbt-tools [data-action="volume"] { background: var(--sunk); color: var(--ink) }
+.cbt-count { color: var(--muted) }
+.cbt-clock, .cbt-tools [data-action="volume"] { background: transparent; color: var(--ink) }
 .cbt-tools [data-action="volume"] { padding: 0 9px }
-.cbt-tools [data-action="submit"] { background: var(--accent); color: var(--on-accent) }
 .cbt-tools .urgent { background: var(--bad-soft); color: var(--bad-ink); padding: 2px 4px }
 .cbt-volume {
   position: absolute;
@@ -134,10 +223,10 @@ html:has(.cbt-room[open]), html:has(.ets-practice) { overflow: hidden }
   box-shadow: var(--shadow-md);
 }
 .cbt-slider, .cbt-sample, .cbt-actions { display: flex; align-items: center; gap: 16px }
-.cbt-slider { flex: auto; color: var(--accent-ink); font-weight: 700 }
+.cbt-slider { flex: auto; color: var(--ink); font-weight: 700 }
 .cbt-slider input { accent-color: var(--accent-ink); flex: auto; width: 150px; min-width: 70px; height: 30px }
 .cbt-slider output { min-width: 46px; text-align: right }
-.cbt-check, .cbt-directions { border-radius: var(--r); box-shadow: var(--shadow-sm) }
+.cbt-check, .cbt-directions { border-radius: 6px }
 .cbt-check {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -158,20 +247,17 @@ html:has(.cbt-room[open]), html:has(.ets-practice) { overflow: hidden }
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: minmax(0, 1fr);
-  gap: 2vw;
   margin: clamp(12px, 2.5vh, 26px) var(--inset);
 }
 
+.cbt-stage[data-part] { margin: 0; background: var(--surface) }
 .cbt-material, .cbt-questions {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  padding: clamp(16px, 1.6vw, 26px);
-  border-radius: var(--r);
-  box-shadow: var(--shadow-sm);
+  padding: clamp(20px, 2.6vw, 44px);
   overflow: auto;
   overflow-wrap: anywhere;
   scrollbar-color: var(--line-strong) var(--sunk);
 }
+.cbt-questions { border-left: 1px solid var(--line) }
 .cbt-directions {
   grid-column: 1 / -1;
   align-self: start;
@@ -224,7 +310,7 @@ html:has(.cbt-room[open]), html:has(.ets-practice) { overflow: hidden }
   margin-bottom: 26px;
   overflow-x: auto;
 }
-.cbt-material .ets-doc-type { color: var(--accent-ink); font-size: 15px; text-transform: none }
+.cbt-material .ets-doc-type { color: var(--ink); font-size: 15px; text-transform: none }
 .cbt-material .ets-page-img { max-width: 100%; cursor: auto }
 .cbt-room fieldset { padding: 0; border: 0; min-width: 0; margin: 0; outline: none }
 .cbt-room fieldset + fieldset { margin-top: 24px }
@@ -235,17 +321,16 @@ html:has(.cbt-room[open]), html:has(.ets-practice) { overflow: hidden }
   display: flex;
   align-items: baseline;
   gap: 8px;
-  padding: 13px 14px;
-  border: 1px solid var(--line);
-  border-radius: 5px;
+  padding: 13px 10px;
+  border-radius: 4px;
   cursor: pointer;
 }
-.cbt-option + .cbt-option { margin-top: 8px }
+.cbt-option + .cbt-option { margin-top: 2px }
+.cbt-stage:is([data-part="1"], [data-part="2"]) .cbt-option { font-weight: 600 }
 @media (hover: hover) {
-  .cbt-option:hover { background: var(--accent-soft); border-color: var(--accent) }
+  .cbt-option:hover { background: var(--sunk) }
 }
-.cbt-option:has(input:checked) { background: var(--accent-soft); border-color: var(--accent) }
-.cbt-option:has(input:checked) { color: var(--accent-ink) }
+.cbt-stage .cbt-option:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink) }
 .cbt-option input, .cbt-nav input { margin: 0; width: 18px; height: 18px; flex: none; align-self: center; accent-color: var(--accent) }
 .cbt-nav {
   flex: none;
@@ -266,12 +351,12 @@ html:has(.cbt-room[open]), html:has(.ets-practice) { overflow: hidden }
   width: 46px;
   padding: 0;
   background: var(--accent);
-  border-radius: var(--r-sm);
+  border-radius: 4px;
 }
 .cbt-nav [data-action="review"], .cbt-nav [data-action="back"], .cbt-nav button:disabled {
-  background: var(--sunk);
-  color: var(--accent-ink);
-  border-color: var(--line);
+  background: transparent;
+  color: var(--ink);
+  border-color: transparent;
 }
 .cbt-nav svg { width: 26px; height: 26px }
 
@@ -295,12 +380,12 @@ html:has(.cbt-room[open]), html:has(.ets-practice) { overflow: hidden }
 .cbt-grid .answered.marked { border-bottom: 4px solid var(--accent-ink); padding-bottom: 0 }
 .cbt-grid button:focus-visible { outline-offset: 0 }
 .cbt-popup h3 { font-size: 17px; margin: 14px 0 6px }
-.cbt-summary { background: var(--accent); color: var(--on-accent); padding: 10px 16px; border-radius: 5px; font-weight: bold }
+.cbt-summary { padding: 12px 0 0; border-top: 1px solid var(--line); font-weight: 650 }
 .cbt-key { display: flex; gap: 12px; flex-wrap: wrap; margin: 14px 0; font-size: 14px }
 .cbt-key span::before { content: ''; display: inline-block; background: var(--sunk); height: 12px; width: 12px; margin-right: 5px }
 .cbt-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px }
 .cbt-grid button { background: var(--sunk); color: var(--ink); border-radius: 3px; padding: 3px 0; font-size: 14px; min-height: 34px }
-.cbt-key .answered::before, .cbt-grid .answered { background: var(--accent); color: var(--on-accent) }
+.cbt-key .answered::before, .cbt-grid .answered { background: var(--ink); color: var(--surface) }
 .cbt-key .marked::before, .cbt-grid .marked { background: var(--accent-soft); color: var(--accent-ink); box-shadow: inset 0 0 0 1px var(--accent) }
 .cbt-popup .cbt-actions { position: sticky; bottom: 0; padding: 16px 0; margin-top: 0; background: var(--surface) }
 .cbt-popup { scroll-padding-block: 16px 76px }
@@ -313,15 +398,10 @@ html:has(.cbt-room[open]), html:has(.ets-practice) { overflow: hidden }
 }
 .cbt-score-body > h2 { font-size: clamp(20px, 2vw, 28px); color: var(--ink) }
 .cbt-score-body > p { color: var(--muted); font-size: 15px }
-.cbt-scale { color: var(--accent-ink); font-size: 17px; padding: 12px 20px; margin: auto; width: min(100%, 420px) }
+.cbt-scale { color: var(--ink); font-size: 17px; padding: 12px 20px; margin: auto; width: min(100%, 420px) }
 .cbt-scale b { font-size: 24px; margin-left: 5px }
-.cbt-score-body > .cbt-scale {
-  width: min(100%, 570px);
-  background: var(--surface);
-  border: 2px solid var(--accent);
-  border-radius: 8px;
-  color: var(--accent-ink);
-}
+.cbt-score-body > .cbt-scale { width: min(100%, 570px) }
+.cbt-result .cbt-score-body { background: var(--surface); font-variant-numeric: tabular-nums }
 .cbt-scale div { display: flex; align-items: center; color: var(--ink); gap: 12px; font-size: 14px; font-weight: 700 }
 .cbt-scale meter { flex: 1; min-width: 0; height: 16px }
 .cbt-scale meter::-webkit-meter-bar { background: var(--line); border: 0 }
@@ -334,9 +414,7 @@ html:has(.cbt-room[open]), html:has(.ets-practice) { overflow: hidden }
   width: min(100%, 1060px);
   margin: 26px auto 0;
 }
-.cbt-section-score { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow: hidden }
-.cbt-section-score h2 { background: var(--accent-soft); text-align: left; padding: 12px 22px; margin: 0 }
-.cbt-section-score + .cbt-section-score h2 { background: var(--accent-soft) }
+.cbt-section-score { min-width: 0; border-top: 1px solid var(--line-strong) }
 .cbt-section-score p { font-size: 15px; margin: 0 12px 12px }
 .cbt-section-score ul { list-style: none; padding: 0 20px; text-align: left; font-size: 15px }
 .cbt-section-score li { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line) }
@@ -350,36 +428,20 @@ html:has(.cbt-room[open]), html:has(.ets-practice) { overflow: hidden }
   .cbt-tools { gap: 6px }
   .cbt-tools > :is(span, button) { padding: 0 9px; font-size: 14px }
   .cbt-room, .ets-practice { --inset: 16px }
-  .cbt-test { gap: 6px }
 }
-.ets-part-details { display: flex; flex-direction: column; gap: 2px }
 .cbt-compact, .cbt-switch, #practice-more-toggle { display: none }
 @media (max-width: 800px), (max-width: 1000px) and (max-height: 500px) {
   .cbt-wide { display: none }
   .cbt-compact { display: inline }
-  .ets-setup-card .seg:has(:is([data-setup-scope], [data-exam-mode], [data-timer-mode])) {
-    width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .ets-setup-card .seg:has([data-timer-mode]) { grid-template-columns: repeat(3, minmax(0, 1fr)) }
-  .ets-setup-card .seg button { padding: 6px 3px; min-height: 42px; font-size: 13px }
+  .ets-settings { display: grid; width: 100%; grid-template-columns: 1fr 1fr; column-gap: 8px }
+  .ets-settings:has([data-timer-mode]) { grid-template-columns: auto auto auto }
+  .ets-settings label { font-size: 14px; gap: 6px; min-height: 44px }
   .ets-setup-card .row:has([data-timer-mode]) { flex-wrap: wrap }
-  .cbt-score-columns, .cbt-test-list, .cbt-sections { grid-template-columns: 1fr }
+  .cbt-score-columns { grid-template-columns: 1fr }
   .cbt-directions { margin-top: 0 }
   .cbt-grid .marked::after { display: none }
   .cbt-section-score li { font-size: 14px }
-  .cbt-test-list .cbt-test:nth-last-child(2) { border-bottom: 1px solid var(--line) }
-  .cbt-test { font-size: 15px; padding: 16px 4px }
-  .cbt-test svg { grid-column: 3 }
-  .cbt-test-list { padding-inline: 12px }
-  .cbt-sections { gap: 12px; padding: 12px }
-  .cbt-sections strong { margin: 0; font-size: 15px }
-  .cbt-sections p { margin-top: 4px; line-height: 1.4 }
-  .ets-wrap:has(.ets-setup-card) { gap: 6px }
-  .ets-setup-card { gap: 12px; padding-block: 10px }
-  .ets-score-card .row:has(#ets-res-review) { display: grid; grid-template-columns: 1fr }
-  .ets-score-card #ets-res-catalog { display: none }
-  .ets-setup-card .ets-part-picks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px }
-  .ets-setup-card .ets-part-pick { gap: 6px; padding: 8px; line-height: 1.35; overflow-wrap: anywhere }
+  .cbt-section-score .cbt-scale { padding-top: 16px }
   .cbt-check { margin: auto; max-height: calc(100% - 74px); padding: 14px; font-size: 14px }
   .cbt-check h2 { font-size: 21px; margin: 0 }
   .cbt-check h3 { font-size: 16px; margin: 0 }
@@ -399,30 +461,39 @@ html:has(.cbt-room[open]), html:has(.ets-practice) { overflow: hidden }
   .cbt-stage :is(.cbt-questions, .cbt-material, .cbt-items) { display: block; overflow: visible; padding: 12px }
   .cbt-stage .cbt-items { padding: 0 }
   .cbt-stage h2 { font-size: 17px; margin-bottom: 6px }
-  .cbt-questions { margin-top: 10px }
+  .cbt-questions { border: none; border-top: 1px solid var(--line) }
   .cbt-photo { --photo-height: clamp(130px, 100dvh - 320px, 54dvh); margin-top: 12px }
   .cbt-option { padding: 10px 12px; min-height: 44px }
-  .cbt-option + .cbt-option { margin-top: 6px }
   .cbt-graphic { margin: 12px auto 0; max-height: 34vh; width: 100% }
-  .cbt-stage[data-part="1"] :is(fieldset, .ets-opt-list) {
-    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+  .cbt-stage[data-part="1"] .ets-opt-list {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px;
   }
-  .cbt-stage[data-part="1"] .cbt-option { margin: 0; min-height: 50px }
+  .cbt-stage[data-part="1"] .ets-opt-letter { width: 30px; height: 30px; font-size: 14px }
+  .cbt-stage:is([data-part="1"], [data-part="2"]) fieldset {
+    display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px;
+  }
+  .cbt-stage:is([data-part="1"], [data-part="2"]) .cbt-option {
+    margin: 0; min-height: 54px; padding: 10px 0; align-items: center; justify-content: center;
+  }
   .cbt-stage:is([data-part="1"], [data-part="2"]) legend { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
-  .cbt-stage[data-pane] { display: flex; flex-direction: column; overflow: hidden; gap: 8px }
+  .cbt-room .cbt-stage[data-part="2"] { padding: 15dvh var(--inset) 0; text-align: center }
+  .cbt-room .cbt-stage[data-part="2"] .cbt-material,
+  .cbt-room .cbt-stage[data-part="2"] .cbt-questions { max-width: 450px; margin: auto }
+  .cbt-room .cbt-stage[data-part="2"] h2 { font-weight: 500; font-size: 16px }
+  .cbt-room .cbt-stage[data-part="2"] .cbt-option { font-size: 17px; min-height: 62px }
+  .cbt-stage[data-pane] { display: flex; flex-direction: column; overflow: hidden }
   .cbt-switch {
-    flex: none; display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line);
-    background: var(--sunk); padding: 3px; border-radius: var(--r);
+    flex: none; display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line);
   }
   .cbt-switch button {
-    min-height: 40px; background: transparent; border: 0; color: var(--muted);
-    border-radius: var(--r-sm); font: 650 14px var(--f-ui); cursor: pointer;
+    min-height: 46px; background: transparent; border: 0; color: var(--muted);
+    border-radius: 0; border-bottom: 3px solid transparent; font: 600 14px var(--f-ui); cursor: pointer;
   }
   .cbt-switch button[aria-pressed="true"] {
-    background: var(--surface); color: var(--accent-ink); box-shadow: var(--shadow-sm);
+    color: var(--accent-ink); border-color: currentColor;
   }
   .cbt-stage[data-pane] .cbt-material { flex: 1; overflow: auto; min-height: 0 }
-  .cbt-stage[data-pane] .cbt-questions { flex: 1; display: flex; overflow: hidden; min-height: 0; margin: 0 }
+  .cbt-stage[data-pane] .cbt-questions { border: none; flex: 1; display: flex; overflow: hidden; min-height: 0; margin: 0 }
   .cbt-stage[data-pane] .cbt-items { flex: 1; overflow: auto }
   .cbt-stage[data-pane] .cbt-material > h2,
   .cbt-stage[data-pane="material"] .cbt-questions, .cbt-stage[data-pane="questions"] .cbt-material { display: none }
@@ -469,8 +540,8 @@ html:has(.cbt-room[open]), html:has(.ets-practice) { overflow: hidden }
   align-items: center;
   white-space: nowrap;
 }
-.practice-tools .ets-timer:not(.is-warn, .is-danger) { background: var(--sunk); color: var(--ink) }
-.practice-tools .ets-timer-toggle { font-family: inherit }
+.practice-tools .ets-timer:not(.is-warn, .is-danger) { background: none; border: none; color: var(--ink) }
+.practice-tools .ets-timer-toggle { font-family: inherit; border: 0; color: var(--muted); padding-inline: 4px }
 .practice-tools .btn, .practice-actions .btn { min-height: 38px; padding: 8px 13px; white-space: nowrap }
 .practice-nav {
   flex: none;
@@ -482,25 +553,44 @@ html:has(.cbt-room[open]), html:has(.ets-practice) { overflow: hidden }
 .practice-nav .seg { flex-wrap: nowrap; overflow: auto; min-width: 0 }
 .practice-nav .seg button { padding: 8px 12px; font-weight: 650 }
 .practice-actions svg { width: 17px; height: 17px }
-.practice-actions #ets-check-tab { gap: 4px; background: var(--accent-soft); color: var(--accent-ink); border-color: transparent }
-.practice-actions #ets-check-tab:hover { border-color: var(--accent) }
+.practice-actions #ets-check-tab { gap: 4px; background: var(--sunk); color: var(--ink); border-color: transparent }
+.practice-actions #ets-check-tab:hover { border-color: var(--line-strong) }
 .ets-practice .cbt-items { padding: 2px 6px 8px 2px; scroll-padding-block: 12px }
 .ets-practice .ets-q-card { padding: 0; border: none; box-shadow: none; gap: 12px }
 .ets-practice .ets-q-card + .ets-q-card { margin-top: 24px; border-top: 1px solid var(--line); padding-top: 20px; border-radius: 0 }
 .ets-practice .ets-q-card.is-current .ets-q-num { background: var(--accent-soft); border-radius: 5px }
-.ets-practice .ets-q-num { font: 700 17px/1.4 var(--f-display); color: var(--accent-ink) }
+.ets-practice .ets-q-num { font: 600 15px/1.4 var(--f-ui); color: var(--muted) }
 .ets-practice .ets-q-prompt { font-size: 16px }
-.ets-practice .ets-opt-card { align-items: center; font-size: 15px; min-height: 50px }
+.ets-practice .ets-opt-list { gap: 3px }
+.ets-practice .ets-opt-card { border: none; border-radius: 4px; align-items: center; font-size: 15px; min-height: 50px }
 .ets-practice .ets-opt-choice { align-items: center }
+.ets-practice .ets-opt-card:not(.is-selected, .is-correct, .is-wrong) .ets-opt-letter {
+  background: var(--surface); border-color: var(--line-strong);
+}
+@media (hover: hover) {
+  .ets-practice .ets-opt-card:hover:not(.is-selected, .is-correct, .is-wrong) { background: var(--sunk) }
+}
 .ets-practice .ets-opt-text { padding: 0 }
 .ets-practice .practice-sentence { font-size: clamp(17px, 1.35vw, 22px); line-height: 1.85; margin: 28px 0 }
 .ets-practice #ets-pause-banner { margin: 10px var(--inset) 0 }
 .ets-practice .ets-split { margin: 16px var(--inset); overflow: auto; min-height: 0; flex: 1 }
-.ets-practice .ets-doc-toolbar { top: -1px; flex-wrap: wrap; gap: 6px }
-.ets-practice .ets-doc-card { color: var(--ink); border-color: var(--line-strong); border-radius: var(--r-sm); scroll-margin-top: 90px }
+.ets-practice .ets-doc-toolbar { top: -1px; gap: 6px; padding: 0; background: var(--surface); border: 0 }
+.ets-practice .ets-doc-toolbar .btn.ghost { background: transparent; border: 0; color: var(--muted); min-height: 40px }
+.ets-practice .ets-doc-toolbar .btn.ghost:hover { color: var(--accent-ink); background: var(--accent-soft) }
+.practice-actions .btn { display: inline-flex; align-items: center; gap: 6px; justify-content: center }
+.ets-practice .ets-doc-card { color: var(--ink); scroll-margin-top: 90px }
 .ets-practice .ets-doc-intro { margin: 16px 0 }
 .practice-player { margin: 18px 0 14px }
-.practice-player .ets-audio-bar { box-shadow: none; background: var(--bg); gap: 7px; padding: 10px }
+.practice-player .ets-audio-bar { box-shadow: none; border: none; background: transparent; gap: 7px; padding: 0 }
+.practice-player .ets-audio-bar button { background: none; color: var(--ink); border: 0; border-radius: 4px }
+.practice-player .ets-audio-bar .ets-audio-play { background: var(--ink); color: var(--surface) }
+.practice-player .ets-audio-bar button:hover:not(.ets-audio-play) { background: var(--sunk) }
+.practice-player .ets-audio-bar input[type="range"] { accent-color: var(--muted) }
+.ets-practice .ets-transcript-head .btn.ghost { background: transparent; border: 0; color: var(--muted) }
+.ets-practice .ets-transcript-head .btn.ghost:hover { background: var(--sunk); color: var(--ink) }
+.ets-practice .seg { border: 0; padding: 0; background: transparent; border-radius: 0 }
+.ets-practice .seg button { border-radius: 3px }
+.ets-practice .seg button[aria-pressed="true"], .ets-practice .seg button.active { box-shadow: none; background: var(--sunk); color: var(--ink) }
 .practice-player .ets-audio-bar input[type="range"] { flex-basis: 90px; min-width: 60px }
 .practice-player-tools { justify-content: space-between; margin: 8px 0; font-size: 13px; color: var(--muted) }
 .practice-player-tools .ets-vol-wrap { background: transparent; border: none }
@@ -508,7 +598,7 @@ html:has(.cbt-room[open]), html:has(.ets-practice) { overflow: hidden }
 .practice-auto input { accent-color: var(--accent); margin: 0 }
 .practice-photo { width: 100%; display: block; background: transparent; padding: 0; border: 0; cursor: zoom-in }
 .practice-photo .cbt-photo { --photo-height: clamp(200px, 100dvh - 446px, 52dvh); margin: 0 auto }
-.ets-practice .ets-transcript-box { margin-top: 16px }
+.ets-practice .ets-transcript-box { margin-top: 16px; border: none }
 .ets-practice .ets-transcript-head { flex-wrap: wrap }
 .ets-practice .cbt-graphic { margin: 16px auto; cursor: zoom-in; max-height: 40vh }
 .practice-palette, .practice-more {
@@ -579,15 +669,14 @@ html:has(.cbt-room[open]), html:has(.ets-practice) { overflow: hidden }
   .practice-tools .btn { min-height: 40px }
   .practice-tools #ets-submit-btn { padding-inline: 10px }
   .practice-tools .ets-timer { padding: 0 4px; gap: 0; border: none }
-  .practice-tools .ets-timer:not(.is-warn, .is-danger) { background: transparent }
-  .practice-options { display: grid; gap: 12px; padding-top: 12px }
+  .practice-options { display: grid; gap: 6px; padding-top: 12px }
   .practice-options .cbt-count { background: none; color: var(--muted); font-size: 14px }
   .practice-options .cbt-count::after { content: ' answered' }
   .practice-options nav.seg { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr) }
   .practice-options .seg button { padding-inline: 0; min-height: 42px }
-  .practice-options .ets-vol-wrap { min-height: 44px; gap: 12px }
+  .practice-options .ets-vol-wrap { min-height: 44px; gap: 12px; background: none; border: none }
   .practice-options .ets-vol-slider { flex: 1 }
-  .practice-options > button { min-height: 44px; font: 600 14px var(--f-ui); border: 1px solid var(--line); border-radius: var(--r-sm) }
+  .practice-options > button { min-height: 44px; font: 600 14px var(--f-ui); border: 0; border-top: 1px solid var(--line); border-radius: 0; margin: 0 }
   .practice-options .ets-timer-toggle::after { content: ' timer' }
   .practice-options #ets-hl-mode-btn svg { width: 18px; height: 18px }
   .practice-nav { padding: 7px 10px max(7px, env(safe-area-inset-bottom)) }
@@ -600,7 +689,7 @@ html:has(.cbt-room[open]), html:has(.ets-practice) { overflow: hidden }
   .ets-practice .practice-photo .cbt-photo { --photo-height: clamp(110px, 100dvh - 532px, 38dvh) }
   .practice-player { margin: 10px 0 }
   .practice-player-tools { margin: 4px 0 }
-  .practice-player .ets-audio-bar { padding: 6px; gap: 5px }
+  .practice-player .ets-audio-bar { gap: 5px }
   .practice-player .ets-audio-bar button { padding: 0 8px; min-width: 40px; min-height: 40px }
   .practice-palette, .practice-more { padding-inline: 12px }
   .practice-palette #ets-finish-actions { margin-inline: -12px; padding-inline: 12px }
@@ -611,13 +700,11 @@ html:has(.cbt-room[open]), html:has(.ets-practice) { overflow: hidden }
   .ets-practice .cbt-material > h2 { font-size: 16px }
   .ets-practice .ets-doc-toolbar { position: static }
   .ets-practice .ets-doc-intro { margin: 10px 0 }
-  .ets-practice .ets-q-num { font-size: 16px }
   .ets-practice .ets-flag-btn { width: 40px; height: 40px; margin: -5px }
   .ets-practice .ets-strike-btn { width: 36px; height: 40px; margin: -5px -7px -5px 0 }
   .ets-practice .ets-q-card { gap: 8px }
   .ets-practice .cbt-items { padding: 2px 5px }
   .ets-practice .practice-sentence { margin: 12px 0 }
-  .ets-practice .ets-opt-card:hover:not(.is-selected, .is-correct, .is-wrong) { border-color: var(--line) }
   .ets-practice .ets-opt-card { font-size: 15px; padding-block: 7px; min-height: 48px }
   .ets-practice .ets-transcript-box { margin-top: 8px; padding: 6px 8px }
   .ets-practice .ets-transcript-box:not(.is-open) { background: none; padding: 0; border: 0 }
@@ -635,9 +722,6 @@ html:has(.cbt-room[open]), html:has(.ets-practice) { overflow: hidden }
   .practice-tools #ets-submit-btn { padding-inline: 6px }
   .practice-actions #ets-palette-toggle svg, .cbt-nav [data-action="review"] svg { display: none }
   .cbt-top { padding-inline: 6px }
-  .ets-setup-card .ets-part-picks { grid-template-columns: 1fr }
-  .ets-setup-card .ets-part-pick { min-height: 44px; align-items: center }
-  .ets-setup-card .ets-part-details { flex-direction: row; gap: 6px; align-items: center }
   .practice-player .ets-audio-bar { gap: 3px; padding-inline: 4px }
 }
 
@@ -651,8 +735,10 @@ html:has(.cbt-room[open]), html:has(.ets-practice) { overflow: hidden }
 /* Keep the photograph and answer choices together on a phone in landscape. */
 @media (min-width: 560px) and (max-width: 1000px) and (max-height: 500px) {
   .cbt-stage[data-part="1"] { display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px; margin-block: 6px }
-  .cbt-stage[data-part="1"] > section { overflow: auto; margin: 0; padding: 8px }
+  .cbt-stage[data-part="1"] > section { border: none; overflow: auto; margin: 0; padding: 8px }
   .cbt-stage[data-part="1"] .cbt-material > h2 { display: none }
+  .cbt-stage[data-part="1"] .cbt-questions { border-left: 1px solid var(--line) }
+  .cbt-room .cbt-stage[data-part="1"] fieldset { grid-auto-flow: row; grid-template-columns: 1fr 1fr }
   .cbt-stage[data-part="1"] .cbt-photo { --photo-height: calc(100dvh - 92px); margin: auto }
   .ets-practice .cbt-stage[data-part="1"] .cbt-material {
     display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px;

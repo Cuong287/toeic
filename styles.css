@@ -4614,55 +4614,6 @@ details.qdesc-vi summary {
   padding-top: 6px;
 }
 
-/* Setup Card & Part Selection */
-.ets-setup-card {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--r);
-  padding: 20px;
-  box-shadow: var(--shadow-sm);
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.ets-part-picks {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
-  gap: 10px;
-}
-
-.ets-part-pick {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 11px 12px;
-  background: var(--sunk);
-  border: 1.5px solid var(--line);
-  border-radius: var(--r-sm);
-  cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
-  user-select: none;
-}
-
-.ets-part-pick:hover {
-  border-color: var(--accent);
-}
-
-.ets-part-pick.is-checked,
-.ets-part-pick:has(input:checked) {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-}
-
-.ets-part-pick input[type="checkbox"] {
-  margin-top: 2px;
-  accent-color: var(--accent);
-  width: 15px;
-  height: 15px;
-  flex-shrink: 0;
-}
-
 /* Sticky Exam Top Bar */
 .ets-exam-bar {
   position: sticky;
@@ -5227,102 +5178,48 @@ details.qdesc-vi summary {
   color: var(--muted);
 }
 
-/* Score Report & Breakdown */
+/* Score report */
+.ets-report {
+  width: 100%;
+  max-width: 800px;
+  margin-inline: auto;
+  font-variant-numeric: tabular-nums;
+}
 .ets-score-card {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--r);
-  padding: 20px;
-  box-shadow: var(--shadow-sm);
+  border-radius: 10px;
+  padding: 28px;
+  display: grid;
+  gap: 24px;
+}
+.ets-score-card h1 { margin: 0; font-size: 23px; font-weight: 700 }
+.ets-score-card p { margin: 4px 0 0 }
+.ets-score-summary {
   display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.ets-score-hero {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  flex-wrap: wrap;
-}
-
-.ets-score-ring {
-  width: 112px;
-  height: 112px;
-  border-radius: 50%;
-  border: 6px solid var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent-ink);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  text-align: center;
-}
-
-.ets-score-ring strong {
-  font-size: 28px;
-  font-weight: 800;
-  line-height: 1.05;
-  font-variant-numeric: tabular-nums;
-}
-
-.ets-score-ring span {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.ets-part-breakdown {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.ets-part-row {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.ets-part-row-head {
-  display: flex;
-  align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink);
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
 }
-
-.ets-bar-track {
-  width: 100%;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--sunk);
-  overflow: hidden;
-}
-
-.ets-bar-fill {
-  height: 100%;
-  border-radius: 999px;
-  background: var(--accent);
-  transition: width 0.3s ease;
-}
-
-.ets-bar-fill.is-good {
-  background: var(--good);
-}
-
-.ets-bar-fill.is-warn {
-  background: var(--warn);
-}
-
-.ets-bar-fill.is-bad {
-  background: var(--bad);
+.ets-score-summary dt { font-size: 13px; color: var(--muted) }
+.ets-score-summary dd { font-size: 18px; font-weight: 650; margin: 2px 0 0 }
+.ets-score-card table { width: 100%; border-collapse: collapse; font-size: 14px }
+.ets-score-card :is(th, td) { text-align: right; padding: 10px 0 10px 10px; border-bottom: 1px solid var(--line) }
+.ets-score-card th { font-weight: 600 }
+.ets-score-card th:first-child { text-align: left; padding-left: 0 }
+.ets-score-card th span { font-weight: 400; margin-left: 6px }
+.ets-score-card thead th { color: var(--muted); font-size: 13px }
+.ets-review-actions { gap: 10px }
+@media (max-width: 600px) {
+  .ets-score-card { padding: 0; background: transparent; border: 0; gap: 18px }
+  .ets-score-summary:has(> :nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr }
+  .ets-score-summary dd { font-size: 16px }
+  .ets-score-card th span { display: block; margin: 0; font-size: 12px; color: var(--muted); overflow-wrap: anywhere }
+  .ets-score-card :is(th, td) { padding: 8px 0 8px 6px; font-size: 13px }
+  .ets-score-card td { white-space: nowrap }
+  .ets-score-card thead th { font-size: 12px }
+  .ets-review-actions .btn { width: 100%; min-height: 44px }
 }
 
 /* Responsive Breakpoints */
@@ -5377,9 +5274,6 @@ details.qdesc-vi summary {
   .ets-catalog-grid {
     grid-template-columns: 1fr;
   }
-  .ets-setup-card {
-    padding: 14px;
-  }
   .ets-exam-bar {
     padding: 8px 10px;
     gap: 8px;
@@ -5412,16 +5306,7 @@ details.qdesc-vi summary {
     height: 32px;
     font-size: 12.5px;
   }
-  .ets-score-card {
-    padding: 14px;
-  }
-  .ets-score-ring {
-    width: 96px;
-    height: 96px;
-  }
-  .ets-score-ring strong {
-    font-size: 24px;
-  }
+
 }
 
 /* ==========================================================================

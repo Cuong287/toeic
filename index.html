@@ -1411,10 +1411,10 @@ async function flushDirtyKeys() {
     if (reviewUpdate) {
       const uid = currentUid;
       const cloud = await firestoreModules.getDoc(firestoreModules.doc(fbDb, 'users', uid, 'meta', 'review'));
-      if (uid === currentUid) {
-        reviewUpdate = { items: mergeReviewItems(store.getAllReviewItems(), cloud.exists() ? cloud.data().items : []) };
-        localStorage.setItem(`toeic45:${uid}:review`, JSON.stringify(reviewUpdate));
-      } else reviewUpdate = null;
+      // Account switched while waiting: the old account keeps its own pending queue.
+      if (uid !== currentUid) return;
+      reviewUpdate = { items: mergeReviewItems(store.getAllReviewItems(), cloud.exists() ? cloud.data().items : []) };
+      localStorage.setItem(`toeic45:${uid}:review`, JSON.stringify(reviewUpdate));
     }
 
     const batch = firestoreModules.writeBatch(fbDb);

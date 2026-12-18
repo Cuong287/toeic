@@ -6781,3 +6781,586 @@ body.hl-mode-on[data-hl-color="pink"]   #panel ::selection { background: #FBCFE8
   background: #E2E8F0;
   filter: brightness(0.92) contrast(1.03);
 }
+
+/* ==========================================================================
+   Live Study Session (Co-Study Dock, Laser Pointer, Spotlight, Mirror)
+   z-index budget: .live-dock 860 < .live-laser-dot 870 < .live-callout-chip 880 < .side-backdrop 1040
+   .live-request-banner 1620 (above .app-toast 1600, below .pwa-update-banner 1650)
+   ========================================================================== */
+.live-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--sunk);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s var(--ease), border-color 0.15s var(--ease), color 0.15s var(--ease);
+}
+.live-toggle-btn:hover {
+  background: var(--surface);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.live-toggle-btn.is-live {
+  background: var(--good-soft);
+  border-color: var(--good);
+  color: var(--good-ink);
+}
+.live-toggle-btn[hidden] {
+  display: none !important;
+}
+@media (max-width: 640px) {
+  .live-toggle-btn {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border-radius: 8px;
+  }
+  .live-toggle-btn .live-btn-label {
+    display: none;
+  }
+}
+
+.live-pulse-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--good);
+  flex-shrink: 0;
+  box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55);
+  animation: livePulse 1.8s infinite;
+}
+.live-pulse-dot.is-wait {
+  background: var(--warn);
+  box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55);
+  animation: livePulseWarn 1.8s infinite;
+}
+@keyframes livePulse {
+  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+  70% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+}
+@keyframes livePulseWarn {
+  0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55); }
+  70% { box-shadow: 0 0 0 7px rgba(245, 158, 11, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+}
+
+.live-dock {
+  position: fixed;
+  right: 18px;
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  z-index: 860;
+  width: 320px;
+  max-width: calc(100vw - 24px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow-lg), var(--surface-highlight);
+  color: var(--ink);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.live-dock.is-minimized {
+  width: auto;
+  border-radius: 999px;
+  border-color: var(--good);
+}
+@media (max-width: 1120px) {
+  body.hl-mode-on .live-dock {
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (max-width: 860px) {
+  .live-dock {
+    right: 12px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+  body:has(#tabs:not([hidden])) .live-dock {
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  }
+  body.hl-mode-on .live-dock {
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  }
+  body.hl-mode-on:has(#tabs:not([hidden])) .live-dock {
+    bottom: calc(128px + env(safe-area-inset-bottom, 0px));
+  }
+  .live-icon-btn {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+.live-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 0;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.live-dock-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 13px;
+  background: var(--sunk);
+  border-bottom: 1px solid var(--line);
+}
+.live-dock-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1;
+}
+.live-dock-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.live-dock-sub {
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.live-dock-head-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.live-icon-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 0.14s var(--ease), color 0.14s var(--ease), border-color 0.14s var(--ease);
+}
+.live-icon-btn:hover {
+  color: var(--ink);
+  border-color: var(--accent);
+}
+.live-icon-btn.is-danger:hover {
+  color: var(--bad-ink);
+  border-color: var(--bad);
+  background: var(--bad-soft);
+}
+
+.live-dock-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.live-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.live-tab-btn.is-active {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  border-color: rgba(59, 130, 246, 0.25);
+}
+.live-unread-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--bad-ink);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.live-dock-body {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.live-tool-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+.live-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 9px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--sunk);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.14s var(--ease), border-color 0.14s var(--ease), color 0.14s var(--ease);
+}
+.live-tool-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  background: var(--surface);
+}
+.live-tool-btn.is-on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.live-tip-box {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.live-work-box {
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: var(--good-soft);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.live-work-head {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--good-ink);
+}
+.live-work-val {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  word-break: break-word;
+  max-height: 76px;
+  overflow-y: auto;
+}
+
+.live-chat-body {
+  padding: 10px;
+  gap: 8px;
+}
+.live-chat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 220px;
+  min-height: 120px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.live-chat-empty {
+  text-align: center;
+  color: var(--muted);
+  font-size: 12.5px;
+  padding: 24px 8px;
+}
+.live-msg {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  max-width: 90%;
+  font-size: 12.5px;
+  line-height: 1.45;
+  word-break: break-word;
+}
+.live-msg.is-me {
+  align-self: flex-end;
+  background: var(--accent-soft);
+  border: 1px solid rgba(59, 130, 246, 0.25);
+  color: var(--ink);
+}
+.live-msg.is-other {
+  align-self: flex-start;
+  background: var(--sunk);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.live-msg-meta {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.live-msg-jump {
+  margin-top: 3px;
+  align-self: flex-start;
+  border: 1px solid var(--accent);
+  background: var(--surface);
+  color: var(--accent-ink);
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.live-chat-form {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.live-chat-input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 13px;
+}
+.live-chat-input:focus {
+  outline: 2px solid transparent;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+.live-send-btn {
+  padding: 7px 10px !important;
+  min-height: 32px !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Laser Cursor Mode, Remote Laser Dot & Element Spotlight */
+body.live-laser-active #panel {
+  cursor: crosshair;
+}
+.live-laser-dot {
+  position: fixed;
+  z-index: 870;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  animation: liveLaserPop 0.2s var(--ease);
+}
+.live-laser-core {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #EF4444;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.35), 0 0 16px rgba(239, 68, 68, 0.75);
+}
+.live-laser-tag {
+  background: #0F172A;
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  box-shadow: var(--shadow-md);
+}
+@keyframes liveLaserPop {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+.live-spotlight-ring {
+  outline: 2.5px solid #EF4444 !important;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.16) !important;
+  transition: box-shadow 0.2s ease, outline-color 0.2s ease;
+}
+
+.live-callout-chip {
+  position: fixed;
+  top: calc(66px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 880;
+  max-width: min(560px, calc(100vw - 24px));
+  padding: 9px 14px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1.5px solid var(--accent);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.live-callout-who {
+  font-weight: 700;
+  color: var(--accent-ink);
+  white-space: nowrap;
+}
+.live-callout-text {
+  color: var(--ink);
+  font-weight: 600;
+  word-break: break-word;
+}
+
+/* Inline Live Mirror Badge on Teacher's Screen */
+.live-mirror-active {
+  border-color: var(--good) !important;
+}
+.live-mirror-pill {
+  margin-top: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--good-soft);
+  color: var(--good-ink);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  font-size: 12px;
+  line-height: 1.4;
+  max-width: 100%;
+  word-break: break-word;
+}
+
+/* Incoming Teacher Join Request Banner (Student Opt-in Privacy) */
+.live-request-banner {
+  position: fixed;
+  top: calc(64px + env(safe-area-inset-top, 0px));
+  right: 18px;
+  z-index: 1620;
+  width: 360px;
+  max-width: calc(100vw - 24px);
+  padding: 13px 15px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1.5px solid var(--accent);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.live-req-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.live-req-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.live-req-sub {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.live-req-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+/* Classroom Live Badge Pill */
+.live-roster-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--good-soft);
+  color: var(--good-ink);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.btn-live-join {
+  background: var(--good-ink);
+  border-color: var(--good-ink);
+  color: #FFFFFF;
+}
+.btn-live-join:hover {
+  filter: brightness(0.94);
+  border-color: var(--good-ink);
+}
+
+@media (max-width: 640px) {
+  .live-request-banner {
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .live-laser-tag {
+    background: #F1F5F9;
+    color: #0F172A;
+  }
+  :root:not([data-theme="light"]) .btn-live-join {
+    background: var(--good);
+    border-color: var(--good);
+    color: #0F172A;
+  }
+  :root:not([data-theme="light"]) .live-unread-badge {
+    background: var(--bad);
+    color: #0F172A;
+  }
+}
+:root[data-theme="dark"] .live-laser-tag {
+  background: #F1F5F9;
+  color: #0F172A;
+}
+:root[data-theme="dark"] .btn-live-join {
+  background: var(--good);
+  border-color: var(--good);
+  color: #0F172A;
+}
+:root[data-theme="dark"] .live-unread-badge {
+  background: var(--bad);
+  color: #0F172A;
+}

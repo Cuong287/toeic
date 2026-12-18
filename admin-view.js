@@ -5,7 +5,7 @@ import {
   saveHomeworkAssignment,
   deleteHomeworkAssignment,
   getAssignmentSubmissions
-} from './homework-service.js?v=88';
+} from './homework-service.js?v=89';
 
 let store = null;
 let esc = s => s;
@@ -347,6 +347,10 @@ export async function renderAdmin(box) {
       return;
     }
 
+    const activeLiveMap = (typeof window.fetchActiveLiveSessions === 'function')
+      ? await window.fetchActiveLiveSessions().catch(() => ({}))
+      : {};
+
     function renderTable() {
       const qTxt = (tabContainer.querySelector('#admin-search').value || '').trim().toLowerCase();
       const flt = tabContainer.querySelector('#admin-filter').value;
@@ -364,7 +368,12 @@ export async function renderAdmin(box) {
       });
 
       list.sort((a, b) => {
-        if (srt === 'recent') return (b.lastActiveAt || 0) - (a.lastActiveAt || 0);
+        if (srt === 'recent') {
+          const la = activeLiveMap[a.uid] ? 1 : 0;
+          const lb = activeLiveMap[b.uid] ? 1 : 0;
+          if (lb !== la) return lb - la;
+          return (b.lastActiveAt || 0) - (a.lastActiveAt || 0);
+        }
         if (srt === 'score') return (b.totalBest || 0) - (a.totalBest || 0);
         if (srt === 'pronun') return (b.pronunExFilled || 0) - (a.pronunExFilled || 0);
         if (srt === 'name') return (a.displayName || '').localeCompare(b.displayName || '', 'en');
@@ -391,14 +400,18 @@ export async function renderAdmin(box) {
               </tr>
             </thead>
             <tbody>
-              ${list.map(u => `
+              ${list.map(u => {
+                const liveInfo = activeLiveMap[u.uid] || null;
+                const isSelf = currentUid && u.uid === currentUid;
+                return `
                 <tr class="lb-row">
                   <td style="padding-left:16px">
-                    <div style="display:flex;align-items:center;gap:8px">
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
                       <div style="font-weight:700">${esc(u.displayName)}</div>
+                      ${liveInfo ? `<span class="live-roster-pill"><span class="live-pulse-dot" style="width:7px;height:7px" aria-hidden="true"></span><span>LIVE</span></span>` : ''}
                       ${u.isAdmin ? '<span style="font-size:10.5px;background:var(--warn-soft);color:var(--warn-ink);padding:1px 6px;border-radius:10px;font-weight:700">Admin</span>' : (u.isTeacher ? '<span style="font-size:10.5px;background:var(--accent-soft);color:var(--accent-ink);padding:1px 6px;border-radius:10px;font-weight:700">Instructor</span>' : '')}
                     </div>
-                    <div style="font-size:12px;color:var(--muted)">${esc(u.email || 'No email')}</div>
+                    <div style="font-size:12px;color:var(--muted)">${esc(u.email || 'No email')}${liveInfo && liveInfo.route?.label ? ` · <span style="color:var(--good-ink);font-weight:600">${esc(liveInfo.route.label)}</span>` : ''}</div>
                   </td>
                   <td style="font-size:12.5px;color:var(--muted)">
                     <div>${fmtRelativeTime(u.lastActiveAt)}</div>
@@ -414,14 +427,27 @@ export async function renderAdmin(box) {
                     <div style="font-size:11px;color:var(--muted)">${u.pronunUnitsDone || 0} units</div>
                   </td>
                   <td style="text-align:center;padding-right:16px">
-                    <button class="btn primary" data-inspect="${esc(u.uid)}" data-name="${esc(u.displayName || u.email || 'Student')}" style="padding:5px 12px;font-size:12.5px">View Submissions</button>
+                    <div style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center">
+                      ${!isSelf ? `
+                        <button type="button" class="btn ${liveInfo ? 'btn-live-join' : ''}" data-live-join="${esc(u.uid)}" data-live-name="${esc(u.displayName || u.email || 'Student')}" style="padding:5px 10px;font-size:12px">${liveInfo ? 'Join Live' : 'Request Live'}</button>
+                      ` : ''}
+                      <button type="button" class="btn primary" data-inspect="${esc(u.uid)}" data-name="${esc(u.displayName || u.email || 'Student')}" style="padding:5px 12px;font-size:12px">View Submissions</button>
+                    </div>
                   </td>
                 </tr>
-              `).join('')}
+              `;
+              }).join('')}
             </tbody>
           </table>
         </div>`;
 
+      userListContainer.querySelectorAll('[data-live-join]').forEach(b => {
+        b.onclick = () => {
+          if (typeof window.joinStudentLive === 'function') {
+            window.joinStudentLive(b.dataset.liveJoin, b.dataset.liveName);
+          }
+        };
+      });
       userListContainer.querySelectorAll('[data-inspect]').forEach(b => {
         b.onclick = () => openAdminUserInspector(b.dataset.inspect, b.dataset.name);
       });

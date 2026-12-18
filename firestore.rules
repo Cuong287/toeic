@@ -91,5 +91,54 @@ service cloud.firestore {
         allow create, update, delete: if isOwner(uid) || (isTeacher() && docId == 'teacher_note');
       }
     }
+
+    // Live Study Sessions (Phiên học trực tiếp cùng giảng viên theo thời gian thực)
+    // Bảo vệ quyền riêng tư opt-in, chống nhồi dung lượng & giả mạo ngay tại server Firestore:
+    match /live_sessions/{studentUid} {
+      function validLiveKeys() {
+        return request.resource.data.keys().hasOnly([
+          'studentUid', 'studentName', 'status', 'teacherUid', 'teacherName',
+          'requestedBy', 'startedAt', 'joinedAt', 'route', 'pointer',
+          'liveWork', 'messages', 'updatedAt'
+        ]);
+      }
+
+      function validLivePayload() {
+        return validLiveKeys()
+          && (!('studentUid' in request.resource.data) || request.resource.data.studentUid == studentUid)
+          && (!('studentName' in request.resource.data) || (request.resource.data.studentName is string && request.resource.data.studentName.size() <= 80))
+          && (!('teacherName' in request.resource.data) || request.resource.data.teacherName == null || (request.resource.data.teacherName is string && request.resource.data.teacherName.size() <= 80))
+          && (!('messages' in request.resource.data) || (request.resource.data.messages is list && request.resource.data.messages.size() <= 50));
+      }
+
+      allow read: if isOwner(studentUid) || isTeacher();
+
+      allow create: if validLivePayload() && (
+        (
+          isOwner(studentUid)
+          && request.resource.data.status in ['open', 'active', 'ended', 'declined']
+        ) || (
+          isTeacher()
+          && request.resource.data.status == 'requested'
+        )
+      );
+
+      allow update: if validLivePayload() && (
+        (
+          isOwner(studentUid)
+          && (!('status' in request.resource.data) || request.resource.data.status in ['open', 'active', 'declined', 'ended'])
+        ) || (
+          isTeacher()
+          && (
+            (resource.data.status in ['ended', 'declined', 'requested'] && request.resource.data.status == 'requested')
+            || (resource.data.status == 'open' && request.resource.data.status == 'active' && request.resource.data.teacherUid == request.auth.uid)
+            || (resource.data.status == 'active' && resource.data.teacherUid == request.auth.uid && request.resource.data.status in ['open', 'active'])
+            || (resource.data.status == 'requested' && request.resource.data.status == 'ended')
+          )
+        )
+      );
+
+      allow delete: if isOwner(studentUid) || isAdmin();
+    }
   }
 }

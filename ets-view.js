@@ -1,10 +1,10 @@
 // ETS 2026 practice, computer-based simulations and results.
-import { prepareStage, setReadingPane, shortHeading, brand, prompts, renderPhoto, createSimulation, showSimulationScore } from './ets-simulation.js?v=88';
+import { prepareStage, setReadingPane, shortHeading, brand, prompts, renderPhoto, createSimulation, showSimulationScore } from './ets-simulation.js?v=89';
 
 import {
   loadTestContent as defaultLoadTestContent,
   ETS_PART_DIRECTIONS as defaultPartDirections,
-} from './ets-data.js?v=88';
+} from './ets-data.js?v=89';
 
 const HISTORY_KEY = 'ets2026_history';
 const DRAFT_KEY = 'ets2026_draft';

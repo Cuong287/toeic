@@ -2,7 +2,9 @@
 // mount here. Only the answer sheet, passage renderer and scoring are shared.
 const READING_SECONDS = 75 * 60;
 const TEST_SECONDS = 120 * 60;
-const prompts = [
+const listeningParts = ['', 'Photographs', 'Question–Response', 'Conversations', 'Talks'];
+export const brand = '<strong class="cbt-brand">TOEIC Prep <span>Hub</span></strong>';
+export const prompts = [
   '', 'Select the one statement that best describes what you see in the picture.',
   'Select the best response to the question.', 'Select the best response to each question.',
   'Select the best response to each question.', 'Select the best answer to complete the sentence.',
@@ -19,6 +21,16 @@ const paths = {
 function icon(name) {
   return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
     stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
+}
+
+export function renderPhoto(page, key, esc) {
+  const src = esc(page.images[0]);
+  if (!page.photoBounds) return `<img class="cbt-graphic" src="${src}" alt="Photograph for question ${key}">`;
+  const [x, y, w, h, width, height] = page.photoBounds;
+  return `<div class="cbt-photo" style="--ratio:${w / h}">
+    <img src="${src}" alt="Photograph for question ${key}"
+      style="width:${100 * width / w}%;height:${100 * height / h}%;left:${-100 * x / w}%;top:${-100 * y / h}%">
+  </div>`;
 }
 
 export function createSimulation({
@@ -39,12 +51,14 @@ export function createSimulation({
   const find = selector => room.querySelector(selector);
   const slider = () => `<label class="cbt-slider">${icon('audio')}<input type="range" min="0" max="100"
     aria-label="Volume" value="${Math.round(audio.volume * 100)}"><output>${Math.round(audio.volume * 100)}%</output></label>`;
-  const brand = '<strong class="cbt-brand">TOEIC Prep <span>Hub</span></strong>';
   const answered = () => Object.keys(answers).length;
   let started = false;
   let disposed = false;
   let readingDeadline = 0;
-  let ticker, delay;
+  let ticker;
+  let resumeTrack;
+  let buffering;
+  let nextPicture;
   let playbackId = 0;
   let activeQuestion;
   let popup;
@@ -58,10 +72,11 @@ export function createSimulation({
   function destroy() {
     disposed = true;
     clearInterval(ticker);
-    clearTimeout(delay);
+    clearTimeout(buffering);
+    resumeTrack = null;
     window.removeEventListener('beforeunload', warnBeforeLeaving);
     document.removeEventListener('visibilitychange', tick);
-    audio.onended = audio.onerror = audio.onpause = null;
+    audio.onended = audio.onerror = audio.onpause = audio.onwaiting = audio.onplaying = null;
     audio.pause();
     audio.removeAttribute('src');
     audio.load();
@@ -83,7 +98,10 @@ export function createSimulation({
     const display = formatTimer(seconds);
     time.textContent = display.length === 5 ? '00:' + display : display.padStart(8, '0');
     time.classList.toggle('urgent', seconds <= 300);
-    if (!seconds) finish();
+    if (!seconds) {
+      session.timedOut = true;
+      finish();
+    }
   }
 
   function soundCheck() {
@@ -97,12 +115,14 @@ export function createSimulation({
           <button data-action="sample" autofocus>Play sample</button>${slider()}
         </div>
         <div role="alert" class="cbt-error"></div>
-        <p><b>Part 1 · Photographs</b><br>${esc(directions[1])}</p>
-        <p>The first recording starts when you select <b>Start Test</b>. You cannot pause or replay it.</p>
+        <h3>Before you begin</h3>
+        <p><b>Listening</b> · 100 questions. Recordings play once. Select each answer before the screen changes.</p>
+        <p><b>Reading</b> · 100 questions. You have 75 minutes to answer, mark and review questions.</p>
+        <p>Select <b>Start Test</b> to hear the directions. The test cannot be paused.</p>
         <div class="cbt-actions"><button data-action="exit" class="outline">Back</button>
           <button data-action="start" ${audio.volume ? '' : 'disabled'}>Start Test</button></div>
       </section>`;
-    audio.src = './audio/c1-a1.mp3';
+    audio.src = './audio/cbt/volume.mp3';
     audio.onended = () => { find('[data-action="sample"]').textContent = 'Play sample'; };
   }
 
@@ -154,18 +174,23 @@ export function createSimulation({
     });
     document.addEventListener('visibilitychange', tick);
     ticker = setInterval(tick, 500);
-    showPage(0);
+    advanceListening(0);
   }
 
   function renderMaterial(page) {
     const key = getPageGroupKey(page);
     const part = page.part;
     const passage = getPassageData(content, page, key);
-    const graphics = part === 1 ? [{ src: page.images[0] }] : getGraphicImages(content, key);
+    const graphics = getGraphicImages(content, key);
     return `<h2>${esc(prompts[part])}</h2>
       <div class="cbt-status" role="status"></div>
-      ${graphics.map(img => `<img class="cbt-graphic" src="${esc(img.src)}"
-        alt="${part === 1 ? 'Photograph' : 'Graphic'} for questions ${key}">`).join('')}
+      ${part === 5 && page === pages[firstReading] ? `<div class="cbt-reading-note">
+        <h3>Reading test</h3>
+        <p>You have 75 minutes for Parts 5, 6 and 7. You may change answers in this section at any time before submitting.</p>
+        <p>Use <b>Mark item for review</b> to flag a question. Select ${icon('review')} <b>Review</b> to return to it.</p>
+      </div>` : ''}
+      ${part === 1 ? renderPhoto(page, key, esc) : graphics.map(img => `<img class="cbt-graphic" src="${esc(img.src)}"
+        alt="Graphic for questions ${key}">`).join('')}
       ${passage?.intro ? `<p class="cbt-intro">${esc(passage.intro)}</p>` : ''}
       ${passage?.docs.map((doc, idx) => renderDocCard(doc, idx, passage.docs.length, part, content)).join('') || ''}`;
   }
@@ -192,6 +217,17 @@ export function createSimulation({
     });
   }
 
+  function syncVisibleQuestion() {
+    const { top, bottom } = this.getBoundingClientRect();
+    const visible = Array.from(room.querySelectorAll('[data-question]')).filter(field => {
+      const rect = field.getBoundingClientRect();
+      return rect.top < bottom - 30 && rect.bottom > top + 30;
+    });
+    if (visible.length && !visible.some(el => Number(el.dataset.question) === activeQuestion)) {
+      setActive(Number(visible[0].dataset.question));
+    }
+  }
+
   function showPage(index, jumpTo) {
     if (disposed || !pages[index] || (readingDeadline && index < firstReading)) return;
     session.pageIdx = index;
@@ -202,7 +238,7 @@ export function createSimulation({
     if (!listening && !readingDeadline) {
       readingDeadline = Date.now() + READING_SECONDS * 1000;
       popup.close();
-      audio.onended = audio.onerror = audio.onpause = null;
+      audio.onended = audio.onerror = audio.onpause = audio.onwaiting = audio.onplaying = null;
       audio.removeAttribute('src');
       audio.load();
     }
@@ -221,52 +257,109 @@ export function createSimulation({
     find('[data-action="back"]').disabled = index <= firstReading;
     find('[data-action="next"]').disabled = index === pages.length - 1;
     setActive(jumpTo || questions[0]);
+    if (!listening && questions.length > 1) {
+      // Keep the footer checkbox tied to a visible question when scrolling a group.
+      const items = find('.cbt-items');
+      items.onscroll = syncVisibleQuestion;
+      find('.cbt-stage').onscroll = syncVisibleQuestion;
+    } else {
+      find('.cbt-stage').onscroll = null;
+    }
     if (!popup.open && find('.cbt-volume').hidden) {
       const target = find(`[data-question="${activeQuestion}"]`);
       target.focus({ preventScroll: true });
       if (jumpTo) target.scrollIntoView({ block: 'start' });
     }
-    if (!listening) return;
-
-    // The source MP3s include time to answer. Only add a preview before
-    // grouped questions and written directions where the part changes.
-    const newPart = index > 0 && part !== pages[index - 1].part;
-    const wait = newPart ? 14000 : part >= 3 ? 5000 : 0;
-    audio.onended = audio.onerror = audio.onpause = null;
-    audio.src = currentPage.groups[0].audio;
-    audio.preload = 'auto';
-    if (newPart) find('.cbt-status').textContent = `Part ${part}. ${directions[part]}`;
-    if (wait) delay = setTimeout(playQuestion, wait);
-    else playQuestion();
+    if (listening) {
+      // Each recording already includes the spoken lead-in and the answer interval.
+      playTrack(currentPage.groups[0].audio, () => advanceListening(index + 1));
+      preloadPhoto(index + 1);
+    }
   }
 
-  async function playQuestion() {
-    const id = ++playbackId;
+  function preloadPhoto(index) {
+    if (pages[index]?.part !== 1) return;
+    nextPicture = new Image();
+    nextPicture.src = pages[index].images[0];
+  }
+
+  function advanceListening(index) {
+    const { part } = pages[index];
+    if (part > 4 || part === pages[index - 1]?.part) {
+      showPage(index);
+      return;
+    }
+    // Directions play on a separate screen. The next set of questions stays hidden.
+    find('h1').textContent = `Listening: Part ${part}`;
+    find('.cbt-count').textContent = `${answered()}/200`;
+    find('.cbt-stage').innerHTML = `
+      <section class="cbt-directions" tabindex="-1">
+        <h2>Part ${part} · ${listeningParts[part]}</h2>
+        ${part === 1 ? '<p>There are four parts to the Listening test. Each recording plays once. You cannot return to a previous question.</p>' : ''}
+        <p><b>Directions</b> &nbsp;${esc(directions[part])}</p>
+        ${part === 2 ? '<p>Listen to the example. The example is not scored.</p>' : ''}
+        <div class="cbt-status" role="status"></div>
+      </section>`;
+    find('.cbt-stage').scrollTop = 0;
+    if (!popup.open && find('.cbt-volume').hidden) find('.cbt-directions').focus();
+    tick();
+    preloadPhoto(index);
+    playTrack(`./audio/cbt/part-${part}.mp3`, () => showPage(index));
+  }
+
+  function playTrack(src, onComplete) {
     const status = find('.cbt-status');
-    status.textContent = '';
-    function failed() {
-      if (disposed || id !== playbackId) return;
-      status.innerHTML = 'Audio interrupted. Check your connection. <button data-action="retry">Resume audio</button>';
-    }
-    audio.onerror = failed;
-    audio.onpause = () => {
-      if (!audio.ended && audio.paused && !audio.error) failed();
-    };
-    audio.onended = () => {
-      if (disposed || id !== playbackId) return;
-      playbackId++;
-      showPage(session.pageIdx + 1);
-    };
-    try {
-      if (audio.error) {
-        const position = audio.currentTime;
-        audio.load();
-        if (position) audio.currentTime = position;
+    audio.onended = audio.onerror = audio.onpause = audio.onwaiting = audio.onplaying = null;
+    audio.src = src;
+    audio.preload = 'auto';
+    // Keep a single media element so the user's start gesture applies throughout.
+    async function play() {
+      const id = ++playbackId;
+      const current = () => !disposed && id === playbackId;
+      resumeTrack = null;
+      status.textContent = '';
+      function failed() {
+        if (!current()) return;
+        clearTimeout(buffering);
+        resumeTrack = play;
+        status.innerHTML = 'Audio interrupted. Check your connection. <button data-action="retry">Resume audio</button>';
       }
-      await audio.play();
-    } catch {
-      failed();
+      function waiting() {
+        clearTimeout(buffering);
+        buffering = setTimeout(() => {
+          if (current() && !resumeTrack) status.textContent = 'Loading audio…';
+        }, 1500);
+      }
+      audio.onwaiting = waiting;
+      audio.onplaying = () => {
+        clearTimeout(buffering);
+        status.textContent = '';
+        resumeTrack = null;
+      };
+      audio.onerror = failed;
+      audio.onpause = () => {
+        if (!audio.ended && audio.paused && !audio.error) failed();
+      };
+      audio.onended = () => {
+        if (!current()) return;
+        clearTimeout(buffering);
+        playbackId++;
+        resumeTrack = null;
+        onComplete();
+      };
+      try {
+        if (audio.error) {
+          const position = audio.currentTime;
+          audio.load();
+          if (position) audio.currentTime = position;
+        }
+        waiting();
+        await audio.play();
+      } catch {
+        failed();
+      }
     }
+    play();
   }
 
   function askLeave() {
@@ -288,12 +381,13 @@ export function createSimulation({
     closeVolume();
     const missing = readingQs.filter(q => !answers[q]);
     const listening = !readingDeadline;
-    const remaining = 200 - answered();
+    const remaining = session.questionList.length - answered();
+    const skippedListening = remaining - missing.length;
     const notice = listening
       ? 'Listening is still in progress. Finishing now ends both sections. The recording continues while this window is open.'
       : remaining ? `You have ${remaining} unanswered question${remaining === 1 ? '' : 's'}. Submit anyway?`
         : 'All questions answered. Submit your test?';
-    const list = submitting ? missing : readingQs;
+    const list = readingQs.filter(q => !submitting || flags.has(q) || !answers[q]);
     const groups = [5, 6, 7].map(part => {
       const qs = pages.filter(page => page.part === part)
         .flatMap(page => getPageQuestions(page, session.questionSet))
@@ -303,13 +397,14 @@ export function createSimulation({
         const marked = flags.has(q);
         const answer = answers[q];
         const title = `Question ${q}, ${answer ? 'answered ' + answer : 'unanswered'}${marked ? ', marked' : ''}`;
-        return `<button data-jump="${q}" class="${answer ? 'answered' : ''} ${marked ? 'marked' : ''}"
+        return `<button data-jump="${q}" class="${answer ? 'answered' : 'unanswered'} ${marked ? 'marked' : ''}"
           aria-label="${title}" title="${title}">${q}</button>`;
       }).join('')}</div>`;
     }).join('');
     popup.innerHTML = `
-      <h2 id="cbt-popup-title">${submitting ? 'Finish test?' : 'Review'}</h2>
+      <h2 id="cbt-popup-title" class="${submitting ? 'cbt-notice' : ''}">${submitting ? 'Notification' : 'Review'}</h2>
       <p>${submitting ? notice : 'Select a question to return to it.'}</p>
+      ${submitting && !listening && skippedListening ? `<p class="cbt-locked">Listening has ended. Unanswered Listening questions (${skippedListening}) are locked.</p>` : ''}
       ${!listening && groups ? `<div class="cbt-summary">Reading</div>
         <div class="cbt-key">
           ${!submitting ? `<span class="answered">${100 - missing.length} answered</span>` : ''}
@@ -374,7 +469,7 @@ export function createSimulation({
       case 'exit': exit(); break;
       case 'sample': playSample(button); break;
       case 'start': start(); break;
-      case 'retry': playQuestion(); break;
+      case 'retry': resumeTrack?.(); break;
       case 'volume': {
         const panel = find('.cbt-volume');
         panel.hidden = !panel.hidden;
@@ -395,10 +490,55 @@ export function createSimulation({
     event.preventDefault();
     if (!started) exit();
     else if (!find('.cbt-volume').hidden) closeVolume();
-    else showReview(true);
+    else askLeave();
   });
   window.addEventListener('beforeunload', warnBeforeLeaving);
   soundCheck();
   room.showModal();
   return { destroy, askLeave };
+}
+
+// Show a score-only screen once, after the attempt is saved. Exiting reveals
+// the usual practice breakdown and answer review underneath.
+export function showSimulationScore(box, attempt, breakdown, esc) {
+  const report = document.createElement('dialog');
+  report.className = 'cbt-room cbt-result';
+  report.lang = 'en';
+  report.setAttribute('aria-label', 'Test result');
+  function scale(label, value, max) {
+    return `<div class="cbt-scale">
+      <strong>${label} <b>${value}</b></strong>
+      <div><span>0</span><meter min="0" max="${max}" value="${value}" aria-label="${label}"></meter><span>${max}</span></div>
+    </div>`;
+  }
+  function section(id, name, score, correct) {
+    const rows = breakdown.filter(row => row.section === id);
+    const skipped = rows.reduce((sum, row) => sum + row.skipped, 0);
+    return `<section class="cbt-section-score">
+      <h2>${name}</h2>
+      ${scale(name + ' score', score, 495)}
+      <p>${correct} correct · ${100 - skipped - correct} incorrect · ${skipped} unanswered</p>
+      <ul>${rows.map(row => `<li><span>${esc(row.name)} · ${esc(row.title)}</span><b>${row.correct} / ${row.total}</b></li>`).join('')}</ul>
+    </section>`;
+  }
+  report.innerHTML = `
+    <header class="cbt-top">${brand}<h1>Result</h1></header>
+    <div class="cbt-score-body">
+      <h2>${esc(attempt.testTitle)}</h2>
+      ${attempt.timedOut ? '<p>Time expired. Your answers were submitted automatically.</p>' : ''}
+      ${scale('Estimated total score', attempt.totalScaled, 990)}
+      <div class="cbt-score-columns">
+        ${section('L', 'Listening', attempt.lcScaled, attempt.lcCorrect)}
+        ${section('R', 'Reading', attempt.rcScaled, attempt.rcCorrect)}
+      </div>
+      <p>This score is an estimate for practice. Exit to review your answers.</p>
+    </div>
+    <footer><button autofocus>Exit</button></footer>`;
+  box.append(report);
+  report.querySelector('button').onclick = () => report.close();
+  report.addEventListener('close', () => {
+    report.remove();
+    box.querySelector('#ets-res-review')?.focus({ preventScroll: true });
+  }, { once: true });
+  report.showModal();
 }

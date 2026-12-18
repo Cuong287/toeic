@@ -1,10 +1,10 @@
 // ETS 2026 practice, computer-based simulations and results.
-import { createSimulation } from './ets-simulation.js?v=85';
+import { brand, prompts, renderPhoto, createSimulation, showSimulationScore } from './ets-simulation.js?v=86';
 
 import {
   loadTestContent as defaultLoadTestContent,
   ETS_PART_DIRECTIONS as defaultPartDirections,
-} from './ets-data.js?v=85';
+} from './ets-data.js?v=86';
 
 const HISTORY_KEY = 'ets2026_history';
 const DRAFT_KEY = 'ets2026_draft';
@@ -625,7 +625,6 @@ async function startNewSession(test, { examMode = 'practice', mode, modeLabel, q
     appShowToast('Unable to load this test. Check your connection and try again.');
     return;
   }
-  const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 1024;
 
   session = {
     testId: test.id,
@@ -651,7 +650,6 @@ async function startNewSession(test, { examMode = 'practice', mode, modeLabel, q
     zoom: 'fit',
     audioSpeed: 1.0,
     autoNextAudio: true,
-    paletteOpen: isDesktop,
     reviewFilter: 'all',
     transcriptOpen: new Set(),
     transcriptHideClues: new Set(),
@@ -717,7 +715,6 @@ async function openReviewForAttempt(attempt) {
   }
   if (requestId !== loadId || !activeBox?.isConnected) return;
 
-  const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 1024;
 
   lastAttempt = attempt;
   selectedTestId = test.id;
@@ -745,7 +742,6 @@ async function openReviewForAttempt(attempt) {
     zoom: 'fit',
     audioSpeed: 1.0,
     autoNextAudio: true,
-    paletteOpen: isDesktop,
     reviewFilter: 'all',
     transcriptOpen: new Set(),
     transcriptHideClues: new Set(),
@@ -816,6 +812,7 @@ function finalizeExam() {
     answers: { ...session.answers },
     flags: Array.from(session.flags),
     elapsedSec: session.elapsedSec,
+    timedOut: Boolean(session.timedOut),
     totalQuestions,
     totalCorrect,
     accuracy,
@@ -833,6 +830,9 @@ function finalizeExam() {
   lastAttempt = attempt;
   curView = 'results';
   renderCurrent();
+  if (session.isRealExam && attempt.isFullTest) {
+    showSimulationScore(activeBox, attempt, computePartBreakdown(attempt, test), esc);
+  }
 }
 
 function computePartBreakdown(attempt, test) {
@@ -895,7 +895,7 @@ export function leaveEts() {
   if (!activeBox) return;
   if (curView === 'exam' && session && !session.isRealExam && !session.finalized && Object.keys(session.answers).length) {
     saveDraft();
-    appShowToast('Practice saved. Open ETS Tests to resume.');
+    appShowToast('Practice saved. Open Mock tests to resume.');
   }
   cleanupAll();
   detachObserver?.disconnect();
@@ -1754,19 +1754,8 @@ function renderDigitizedQuestionCard(q, partId, test, isReview, qData) {
   const userAns = session.answers[q] || '';
   const isFlagged = session.flags.has(q);
   const key = getOfficialKey(test, q);
-  const stemRaw = getQuestionStem(qData);
-
-  let stemHtml = '';
-  if (stemRaw) {
-    let formattedStem = esc(stemRaw);
-    if (partId === 5) {
-      const chosenText = userAns ? getOptionText(qData, userAns) : '';
-      const blankContent = chosenText ? esc(chosenText) : '&nbsp;';
-      const blankClass = chosenText ? 'ets-q-blank is-filled' : 'ets-q-blank';
-      formattedStem = formattedStem.replace(/(?:_{3,}|-{3,})/g, `<span class="${blankClass}" data-p5-blank="${q}">${blankContent}</span>`);
-    }
-    stemHtml = `<div class="ets-q-prompt">${formattedStem}</div>`;
-  }
+  const stem = partId === 5 ? '' : getQuestionStem(qData);
+  const stemHtml = stem ? `<div class="ets-q-prompt">${esc(stem)}</div>` : '';
 
   const showResult = isReview || Boolean(session && session.checkedQuestions && session.checkedQuestions.has(q));
 
@@ -1794,7 +1783,7 @@ function renderDigitizedQuestionCard(q, partId, test, isReview, qData) {
         if (struck) classes.push('is-struck');
       }
 
-      const displayText = optText ? esc(optText) : `Option ${opt}`;
+      const displayText = esc(optText);
 
       return `
         <div
@@ -1805,6 +1794,7 @@ function renderDigitizedQuestionCard(q, partId, test, isReview, qData) {
           <div
             class="ets-opt-choice"
             role="radio"
+            aria-disabled="${showResult}"
             tabindex="${showResult ? '-1' : '0'}"
             aria-checked="${userAns === opt}"
           >
@@ -1868,23 +1858,18 @@ function renderExamRoom(box) {
 
   const isReview = curView === 'review';
   const page = session.pages[session.pageIdx] || session.pages[0];
-  const partMeta = getPartMeta(page.part) || { id: page.part, section: page.part <= 4 ? 'L' : 'R', name: `Part ${page.part}`, title: '' };
+  const partMeta = getPartMeta(page.part);
 
   const hasImages = Array.isArray(page.images) && page.images.length > 0;
   const pageQuestions = getPageQuestions(page, session.questionSet);
-  const pageQSet = new Set(pageQuestions);
   const groupKey = getPageGroupKey(page);
   const content = session.content;
-
-
   const activePartIds = [...new Set(session.pages.map((p) => p.part))];
   const answeredCount = session.questionList.reduce(
     (sum, q) => sum + (session.answers[q] ? 1 : 0),
     0
   );
   const totalCount = session.questionList.length;
-
-  const allowPause = !isReview;
 
   const timerText = session.timerHidden
     ? '--:--'
@@ -1925,133 +1910,55 @@ function renderExamRoom(box) {
     `;
   };
 
-  // Determine whether current tab uses digitized CBT rendering or WebP fallback
+  // Use the shared two-pane layout when digitized material is available.
   let stageHtml = '';
   let showZoomControls = false;
 
-  if (page.part === 1) {
-    // Part 1: Big cropped photo + CBT radio options (A)-(D) + Review transcript
-    const q = pageQuestions[0];
-    const firstGroup = (page.groups || [])[0] || {};
-    const audioHtml = firstGroup.audio ? renderAudioBar(firstGroup.audio, 0) : '';
-    const cardHtml = q != null ? renderDigitizedQuestionCard(q, 1, test, isReview, null) : '';
-    const transcriptHtml = q != null ? renderReviewTranscript(1, q, test, q, content, isReview) : '';
-    stageHtml = `
-      <div class="ets-photo-stage">
-        <div class="ets-photo-frame">
-          <img
-            class="ets-page-img ets-photo-img"
-            src="${esc(page.images[0])}"
-            alt="${esc(page.label || 'Part 1 Question')}"
-            loading="eager"
-            decoding="async"
-            fetchpriority="high"
-            data-lightbox-idx="0"
-            title="Click to enlarge"
-          />
-        </div>
-        <div class="ets-photo-controls" style="display:flex;flex-direction:column;gap:12px">
-          ${audioHtml}
-          ${cardHtml}
-          ${transcriptHtml}
-        </div>
-      </div>
-    `;
-  } else if (page.part === 2) {
-    // Part 2: Focused CBT card + (A)-(C) + Review transcript
-    const q = pageQuestions[0];
-    const firstGroup = (page.groups || [])[0] || {};
-    const audioHtml = firstGroup.audio ? renderAudioBar(firstGroup.audio, 0) : '';
-    const cardHtml = q != null ? renderDigitizedQuestionCard(q, 2, test, isReview, null) : '';
-    const transcriptHtml = q != null ? renderReviewTranscript(2, q, test, q, content, isReview) : '';
-    stageHtml = `
-      <div class="ets-audio-only-stage">
-        <div class="ets-questions-card ets-audio-focus-card">
-          <div class="row between" style="padding-bottom:8px;border-bottom:1px solid var(--line)">
-            <div class="row" style="gap:8px">
-              <strong style="font-size:16px">Question ${q} (Q7–31)</strong>
-              <span class="hint">Part 2 · Question-Response</span>
-            </div>
-            <label class="row" style="gap:6px;font-size:12.5px;font-weight:600;cursor:pointer">
-              <input type="checkbox" id="ets-autonext-chk" ${session.autoNextAudio ? 'checked' : ''} style="accent-color:var(--accent)" />
-              <span>Auto-Next</span>
-            </label>
-          </div>
-          ${audioHtml}
-          ${cardHtml}
-          ${transcriptHtml}
-        </div>
-      </div>
-    `;
-  } else if ((page.part === 3 || page.part === 4) && pageQuestions.length > 0 && pageQuestions.every((q) => Boolean(getQuestionData(content, q)))) {
-    // Part 3 & 4 Digitized CBT
-    const firstGroup = (page.groups || [])[0] || {};
-    const audioHtml = firstGroup.audio ? renderAudioBar(firstGroup.audio, 0) : '';
-    const graphics = getGraphicImages(content, groupKey);
-    const qCardsHtml = pageQuestions
-      .map((q) => renderDigitizedQuestionCard(q, page.part, test, isReview, getQuestionData(content, q)))
-      .join('');
-    const transcriptHtml = renderReviewTranscript(page.part, groupKey, test, null, content, isReview);
+  const hasText = pageQuestions.every(q => getQuestionData(content, q));
+  const questionCards = () => pageQuestions.map(q =>
+    renderDigitizedQuestionCard(q, page.part, test, isReview, getQuestionData(content, q))
+  ).join('');
+  const split = material => `
+    <div class="cbt-stage">
+      <section class="cbt-material" id="ets-doc-pane" aria-label="Part ${page.part} material" tabindex="0">
+        <h2>${esc(prompts[page.part])}</h2>
+        ${material}
+      </section>
+      <section class="cbt-questions" id="ets-q-pane" aria-label="Questions">
+        <div class="cbt-items">${questionCards()}</div>
+      </section>
+    </div>`;
 
-    const hasGraphics = graphics.length > 0;
-    const trIsOpen = Boolean(transcriptHtml && session.transcriptOpen && session.transcriptOpen.has(String(groupKey)));
-    const graphicHtml = hasGraphics
-      ? graphics
-          .map(
-            (g) => `
-          <div class="ets-doc-card">
-            <img
-              class="ets-page-img"
-              src="${esc(g.src)}"
-              alt="${esc(g.caption || page.label)}"
-              loading="eager"
-              decoding="async"
-              data-lightbox-src="${esc(g.src)}"
-              title="Click to enlarge"
-            />
-            ${g.caption ? `<div class="hint" style="margin-top:6px;text-align:center">${esc(g.caption)}</div>` : ''}
-          </div>
-        `
-          )
-          .join('')
-      : '';
-
-    // Always render side-by-side split container when graphic or transcript exists;
-    // when no graphic and transcript is closed, .is-transcript-closed collapses to clean single-column
-    // and smoothly expands to 2-column side-by-side when user clicks Show Transcript (without stopping audio!).
-    if (hasGraphics || transcriptHtml) {
-      const closedCls = !hasGraphics && !trIsOpen ? 'is-transcript-closed' : '';
-      stageHtml = `
-        <div class="ets-cbt-split ets-listening-split ${closedCls}" data-listening-split="${esc(groupKey)}">
-          <div class="ets-doc-pane">
-            ${audioHtml}
-            ${graphicHtml}
-            ${transcriptHtml}
-          </div>
-          <div class="ets-q-pane">
-            ${qCardsHtml}
-          </div>
-        </div>
-      `;
-    } else {
-      stageHtml = `
-        <div class="ets-cbt-single-col">
-          ${audioHtml}
-          ${qCardsHtml}
-        </div>
-      `;
-    }
-  } else if (page.part === 5 && pageQuestions.length === 1 && getQuestionData(content, pageQuestions[0])) {
-    // Part 5 Digitized CBT
+  if (page.part <= 2 || (page.part <= 4 && hasText)) {
     const q = pageQuestions[0];
-    const qData = getQuestionData(content, q);
-    stageHtml = `
-      <div class="ets-cbt-single-col">
-        ${renderDigitizedQuestionCard(q, 5, test, isReview, qData)}
+    const { audio } = page.groups[0];
+    const graphic = page.part === 1
+      ? `<button type="button" class="practice-photo" data-lightbox-idx="0" aria-label="Enlarge photograph">${renderPhoto(page, q, esc)}</button>`
+      : getGraphicImages(content, groupKey).map(g => `
+        <img class="ets-page-img cbt-graphic" src="${esc(g.src)}" alt="${esc(g.caption || page.label)}"
+          data-lightbox-src="${esc(g.src)}" title="Click to enlarge">
+        ${g.caption ? `<p class="hint">${esc(g.caption)}</p>` : ''}`).join('');
+    stageHtml = split(`
+      <div class="practice-player">
+        ${audio ? renderAudioBar(audio, 0) : ''}
+        <div class="practice-player-tools">
+          <label class="ets-vol-wrap" title="Audio volume">${SVG.volume}
+            <input type="range" id="ets-vol" class="ets-vol-slider" min="0" max="1" step="0.05" value="${globalVolume.toFixed(2)}" aria-label="Audio volume">
+          </label>
+          ${page.part === 2 ? `<label class="practice-auto"><input type="checkbox" id="ets-autonext-chk" ${session.autoNextAudio ? 'checked' : ''}> Auto-next</label>` : ''}
+        </div>
       </div>
-    `;
-  } else if ((page.part === 6 || page.part === 7) && getPassageData(content, page, groupKey) && pageQuestions.every((q) => Boolean(getQuestionData(content, q)))) {
-    // Part 6 & 7 Digitized CBT 2-column split
+      ${graphic}
+      ${renderReviewTranscript(page.part, groupKey, test, page.part <= 2 ? q : null, content, isReview)}
+    `);
+  } else if (page.part === 5 && hasText) {
+    const q = pageQuestions[0];
+    const data = getQuestionData(content, q);
+    const chosen = getOptionText(data, session.answers[q]);
+    const blank = `<span class="ets-q-blank ${chosen ? 'is-filled' : ''}" data-p5-blank="${q}">${esc(chosen) || '&nbsp;'}</span>`;
+    const sentence = esc(getQuestionStem(data)).replace(/(?:_{3,}|-{3,})/g, () => blank);
+    stageHtml = split(`<p class="practice-sentence">${sentence}</p>`);
+  } else if (page.part >= 6 && getPassageData(content, page, groupKey) && hasText) {
     const passage = getPassageData(content, page, groupKey);
     const docs = passage.docs || [];
     const docTabsHtml =
@@ -2090,26 +1997,9 @@ function renderExamRoom(box) {
       .map((doc, idx) => renderDocCard(doc, idx, docs.length, page.part, content))
       .join('');
 
-    const qCardsHtml = pageQuestions
-      .map((q) => renderDigitizedQuestionCard(q, page.part, test, isReview, getQuestionData(content, q)))
-      .join('');
-
-    stageHtml = `
-      <div class="ets-cbt-split">
-        <div class="ets-doc-pane" id="ets-doc-pane">
-          ${toolbarHtml}
-          ${introHtml}
-          <div class="ets-doc-stack">
-            ${docsHtml}
-          </div>
-        </div>
-        <div class="ets-q-pane" id="ets-q-pane">
-          ${qCardsHtml}
-        </div>
-      </div>
-    `;
+    stageHtml = split(`${toolbarHtml}${introHtml}<div class="ets-doc-stack">${docsHtml}</div>`);
   } else {
-    // Fallback to WebP page image renderer (Tests 02-10 or if content module unavailable)
+    // Fall back to the scanned page when the text module is unavailable.
     showZoomControls = hasImages;
     const imgStyle = getZoomImgStyle(session.zoom);
     const groupsHtml = (page.groups || [])
@@ -2169,37 +2059,28 @@ function renderExamRoom(box) {
     `;
   }
 
-  const paletteHtml = renderPaletteContent(test, isReview, pageQSet);
   const isFirstPage = session.pageIdx <= 0;
   const isLastPage = session.pageIdx >= session.pages.length - 1;
-  const tabPositionLabel = `${page.label || `Part ${page.part}`} · Tab ${session.pageIdx + 1} / ${session.pages.length}`;
+  const range = pageQuestions.length > 1
+    ? `Questions ${pageQuestions[0]}–${pageQuestions.at(-1)}`
+    : `Question ${pageQuestions[0]}`;
 
-  const pauseBannerHtml = allowPause
+  const pauseBannerHtml = !isReview
     ? `
       <div id="ets-pause-banner" class="row between" style="padding:10px 14px;border-radius:var(--r);background:var(--warn-soft);border:1px solid var(--warn);${session.paused ? '' : 'display:none'}" ${session.paused ? '' : 'hidden'}>
-        <strong style="font-size:13.5px;color:var(--ink)">Exam is paused. Timer and audio are stopped.</strong>
+        <strong style="font-size:13.5px;color:var(--ink)">Practice paused. The timer and audio are stopped.</strong>
         <button type="button" class="btn primary" id="ets-resume-banner">Resume</button>
       </div>
     `
     : '';
 
   box.innerHTML = `
-    <div class="ets-exam-shell">
-      <div class="ets-wrap">
-        <div class="ets-exam-bar ets-cbt-bar">
-          <div class="ets-exam-bar-left">
-            <span class="ets-exam-title">${esc(test.title)}</span>
-            <span class="ets-test-badge ets-part-badge">Part ${page.part} · ${esc(partMeta.title)}</span>
-            <div class="seg seg-sm" role="navigation" aria-label="Jump to part">
-              ${partPillsHtml}
-            </div>
-          </div>
-
-          <div class="ets-exam-bar-right">
-            <label class="ets-vol-wrap" title="Audio volume">
-              <span class="ets-vol-icon">${SVG.volume}</span>
-              <input type="range" id="ets-vol" class="ets-vol-slider" min="0" max="1" step="0.05" value="${globalVolume.toFixed(2)}" aria-label="Audio volume" />
-            </label>
+    <div class="ets-exam-shell ets-practice">
+      <header class="cbt-top ets-exam-bar">
+        <div class="practice-brand">${brand}<span>${isReview ? 'Review' : 'Practice'} · Test ${String(test.num).padStart(2, '0')}</span></div>
+        <h1 title="${esc(test.title)} · ${esc(partMeta?.title || '')}">Part ${page.part} · ${range}</h1>
+        <div class="practice-tools">
+            <span class="cbt-count" id="ets-progress-text" title="Answered questions">${answeredCount}/${totalCount}</span>
             <div class="ets-timer ${timerClass} ${session.timerHidden ? 'is-hidden-time' : ''}" aria-label="Exam timer">
               ${SVG.clock}
               <span data-timer-val>${esc(timerText)}</span>
@@ -2210,38 +2091,23 @@ function renderExamRoom(box) {
               }
             </div>
             ${
-              allowPause
+              !isReview
                 ? `<button type="button" class="btn ghost" id="ets-pause-toggle">${session.paused ? 'Resume' : 'Pause'}</button>`
                 : ''
             }
-            <span class="hint" id="ets-progress-text" style="font-weight:700;font-variant-numeric:tabular-nums">${answeredCount}/${totalCount}</span>
-            <button type="button" class="btn ghost hl-toggle-btn ${window.toeicHighlight && window.toeicHighlight.isEnabled() ? 'is-active' : ''}" id="ets-hl-mode-btn" aria-pressed="${Boolean(window.toeicHighlight && window.toeicHighlight.isEnabled())}" title="Highlight Mode (Alt+H)">
-              ${SVG.highlighter}
-              <span>Highlight</span>
-            </button>
-            <button type="button" class="btn ghost ets-cbt-palette-btn" id="ets-palette-toggle" aria-expanded="${session.paletteOpen}" aria-label="Toggle Questions">
-              ${SVG.grid}
-              <span>Questions</span>
-            </button>
             ${
               isReview
                 ? `<button type="button" class="btn primary" id="ets-back-results">Results</button>`
                 : `<button type="button" class="btn primary" id="ets-submit-btn">Submit</button>`
             }
             <button type="button" class="btn ghost" id="ets-exit-btn">Exit</button>
-          </div>
         </div>
+      </header>
+      ${pauseBannerHtml}
+      ${stageHtml}
 
-        ${pauseBannerHtml}
-
-        <div class="ets-workspace ${session.paletteOpen ? '' : 'is-palette-hidden'}" id="ets-workspace">
-          <div class="ets-main-pane">
-            <div class="row between">
-              <div class="row" style="gap:10px">
-                <strong style="font-size:15.5px">${esc(page.label || `Part ${page.part}`)}</strong>
-                <span class="hint">Tab ${session.pageIdx + 1} / ${session.pages.length}</span>
-              </div>
-              <div class="row" style="gap:10px">
+      <footer class="practice-nav">
+        <nav class="seg seg-sm" aria-label="Jump to part">${partPillsHtml}</nav>
                 ${
                   showZoomControls
                     ? `
@@ -2260,36 +2126,28 @@ function renderExamRoom(box) {
                 `
                     : ''
                 }
-              </div>
-            </div>
 
-            ${stageHtml}
+        <div class="practice-actions">
+            <button type="button" class="btn ghost hl-toggle-btn ${window.toeicHighlight && window.toeicHighlight.isEnabled() ? 'is-active' : ''}" id="ets-hl-mode-btn" aria-label="Highlight" aria-pressed="${Boolean(window.toeicHighlight && window.toeicHighlight.isEnabled())}" title="Highlight Mode (Alt+H)">
+              ${SVG.highlighter}
+              <span>Highlight</span>
+            </button>
 
-              <div class="ets-tab-footer row between" style="padding-top:6px">
-                <button type="button" class="btn ghost" id="ets-prev-page" ${isFirstPage ? 'disabled' : ''}>
-                  &larr; Previous
-                </button>
-                <div class="row" style="gap:10px">
-                  <span class="hint">${esc(tabPositionLabel)}</span>
-                  ${
-                    !isReview
-                      ? `<button type="button" class="btn" id="ets-check-tab">${pageQuestions.length > 1 ? 'Check Answers' : 'Check Answer'}</button>`
-                      : ''
-                  }
-                </div>
-                ${
-                  isLastPage
-                    ? isReview
-                      ? `<button type="button" class="btn primary" id="ets-last-results">Back to Results</button>`
-                      : `<button type="button" class="btn primary" id="ets-last-submit">Submit Exam</button>`
-                    : `<button type="button" class="btn primary" id="ets-next-page">Next &rarr;</button>`
-                }
-              </div>
-          </div>
-
-          <aside class="ets-palette-pane ${session.paletteOpen ? 'is-open' : ''}" id="ets-palette-pane" aria-label="Questions">
+          <button type="button" class="btn ghost" id="ets-palette-toggle" aria-haspopup="dialog" aria-label="Questions" title="Questions">
+            ${SVG.grid}<span>Questions</span>
+          </button>
+          ${!isReview ? `<button type="button" class="btn" id="ets-check-tab">Check<span> ${pageQuestions.length > 1 ? 'answers' : 'answer'}</span></button>` : ''}
+          <button type="button" class="btn ghost" id="ets-prev-page" ${isFirstPage ? 'disabled' : ''}>Back</button>
+          ${isLastPage
+            ? isReview
+              ? '<button type="button" class="btn primary" id="ets-last-results">Results</button>'
+              : '<button type="button" class="btn primary" id="ets-last-submit">Submit</button>'
+            : '<button type="button" class="btn primary" id="ets-next-page">Next &rarr;</button>'}
+        </div>
+      </footer>
+      <dialog class="practice-palette" id="ets-palette-pane" aria-labelledby="ets-palette-title">
             <div class="ets-palette-head">
-              <strong style="font-size:13px">Questions</strong>
+              <strong id="ets-palette-title">Questions</strong>
               <button type="button" class="btn ghost" id="ets-palette-close" aria-label="Close navigator" style="padding:4px 6px;min-height:auto">
                 ${SVG.close}
               </button>
@@ -2313,13 +2171,13 @@ function renderExamRoom(box) {
             `
                 : ''
             }
-            <div id="ets-palette-body" style="display:flex;flex-direction:column;gap:8px">
-              ${paletteHtml}
+            <p id="ets-palette-note" hidden></p>
+            <div id="ets-palette-body"></div>
+            <div id="ets-finish-actions" hidden>
+              <button type="button" class="btn ghost" id="ets-continue">Continue practice</button>
+              <button type="button" class="btn primary" id="ets-finish">Finish practice</button>
             </div>
-          </aside>
-        </div>
-        <div class="ets-palette-backdrop ${session.paletteOpen ? 'is-open' : ''}" id="ets-palette-backdrop" aria-hidden="true"></div>
-      </div>
+      </dialog>
     </div>
   `;
 
@@ -2394,13 +2252,14 @@ function renderQuestionRow(q, partId, test, isReview) {
   `;
 }
 
-function renderPaletteContent(test, isReview, pageQSet) {
+function renderPaletteContent(test, isReview, pageQSet, pendingOnly = false) {
   const sections = [];
 
   etsParts.forEach((part) => {
     const qs = [];
     for (let q = part.from; q <= part.to; q++) {
       if (!session.questionSet.has(q)) continue;
+      if (pendingOnly && session.answers[q] && !session.flags.has(q)) continue;
       if (isReview && session.reviewFilter !== 'all') {
         const userAns = session.answers[q] || '';
         const key = getOfficialKey(test, q);
@@ -2412,7 +2271,6 @@ function renderPaletteContent(test, isReview, pageQSet) {
     }
 
     if (!qs.length) return;
-
 
     const btnsHtml = qs
       .map((q) => {
@@ -2438,12 +2296,13 @@ function renderPaletteContent(test, isReview, pageQSet) {
 
     sections.push(`
       <div style="display:flex;flex-direction:column;gap:4px">
-        <span class="ets-palette-part-title">P${part.id}</span>
+        <span class="ets-palette-part-title">Part ${part.id} · ${esc(part.title)}</span>
         <div class="ets-palette-grid">${btnsHtml}</div>
       </div>
     `);
   });
 
+  if (pendingOnly && !sections.length) return '';
   if (!sections.length) {
     return `<p class="hint" style="margin:6px 0">No questions match this filter.</p>`;
   }
@@ -2642,39 +2501,46 @@ function bindExamRoomEvents(box, test, page, isReview, pageQuestions) {
   box.querySelector('#ets-pause-toggle')?.addEventListener('click', togglePause);
   box.querySelector('#ets-resume-banner')?.addEventListener('click', togglePause);
 
-  // Questions Palette toggle (works on BOTH desktop and mobile)
-  const setPaletteOpen = (open) => {
-    session.paletteOpen = open;
-    box.querySelector('#ets-palette-pane')?.classList.toggle('is-open', open);
-    box.querySelector('#ets-palette-backdrop')?.classList.toggle('is-open', open);
-    box.querySelector('#ets-workspace')?.classList.toggle('is-palette-hidden', !open);
-    box.querySelector('#ets-palette-toggle')?.setAttribute('aria-expanded', String(open));
+  const palette = box.querySelector('#ets-palette-pane');
+  const setPaletteOpen = (open, submitting = false) => {
+    if (open) {
+      const note = palette.querySelector('#ets-palette-note');
+      const body = palette.querySelector('#ets-palette-body');
+      palette.querySelector('#ets-palette-title').textContent = submitting ? 'Submit practice?' : 'Questions';
+      palette.querySelector('#ets-finish-actions').hidden = !submitting;
+      note.hidden = !submitting;
+      if (submitting) {
+        const missing = session.questionList.filter(q => !session.answers[q]).length;
+        note.textContent = `${missing} unanswered · ${session.flags.size} flagged. ` +
+          (missing || session.flags.size ? 'Select a question to review it before submitting.' : 'All questions answered.');
+      }
+      body.innerHTML = renderPaletteContent(test, isReview, new Set(pageQuestions), submitting);
+      bindPaletteJumpButtons(palette, setPaletteOpen);
+      palette.showModal();
+      palette.scrollTop = 0;
+      if (!submitting && !isReview) palette.querySelector('.is-current')?.scrollIntoView({ block: 'center' });
+    } else {
+      palette.close();
+    }
   };
-  box.querySelector('#ets-palette-toggle')?.addEventListener('click', () => {
-    setPaletteOpen(!session.paletteOpen);
+  box.querySelector('#ets-palette-toggle').addEventListener('click', () => setPaletteOpen(true));
+  box.querySelector('#ets-palette-close').addEventListener('click', () => setPaletteOpen(false));
+  palette.addEventListener('click', event => {
+    if (event.target !== palette) return;
+    const rect = palette.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) {
+      setPaletteOpen(false);
+    }
   });
-  box.querySelector('#ets-palette-close')?.addEventListener('click', () => setPaletteOpen(false));
-  box.querySelector('#ets-palette-backdrop')?.addEventListener('click', () => setPaletteOpen(false));
 
   // Submit / Results / Exit
-  const handleSubmit = async () => {
-    const unanswered = session.questionList.reduce(
-      (sum, q) => sum + (session.answers[q] ? 0 : 1),
-      0
-    );
-    const msg =
-      unanswered > 0
-        ? `You have ${unanswered} unanswered question${unanswered === 1 ? '' : 's'}. Submit exam now?`
-        : 'All questions are answered. Submit exam and view your ETS score?';
-    const ok = await askConfirm({
-      title: 'Submit Exam',
-      message: msg,
-      confirmText: 'Submit Exam',
-      cancelText: 'Continue Exam',
-    });
-    if (ok && session && !session.finalized && curView === 'exam') finalizeExam();
-  };
-
+  const handleSubmit = () => setPaletteOpen(true, true);
+  palette.querySelector('#ets-continue').addEventListener('click', () => setPaletteOpen(false));
+  palette.querySelector('#ets-finish').addEventListener('click', () => {
+    if (isReview || curView !== 'exam' || !session || session.finalized) return;
+    setPaletteOpen(false);
+    finalizeExam();
+  });
   box.querySelector('#ets-submit-btn')?.addEventListener('click', handleSubmit);
   box.querySelector('#ets-last-submit')?.addEventListener('click', handleSubmit);
 
@@ -2689,8 +2555,8 @@ function bindExamRoomEvents(box, test, page, isReview, pageQuestions) {
   box.querySelector('#ets-exit-btn')?.addEventListener('click', async () => {
     if (!isReview) {
       const ok = await askConfirm({
-        title: 'Exit Exam',
-        message: 'Your answers are saved on this device. You can resume from the ETS Tests page.',
+        title: 'Exit practice?',
+        message: 'Your answers are saved on this device. You can resume from Mock tests.',
         confirmText: 'Save & Exit',
         cancelText: 'Stay',
       });
@@ -2748,7 +2614,7 @@ function bindExamRoomEvents(box, test, page, isReview, pageQuestions) {
   }
 
   // Image click -> full-screen zoom lightbox
-  box.querySelectorAll('.ets-page-img').forEach((img) => {
+  box.querySelectorAll('.ets-page-img, .practice-photo').forEach((img) => {
     img.addEventListener('click', () => {
       const directSrc = img.getAttribute('data-lightbox-src');
       if (directSrc) {
@@ -2805,10 +2671,6 @@ function bindExamRoomEvents(box, test, page, isReview, pageQuestions) {
       if (boxEl) boxEl.classList.toggle('is-open', nowOpen);
       if (bodyEl) bodyEl.hidden = !nowOpen;
       if (cluesBtn) cluesBtn.hidden = !nowOpen;
-      const splitEl = box.querySelector(`[data-listening-split="${key}"]`);
-      if (splitEl && !splitEl.querySelector('.ets-doc-card')) {
-        splitEl.classList.toggle('is-transcript-closed', !nowOpen);
-      }
       btn.textContent = nowOpen ? 'Hide Transcript' : 'Show Transcript';
     });
   });
@@ -2838,8 +2700,16 @@ function bindExamRoomEvents(box, test, page, isReview, pageQuestions) {
       });
 
       el.addEventListener('keydown', (e) => {
-        if (e.target.closest('[data-strike-q]')) return;
-        if (e.key === 'Enter' || e.key === ' ') {
+        if (session.checkedQuestions.has(q) || e.target.closest('[data-strike-q]')) return;
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+          e.preventDefault();
+          e.stopPropagation();
+          const choices = Array.from(el.closest('.ets-opt-list').querySelectorAll('[role="radio"]'));
+          const delta = e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 1;
+          const next = choices[(choices.indexOf(e.target) + delta + choices.length) % choices.length];
+          next.focus();
+          next.click();
+        } else if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           selectAnswer(box, q, opt);
         }
@@ -2922,6 +2792,7 @@ function bindExamRoomEvents(box, test, page, isReview, pageQuestions) {
             el.classList.toggle('is-wrong', userAns === opt && opt !== key);
             const choice = el.querySelector('.ets-opt-choice') || el;
             choice.setAttribute('tabindex', '-1');
+            choice.setAttribute('aria-disabled', 'true');
           });
           card.querySelectorAll('.ets-strike-btn').forEach((sBtn) => sBtn.remove());
         }
@@ -2984,17 +2855,13 @@ function bindExamRoomEvents(box, test, page, isReview, pageQuestions) {
     });
   }
 
-  bindPaletteJumpButtons(box, setPaletteOpen);
   bindAudioBars(box, page);
 
   // Keyboard shortcuts
   unbindExamKeyboard();
   examKeyHandler = (e) => {
     if (lightboxEl || !session || (curView !== 'exam' && curView !== 'review')) return;
-    if (e.key === 'Escape' && session.paletteOpen && typeof window !== 'undefined' && window.innerWidth < 1024) {
-      setPaletteOpen(false);
-      return;
-    }
+    if (palette.open || document.querySelector('#modal-container:not([hidden])')) return;
     if (e.altKey || e.ctrlKey || e.metaKey) return;
 
     const active = document.activeElement;
@@ -3055,9 +2922,7 @@ function bindPaletteJumpButtons(box, setPaletteOpen) {
       );
       if (targetPageIdx < 0) return;
 
-      if (typeof window !== 'undefined' && window.innerWidth < 1024 && session.paletteOpen) {
-        setPaletteOpen(false);
-      }
+      setPaletteOpen(false);
 
       if (targetPageIdx !== session.pageIdx) {
         navigateToPage(box, targetPageIdx, false);
@@ -3148,7 +3013,8 @@ function bindAudioBars(box, page) {
       }
 
       // Practice Mode Part 2 Auto-Next Audio
-      if (page.part === 2 && session && session.autoNextAudio && !session.paused) {
+      if (page.part === 2 && bar.isConnected && session && session.autoNextAudio && !session.paused &&
+          !box.querySelector('.practice-palette[open]') && !document.querySelector('#modal-container:not([hidden])')) {
         const curIdx = bars.indexOf(bar);
         const nextBar = curIdx >= 0 ? bars[curIdx + 1] : null;
         if (nextBar && nextBar.isConnected) {
@@ -3173,7 +3039,7 @@ function bindAudioBars(box, page) {
         activeAudio = null;
         activeAudioBarEl = null;
       }
-      appShowToast('Audio track could not be loaded.');
+      if (bar.isConnected) appShowToast('Audio track could not be loaded.');
     });
 
     audioMap.set(bar, audio);
@@ -3182,6 +3048,7 @@ function bindAudioBars(box, page) {
 
   // Practice / Review Mode full controls
   bars.forEach((bar) => {
+    getOrCreateAudio(bar);
     const toggleBtn = bar.querySelector('[data-audio-toggle]');
     const range = bar.querySelector('[data-audio-range]');
     const speedBtn = bar.querySelector('[data-audio-speed]');

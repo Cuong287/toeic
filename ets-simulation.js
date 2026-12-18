@@ -33,6 +33,41 @@ export function renderPhoto(page, key, esc) {
   </div>`;
 }
 
+// On phones each pane keeps its own scroll position. Both stay in the DOM
+// so changing views preserves answers, selection and passage highlights.
+export function setReadingPane(stage, pane) {
+  const toggle = stage?.querySelector('.cbt-switch');
+  if (!toggle) return;
+  stage.dataset.pane = pane;
+  toggle.querySelectorAll('button').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.pane === pane));
+  });
+}
+
+export function prepareStage(stage, part, questions, jumpTo) {
+  if (!stage) return;
+  stage.dataset.part = part;
+  delete stage.dataset.pane;
+  if (part < 6) return;
+  const toggle = document.createElement('div');
+  toggle.className = 'cbt-switch';
+  toggle.setAttribute('role', 'group');
+  toggle.setAttribute('aria-label', 'Reading view');
+  toggle.innerHTML = `<button type="button" data-pane="material">Passage</button>
+    <button type="button" data-pane="questions">Questions (${questions.length})</button>`;
+  stage.prepend(toggle);
+  toggle.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (button) setReadingPane(stage, button.dataset.pane);
+  });
+  setReadingPane(stage, jumpTo ? 'questions' : 'material');
+}
+
+export function shortHeading(part, questions) {
+  const range = questions.length > 1 ? `${questions[0]}–${questions.at(-1)}` : questions[0];
+  return `<span class="cbt-compact">Part ${part} · Q${range}</span>`;
+}
+
 export function createSimulation({
   session, test, esc, formatTimer, getOptionsForPart, getQuestionData, getOptionText,
   getQuestionStem, getPageGroupKey, getPageQuestions, getPassageData, getGraphicImages,
@@ -109,16 +144,16 @@ export function createSimulation({
       <header class="cbt-top">${brand}<h1>Listening &amp; Reading</h1></header>
       <section class="cbt-check">
         <p>${esc(test.title)}</p>
-        <h2>Testing the Volume</h2>
-        <p>Put on your headphones. Play the sample and adjust the volume until you can hear the voice clearly.</p>
+        <h2>Volume check</h2>
+        <p>Adjust the volume until you hear the sample clearly.</p>
         <div class="cbt-sample">
           <button data-action="sample" autofocus>Play sample</button>${slider()}
         </div>
         <div role="alert" class="cbt-error"></div>
         <h3>Before you begin</h3>
-        <p><b>Listening</b> · 100 questions. Recordings play once. Select each answer before the screen changes.</p>
-        <p><b>Reading</b> · 100 questions. You have 75 minutes to answer, mark and review questions.</p>
-        <p>Select <b>Start Test</b> to hear the directions. The test cannot be paused.</p>
+        <p><b>Listening</b> · 100 questions. Answer before each recording ends. No replays.</p>
+        <p><b>Reading</b> · 75 minutes to answer and review 100 questions.</p>
+        <p>You cannot pause once the test begins.</p>
         <div class="cbt-actions"><button data-action="exit" class="outline">Back</button>
           <button data-action="start" ${audio.volume ? '' : 'disabled'}>Start Test</button></div>
       </section>`;
@@ -162,8 +197,8 @@ export function createSimulation({
       </header>
       <div class="cbt-stage"></div>
       <footer class="cbt-nav" hidden>
-        <label><input type="checkbox" name="mark"> Mark item for review <span></span></label>
-        <button data-action="review" aria-label="Review" title="Review">${icon('review')}</button>
+        <label><input type="checkbox" name="mark"><span class="cbt-wide">Mark item for review</span><span class="cbt-compact">Mark</span> <span class="cbt-mark-number"></span></label>
+        <button data-action="review" aria-label="Review" title="Review">${icon('review')}<span class="cbt-compact">Review</span></button>
         <button data-action="back" aria-label="Back" title="Back">${icon('back')}</button>
         <button data-action="next" aria-label="Next" title="Next">${icon('next')}</button>
       </footer>
@@ -186,8 +221,7 @@ export function createSimulation({
       <div class="cbt-status" role="status"></div>
       ${part === 5 && page === pages[firstReading] ? `<div class="cbt-reading-note">
         <h3>Reading test</h3>
-        <p>You have 75 minutes for Parts 5, 6 and 7. You may change answers in this section at any time before submitting.</p>
-        <p>Use <b>Mark item for review</b> to flag a question. Select ${icon('review')} <b>Review</b> to return to it.</p>
+        <p>You have 75 minutes for Parts 5–7. Mark questions to revisit them in <b>Review</b> before you submit.</p>
       </div>` : ''}
       ${part === 1 ? renderPhoto(page, key, esc) : graphics.map(img => `<img class="cbt-graphic" src="${esc(img.src)}"
         alt="Graphic for questions ${key}">`).join('')}
@@ -199,7 +233,7 @@ export function createSimulation({
     const data = getQuestionData(content, q);
     const prompt = part <= 2 || part === 6 ? `Question ${q}` : getQuestionStem(data);
     return `<fieldset data-question="${q}" tabindex="-1">
-      <legend>${q}. ${esc(prompt)}</legend>
+      <legend>${part > 2 && part !== 6 ? `${q}. ` : ''}${esc(prompt)}</legend>
       ${getOptionsForPart(part).map(opt => `
         <label class="cbt-option"><input type="radio" name="q${q}" value="${opt}" ${answers[q] === opt ? 'checked' : ''}>
           <span>(${opt}) ${part <= 2 ? '' : esc(getOptionText(data, opt))}</span></label>`).join('')}
@@ -210,7 +244,7 @@ export function createSimulation({
     activeQuestion = q;
     if (!readingDeadline) return;
     find('[name="mark"]').checked = flags.has(q);
-    find('.cbt-nav label span').textContent = `(${q})`;
+    find('.cbt-mark-number').textContent = `(${q})`;
     room.querySelectorAll('[data-question]').forEach(el => {
       el.classList.toggle('active', Number(el.dataset.question) === q);
       el.classList.toggle('marked', flags.has(Number(el.dataset.question)));
@@ -245,14 +279,18 @@ export function createSimulation({
     tick();
     if (disposed) return;
     const range = questions.length > 1 ? `Questions ${questions[0]} – ${questions.at(-1)}` : `Question ${questions[0]}`;
-    find('h1').textContent = `${listening ? 'Listening' : 'Reading'}: ${range} of 200`;
+    find('h1').innerHTML = `<span class="cbt-wide">${listening ? 'Listening' : 'Reading'}: ${range} of 200</span>${shortHeading(part, questions)}`;
+    if (!listening) closeVolume();
+    find('[data-action="volume"]').hidden = !listening;
     find('.cbt-count').textContent = `${answered()}/200`;
     find('.cbt-stage').innerHTML = `
       <section class="cbt-material" tabindex="0" aria-label="Part ${part} material">${renderMaterial(currentPage)}</section>
       <section class="cbt-questions" aria-label="Questions">
-        <h2>Question</h2><div class="cbt-items">${questions.map(q => renderQuestion(q, part)).join('')}</div>
+        <h2 class="cbt-wide">Question</h2><div class="cbt-items">${questions.map(q => renderQuestion(q, part)).join('')}</div>
       </section>`;
-    find('.cbt-stage').scrollTop = 0;
+    const stage = find('.cbt-stage');
+    stage.scrollTop = 0;
+    prepareStage(stage, part, questions, jumpTo);
     find('.cbt-nav').hidden = listening;
     find('[data-action="back"]').disabled = index <= firstReading;
     find('[data-action="next"]').disabled = index === pages.length - 1;
@@ -267,8 +305,10 @@ export function createSimulation({
     }
     if (!popup.open && find('.cbt-volume').hidden) {
       const target = find(`[data-question="${activeQuestion}"]`);
-      target.focus({ preventScroll: true });
-      if (jumpTo) target.scrollIntoView({ block: 'start' });
+      if (target.getClientRects().length) {
+        target.focus({ preventScroll: true });
+        if (jumpTo) target.scrollIntoView({ block: 'start' });
+      }
     }
     if (listening) {
       // Each recording already includes the spoken lead-in and the answer interval.
@@ -291,6 +331,7 @@ export function createSimulation({
     }
     // Directions play on a separate screen. The next set of questions stays hidden.
     find('h1').textContent = `Listening: Part ${part}`;
+    delete find('.cbt-stage').dataset.part;
     find('.cbt-count').textContent = `${answered()}/200`;
     find('.cbt-stage').innerHTML = `
       <section class="cbt-directions" tabindex="-1">

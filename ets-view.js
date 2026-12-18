@@ -1,10 +1,10 @@
 // ETS 2026 practice, computer-based simulations and results.
-import { brand, prompts, renderPhoto, createSimulation, showSimulationScore } from './ets-simulation.js?v=86';
+import { prepareStage, setReadingPane, shortHeading, brand, prompts, renderPhoto, createSimulation, showSimulationScore } from './ets-simulation.js?v=87';
 
 import {
   loadTestContent as defaultLoadTestContent,
   ETS_PART_DIRECTIONS as defaultPartDirections,
-} from './ets-data.js?v=86';
+} from './ets-data.js?v=87';
 
 const HISTORY_KEY = 'ets2026_history';
 const DRAFT_KEY = 'ets2026_draft';
@@ -978,8 +978,9 @@ function renderCatalog(box) {
     const best = bestScaled != null ? `${bestScaled} / 990` : `${bestAccuracy}%`;
     return `
       <button type="button" class="cbt-test" data-open-test="${esc(test.id)}" ${ready ? '' : 'disabled'}>
-        <span>${esc(test.title)}</span>
-        <small>${!ready ? 'Coming soon' : count ? `Best ${best}` : 'Not attempted'}</small>
+        <span class="cbt-wide">${esc(test.title)}</span>
+        <span class="cbt-compact">Test ${String(test.num).padStart(2, '0')}</span>
+        <small class="${ready && !count ? 'cbt-wide' : ''}">${!ready ? 'Coming soon' : count ? `Best ${best}` : 'Not attempted'}</small>
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg>
       </button>`;
   }).join('');
@@ -1024,7 +1025,7 @@ function renderCatalog(box) {
     <div class="ets-wrap">
       <header class="mod-head"><div class="mod-title"><div>
         <h1>ETS 2026 Tests</h1>
-        <p>Take a full test under exam conditions or practice by part</p>
+        <p>Take a full test or practice by part.</p>
       </div></div></header>
       ${draftHtml}
       <div class="cbt-test-list">
@@ -1138,21 +1139,21 @@ function renderSetup(box, test) {
       <div><strong>Listening</strong><span>100 questions · About 45 minutes</span>
         <p>Each recording plays once. Questions advance automatically.</p></div>
       <div><strong>Reading</strong><span>100 questions · 75 minutes</span>
-        <p>Move between questions, mark items for review and submit before time runs out.</p></div>
+        <p>You can mark questions and change answers before submitting.</p></div>
     </div>
   `;
 
   const scopeButtons = [
-    { id: 'full', label: 'Full Test (200 Qs)' },
-    { id: 'listening', label: 'Listening (100 Qs)' },
-    { id: 'reading', label: 'Reading (100 Qs)' },
+    { id: 'full', label: 'Full Test', count: 200 },
+    { id: 'listening', label: 'Listening', count: 100 },
+    { id: 'reading', label: 'Reading', count: 100 },
     { id: 'parts', label: 'Practice by Parts' },
   ]
     .map((m) => {
       const on = setupState.scope === m.id;
       return `
         <button type="button" class="${on ? 'active' : ''}" aria-pressed="${on}" data-setup-scope="${m.id}">
-          ${esc(m.label)}
+          ${esc(m.label)}${m.count ? `<span class="cbt-wide"> (${m.count} Qs)</span>` : ''}
         </button>
       `;
     })
@@ -1177,7 +1178,7 @@ function renderSetup(box, test) {
               return `
                 <label class="ets-part-pick ${checked ? 'is-checked' : ''}">
                   <input type="checkbox" data-toggle-part="${p.id}" ${checked ? 'checked' : ''} />
-                  <span style="display:flex;flex-direction:column;gap:2px">
+                  <span class="ets-part-details">
                     <strong style="font-size:13.5px">${esc(p.name)} (${p.count})</strong>
                     <span class="hint" style="font-size:12px">${esc(p.title)}</span>
                   </span>
@@ -1415,7 +1416,7 @@ function getBlankPillText(qNum, content) {
 }
 
 function renderPart6BlankPill(qNum, content) {
-  if (session?.isRealExam) return `<b>---[${qNum}]---</b>`;
+  if (session?.isRealExam) return `<b class="cbt-blank">---[${qNum}]---</b>`;
   const ans = session && session.answers ? session.answers[qNum] : '';
   const filledClass = ans ? 'is-filled' : '';
   const label = getBlankPillText(qNum, content);
@@ -1921,7 +1922,7 @@ function renderExamRoom(box) {
   const split = material => `
     <div class="cbt-stage">
       <section class="cbt-material" id="ets-doc-pane" aria-label="Part ${page.part} material" tabindex="0">
-        <h2>${esc(prompts[page.part])}</h2>
+        <h2>${page.part === 1 ? 'Choose the best description.' : esc(prompts[page.part])}</h2>
         ${material}
       </section>
       <section class="cbt-questions" id="ets-q-pane" aria-label="Questions">
@@ -2078,7 +2079,9 @@ function renderExamRoom(box) {
     <div class="ets-exam-shell ets-practice">
       <header class="cbt-top ets-exam-bar">
         <div class="practice-brand">${brand}<span>${isReview ? 'Review' : 'Practice'} · Test ${String(test.num).padStart(2, '0')}</span></div>
-        <h1 title="${esc(test.title)} · ${esc(partMeta?.title || '')}">Part ${page.part} · ${range}</h1>
+        <h1 title="${esc(test.title)} · ${esc(partMeta?.title || '')}">
+          <span class="cbt-wide">Part ${page.part} · ${range}</span>${shortHeading(page.part, pageQuestions)}
+        </h1>
         <div class="practice-tools">
             <span class="cbt-count" id="ets-progress-text" title="Answered questions">${answeredCount}/${totalCount}</span>
             <div class="ets-timer ${timerClass} ${session.timerHidden ? 'is-hidden-time' : ''}" aria-label="Exam timer">
@@ -2101,6 +2104,11 @@ function renderExamRoom(box) {
                 : `<button type="button" class="btn primary" id="ets-submit-btn">Submit</button>`
             }
             <button type="button" class="btn ghost" id="ets-exit-btn">Exit</button>
+            <button type="button" class="btn ghost" id="practice-more-toggle" aria-haspopup="dialog" aria-label="More tools">
+              <svg width="21" height="20" viewBox="0 0 21 20" fill="currentColor" aria-hidden="true">
+                <circle cx="4" cy="10" r="2"/><circle cx="10.5" cy="10" r="2"/><circle cx="17" cy="10" r="2"/>
+              </svg>
+            </button>
         </div>
       </header>
       ${pauseBannerHtml}
@@ -2133,8 +2141,8 @@ function renderExamRoom(box) {
               <span>Highlight</span>
             </button>
 
-          <button type="button" class="btn ghost" id="ets-palette-toggle" aria-haspopup="dialog" aria-label="Questions" title="Questions">
-            ${SVG.grid}<span>Questions</span>
+          <button type="button" class="btn ghost" id="ets-palette-toggle" aria-haspopup="dialog" aria-label="All questions" title="All questions">
+            ${SVG.grid}<span>All questions</span>
           </button>
           ${!isReview ? `<button type="button" class="btn" id="ets-check-tab">Check<span> ${pageQuestions.length > 1 ? 'answers' : 'answer'}</span></button>` : ''}
           <button type="button" class="btn ghost" id="ets-prev-page" ${isFirstPage ? 'disabled' : ''}>Back</button>
@@ -2145,6 +2153,13 @@ function renderExamRoom(box) {
             : '<button type="button" class="btn primary" id="ets-next-page">Next &rarr;</button>'}
         </div>
       </footer>
+      <dialog class="practice-more" aria-labelledby="practice-more-title">
+        <div class="ets-palette-head">
+          <strong id="practice-more-title">${isReview ? 'Review' : 'Practice'} tools</strong>
+          <button type="button" class="btn ghost" aria-label="Close tools">${SVG.close}</button>
+        </div>
+        <div class="practice-options"></div>
+      </dialog>
       <dialog class="practice-palette" id="ets-palette-pane" aria-labelledby="ets-palette-title">
             <div class="ets-palette-head">
               <strong id="ets-palette-title">Questions</strong>
@@ -2181,7 +2196,9 @@ function renderExamRoom(box) {
     </div>
   `;
 
+  prepareStage(box.querySelector('.cbt-stage'), page.part, pageQuestions);
   bindExamRoomEvents(box, test, page, isReview, pageQuestions);
+  bindPracticeTools(box);
   window.toeicHighlight?.updateCount();
 }
 
@@ -2452,6 +2469,34 @@ function navigateToPage(box, targetIdx, triggerAutoPlay = false) {
 // Exam Room Event Binding
 // ============================================================================
 
+// Reuse the desktop controls and their handlers while the mobile menu is open.
+function bindPracticeTools(box) {
+  const dialog = box.querySelector('.practice-more');
+  const options = dialog.querySelector('.practice-options');
+  const positions = new Map();
+  box.querySelector('#practice-more-toggle').addEventListener('click', () => {
+    for (const selector of ['#ets-progress-text', '.practice-nav nav', '#ets-zoom-seg',
+      '.practice-player-tools .ets-vol-wrap', '#ets-timer-toggle', '#ets-hl-mode-btn', '#ets-exit-btn']) {
+      const control = box.querySelector(selector);
+      if (!control) continue;
+      const marker = document.createComment(selector);
+      control.before(marker);
+      positions.set(control, marker);
+      options.append(control);
+    }
+    dialog.showModal();
+  });
+  dialog.addEventListener('close', () => {
+    positions.forEach((marker, control) => marker.replaceWith(control));
+    positions.clear();
+  });
+  dialog.addEventListener('click', event => {
+    if (event.target.closest('.ets-palette-head button, #ets-exit-btn, [data-jump-part], [data-zoom]')) {
+      dialog.close();
+    }
+  }, true);
+}
+
 function bindExamRoomEvents(box, test, page, isReview, pageQuestions) {
   // Global Volume slider
   const volInput = box.querySelector('#ets-vol');
@@ -2632,7 +2677,8 @@ function bindExamRoomEvents(box, test, page, isReview, pageQuestions) {
       const q = Number(pill.getAttribute('data-blank-q'));
       const qEl = box.querySelector(`#ets-q-${q}`);
       if (qEl) {
-        qEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setReadingPane(box.querySelector('.cbt-stage'), 'questions');
+        qEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
         qEl.classList.add('is-current');
         setTimeout(() => qEl.classList.remove('is-current'), 1000);
       }
@@ -2765,6 +2811,7 @@ function bindExamRoomEvents(box, test, page, isReview, pageQuestions) {
   if (checkTabBtn) {
     checkTabBtn.addEventListener('click', () => {
       if (!session || curView !== 'exam') return;
+      setReadingPane(box.querySelector('.cbt-stage'), 'questions');
       if (!session.checkedQuestions) session.checkedQuestions = new Set();
       const pageQs = getPageQuestions(page, session.questionSet);
       const answeredOnTab = pageQs.filter((q) => Boolean(session.answers[q]));
@@ -2861,7 +2908,7 @@ function bindExamRoomEvents(box, test, page, isReview, pageQuestions) {
   unbindExamKeyboard();
   examKeyHandler = (e) => {
     if (lightboxEl || !session || (curView !== 'exam' && curView !== 'review')) return;
-    if (palette.open || document.querySelector('#modal-container:not([hidden])')) return;
+    if (box.querySelector('dialog[open]') || document.querySelector('#modal-container:not([hidden])')) return;
     if (e.altKey || e.ctrlKey || e.metaKey) return;
 
     const active = document.activeElement;
@@ -2928,10 +2975,11 @@ function bindPaletteJumpButtons(box, setPaletteOpen) {
         navigateToPage(box, targetPageIdx, false);
       }
 
+      setReadingPane(activeBox?.querySelector('.cbt-stage'), 'questions');
       requestAnimationFrame(() => {
         const row = activeBox && activeBox.querySelector(`#ets-q-${targetQ}`);
         if (row) {
-          row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          row.scrollIntoView({ behavior: 'smooth', block: 'start' });
           row.classList.add('is-current');
           setTimeout(() => row.classList.remove('is-current'), 1000);
         }
@@ -3014,7 +3062,7 @@ function bindAudioBars(box, page) {
 
       // Practice Mode Part 2 Auto-Next Audio
       if (page.part === 2 && bar.isConnected && session && session.autoNextAudio && !session.paused &&
-          !box.querySelector('.practice-palette[open]') && !document.querySelector('#modal-container:not([hidden])')) {
+          !box.querySelector('dialog[open]') && !document.querySelector('#modal-container:not([hidden])')) {
         const curIdx = bars.indexOf(bar);
         const nextBar = curIdx >= 0 ? bars[curIdx + 1] : null;
         if (nextBar && nextBar.isConnected) {

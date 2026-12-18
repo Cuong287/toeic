@@ -1,10 +1,10 @@
 // ETS 2026 practice, computer-based simulations and results.
-import { createSimulation } from './ets-simulation.js?v=84';
+import { createSimulation } from './ets-simulation.js?v=85';
 
 import {
   loadTestContent as defaultLoadTestContent,
   ETS_PART_DIRECTIONS as defaultPartDirections,
-} from './ets-data.js?v=84';
+} from './ets-data.js?v=85';
 
 const HISTORY_KEY = 'ets2026_history';
 const DRAFT_KEY = 'ets2026_draft';
@@ -1022,13 +1022,10 @@ function renderCatalog(box) {
 
   box.innerHTML = `
     <div class="ets-wrap">
-      <header class="ets-header">
-        <div>
-          <div class="eyebrow">ETS 2026 PRACTICE TESTS</div>
-          <h1>TOEIC Listening &amp; Reading</h1>
-          <p class="hint">Choose a test for a full computer-based simulation or practice by part.</p>
-        </div>
-      </header>
+      <header class="mod-head"><div class="mod-title"><div>
+        <h1>ETS 2026 Tests</h1>
+        <p>Take a full test under exam conditions or practice by part</p>
+      </div></div></header>
       ${draftHtml}
       <div class="cbt-test-list">
         ${cardsHtml}
@@ -1261,7 +1258,6 @@ function renderSetup(box, test) {
 
       <section class="ets-setup-card">
         <div>
-          <div class="eyebrow">TOEIC LISTENING &amp; READING</div>
           <h1 style="margin:4px 0;font-size:22px;font-weight:800">${esc(test.title)}</h1>
         </div>
 
@@ -1273,7 +1269,7 @@ function renderSetup(box, test) {
 
         ${isReal ? realExamInfoHtml : practiceConfigHtml}
 
-        <div class="row between" style="padding-top:12px;border-top:1px solid var(--line)">
+        <div class="row between ets-start-row">
           <div class="row" style="gap:6px">
             <strong>${sel.questionList.length} questions</strong>
             <span class="hint" id="ets-setup-time-summary">· ${esc(timeSummary)}</span>

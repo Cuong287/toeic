@@ -1,5 +1,5 @@
 // practice-view.js - Giao diện Reflex Translation & Drills từ 01._Practice.pdf
-import { PRACTICE_UNITS, PRACTICE_PARAGRAPHS, PRACTICE_TENSES } from './practice-data.js?v=84';
+import { PRACTICE_UNITS, PRACTICE_PARAGRAPHS, PRACTICE_TENSES } from './practice-data.js?v=85';
 
 let appStore = null;
 let appEsc = null;
@@ -51,7 +51,7 @@ export function savePracticeExState(exId) {
   }
   const badge = document.querySelector('#practice-autosave-badge');
   if (badge) {
-    badge.textContent = '✓ Auto-saved at ' + new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    badge.textContent = '✓ Saved';
     badge.style.color = 'var(--good-ink)';
   }
 }
@@ -363,6 +363,12 @@ async function fetchSuggestedTranslation(viText) {
   return "";
 }
 
+// "U9-11" / "Unit 1 - 2" in the data -> "Units 9–11" / "Units 1–2"
+function unitLabel(tag) {
+  const [from, to] = tag.match(/\d+/g) || [tag];
+  return to ? `Units ${from}–${to}` : `Unit ${from}`;
+}
+
 function rememberPractice(label) {
   appStore?.set('last_practice', {
     label, tab: curTab, unit: PRACTICE_UNITS[curUnitIdx]?.id, para: PRACTICE_PARAGRAPHS[curParaIdx]?.id
@@ -371,33 +377,20 @@ function rememberPractice(label) {
 
 export function renderPractice(box) {
   box.innerHTML = `
-    <div class="card" style="margin-bottom:16px;padding:18px 20px">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px">
+    <div class="mod-head">
+      <div class="mod-title">
         <div>
-          <div style="display:inline-flex;align-items:center;gap:6px;background:var(--good-soft);color:var(--good-ink);padding:4px 10px;border-radius:20px;font-size:12px;font-weight:700;margin-bottom:6px">
-            <span>PRACTICE WORKBOOK</span>
-          </div>
-          <h1 style="font-size:clamp(22px,3vw,26px);font-weight:800;letter-spacing:-0.02em;margin:2px 0 6px;color:var(--ink)">Reflex Translation &amp; Drills</h1>
-          <p class="hint" style="margin:0;font-size:13.5px">
-            16 Unit Drills · 15 Real Passages · 30 Tense Drills with Voice &amp; Real-time Evaluation
-          </p>
+          <h1>Translation &amp; Practice</h1>
+          <p>Translate by typing or speaking and get instant feedback</p>
         </div>
-        <div style="display:flex;align-items:center;gap:10px">
-          <span id="practice-autosave-badge" style="font-size:12px;color:var(--muted);font-weight:600">Auto-save active</span>
-        </div>
+        <span id="practice-autosave-badge">Auto-save on</span>
       </div>
 
       <!-- Navigation Tabs -->
-      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;border-bottom:1px solid var(--line);padding-bottom:12px">
-        <button class="btn ${curTab === 'units' ? 'primary' : ''}" id="btn-ptab-units" style="font-size:13px;white-space:nowrap">
-          16 Unit Drills (${PRACTICE_UNITS.length})
-        </button>
-        <button class="btn ${curTab === 'paragraphs' ? 'primary' : ''}" id="btn-ptab-paras" style="font-size:13px;white-space:nowrap">
-          15 Real Passages (${PRACTICE_PARAGRAPHS.length})
-        </button>
-        <button class="btn ${curTab === 'tenses' ? 'primary' : ''}" id="btn-ptab-tenses" style="font-size:13px;white-space:nowrap">
-          30 Tense Drills (${PRACTICE_TENSES.length})
-        </button>
+      <div class="seg" role="group" aria-label="Practice type">
+        <button id="btn-ptab-units" aria-pressed="${curTab === 'units'}">Units (${PRACTICE_UNITS.length})</button>
+        <button id="btn-ptab-paras" aria-pressed="${curTab === 'paragraphs'}">Passages (${PRACTICE_PARAGRAPHS.length})</button>
+        <button id="btn-ptab-tenses" aria-pressed="${curTab === 'tenses'}">Tenses (${PRACTICE_TENSES.length})</button>
       </div>
     </div>
 
@@ -425,7 +418,7 @@ export function renderPractice(box) {
 function renderUnitsSection(container) {
   const esc = appEsc || (s => String(s ?? ''));
   const currentUnit = PRACTICE_UNITS[curUnitIdx] || PRACTICE_UNITS[0];
-  rememberPractice(currentUnit.unitTag);
+  rememberPractice(unitLabel(currentUnit.unitTag));
   const uState = getPracticeExState(currentUnit.id);
   const userAnswers = uState.answers || {};
   const checkedMap = uState.checked || {};
@@ -435,8 +428,7 @@ function renderUnitsSection(container) {
 
   container.innerHTML = `
     <!-- Unit Selector Pills -->
-    <div class="card" style="margin-bottom:14px;padding:12px 14px">
-      <div style="font-weight:700;font-size:13px;margin-bottom:8px;color:var(--muted)">SELECT UNIT:</div>
+    <div class="mod-picker">
       <div class="practice-pills-scroll">
         ${PRACTICE_UNITS.map((u, idx) => {
           const st = getPracticeExState(u.id);
@@ -444,7 +436,7 @@ function renderUnitsSection(container) {
           const isDone = cCount === u.items.length;
           return `
             <button class="btn ${idx === curUnitIdx ? 'primary' : ''} btn-select-unit" data-idx="${idx}" style="font-size:12px;padding:6px 12px;border-radius:6px;white-space:nowrap">
-              ${isDone ? '✓ ' : ''}${esc(u.unitTag)}
+              ${isDone ? '✓ ' : ''}${esc(unitLabel(u.unitTag))}
             </button>
           `;
         }).join('')}
@@ -455,15 +447,15 @@ function renderUnitsSection(container) {
     <div class="card" style="margin-bottom:16px;padding:18px 20px">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">
         <div>
-          <h2 style="margin:0 0 4px;font-size:19px">${esc(currentUnit.title)}</h2>
+          <h2 style="margin:0 0 4px;font-size:19px">Exercise ${curUnitIdx + 1} · ${esc(unitLabel(currentUnit.unitTag))}</h2>
           <div class="hint" style="font-size:13px">Translate each sentence into English using the target vocabulary</div>
         </div>
         <div style="display:flex;align-items:center;gap:12px">
-          <span id="unit-answered-count" style="font-size:13px;font-weight:600">${correctCount} / ${currentUnit.items.length} questions</span>
+          <span id="unit-answered-count" style="font-size:13px;font-weight:600;white-space:nowrap">${correctCount} / ${currentUnit.items.length} questions</span>
           <div style="width:100px;height:7px;background:var(--sunk);border-radius:4px;overflow:hidden">
             <div id="unit-progress-bar" style="width:${progressPct}%;height:100%;background:var(--good);transition:width 0.2s"></div>
           </div>
-          <button class="btn ghost btn-clear-unit" style="font-size:12px;color:var(--bad-ink);border-color:var(--bad)">Reset Unit</button>
+          <button class="btn ghost btn-reset btn-clear-unit">Reset Unit</button>
         </div>
       </div>
 
@@ -495,41 +487,39 @@ function renderUnitsSection(container) {
             <div class="practice-item-card" style="padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--surface)">
               <!-- Question Header -->
               <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:8px;flex-wrap:wrap">
-                <div style="font-weight:700;font-size:14.5px;color:var(--ink);display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap">
+                <div style="font-weight:700;font-size:14.5px;color:var(--ink);display:flex;align-items:baseline;gap:6px">
                   <span style="color:var(--good-ink)">${it.id}.</span>
                   <span>${esc(it.vi)}</span>
-                  <span id="badge-item-${it.id}" class="item-status-badge">
+                  <span id="badge-item-${it.id}" class="item-status-badge" style="flex:none">
                     ${prevEval && val ? (prevEval.verdict === 'correct' ? `<span style="background:var(--good-soft);color:var(--good-ink);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">✓ Correct</span>` : (prevEval.verdict === 'partial' ? `<span style="background:var(--warn-soft);color:var(--warn-ink);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">~ Close</span>` : `<span style="background:var(--bad-soft);color:var(--bad-ink);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">✕ Needs Revision</span>`)) : ''}
                   </span>
-                </div>
-
-                <!-- Action Controls -->
-                <div class="practice-actions-row" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-                  <span id="speak-wrap-item-${it.id}" style="display:${val.trim() ? 'inline-flex' : 'none'}">
-                    <button class="btn practice-speak-btn btn-speak-item" data-id="${it.id}" title="Listen to your translation" aria-label="Listen">Listen</button>
-                  </span>
-                  
-                  <!-- Voice Recording Button -->
-                  <button class="btn rec-btn practice-rec-btn" data-rec-text="" data-rec-id="prac-u-${currentUnit.id}-${it.id}" title="Record your speech in English">
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
-                    <span>Record</span>
-                  </button>
-
-                  <!-- Reveal Answer Button -->
-                  <button class="btn ghost practice-reveal-btn btn-reveal-item" data-id="${it.id}" data-vi="${esc(it.vi)}" data-ref="${esc(refText)}" title="Reveal reference answer">
-                    Reveal
-                  </button>
-
-                  <!-- Check Answer Button -->
-                  <button class="btn practice-check-btn btn-check-item" data-id="${it.id}" data-vi="${esc(it.vi)}" data-ref="${esc(refText)}">
-                    ${isChecked ? 'Hide Answer' : 'Check Answer'}
-                  </button>
                 </div>
               </div>
 
               <!-- English Input -->
               <div>
                 <input type="text" class="practice-input" data-item="${it.id}" value="${esc(val)}" placeholder="Type your English translation..." style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:6px;border:${borderStyle};background:${bgStyle};color:var(--ink);font-size:14px;outline:none;transition:border-color 0.15s,background 0.15s" />
+              </div>
+              <div class="practice-actions-row">
+                <span id="speak-wrap-item-${it.id}" style="display:${val.trim() ? 'inline-flex' : 'none'}">
+                  <button class="btn practice-speak-btn btn-speak-item" data-id="${it.id}" title="Listen to your translation" aria-label="Listen">Listen</button>
+                </span>
+
+                <!-- Voice Recording Button -->
+                <button class="btn rec-btn practice-rec-btn" data-rec-text="" data-rec-id="prac-u-${currentUnit.id}-${it.id}" title="Record your speech in English">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+                  <span>Record</span>
+                </button>
+
+                <!-- Reveal Answer Button -->
+                <button class="btn ghost practice-reveal-btn btn-reveal-item" data-id="${it.id}" data-vi="${esc(it.vi)}" data-ref="${esc(refText)}" title="Reveal reference answer">
+                  Reveal
+                </button>
+
+                <!-- Check Answer Button -->
+                <button class="btn practice-check-btn btn-check-item" data-id="${it.id}" data-vi="${esc(it.vi)}" data-ref="${esc(refText)}">
+                  ${isChecked ? 'Hide' : 'Check'}
+                </button>
               </div>
 
               <!-- Voice Recording Evaluation Slot -->
@@ -574,7 +564,7 @@ function updateUnitStatsUI(container, currentUnit) {
 
   const btnPill = container.querySelector(`.btn-select-unit[data-idx="${curUnitIdx}"]`);
   if (btnPill) {
-    btnPill.textContent = (isDone ? '✓ ' : '') + currentUnit.unitTag;
+    btnPill.textContent = (isDone ? '✓ ' : '') + unitLabel(currentUnit.unitTag);
   }
 }
 
@@ -698,7 +688,7 @@ function updateUnitStatsUI(container, currentUnit) {
       const willOpen = chkBox.style.display === 'none' || chkBox.dataset.revealed === 'true';
       if (!willOpen) {
         chkBox.style.display = 'none';
-        btn.textContent = 'Check Answer';
+        btn.textContent = 'Check';
         uState.checked[itemId] = false;
         savePracticeExState(currentUnit.id);
         return;
@@ -718,13 +708,13 @@ function updateUnitStatsUI(container, currentUnit) {
         if (!container.isConnected || !chkBox.isConnected) return;
         if (!ref) {
           chkBox.innerHTML = buildOfflineNoticeHtml(userVal);
-          btn.textContent = 'Hide Answer';
+          btn.textContent = 'Hide';
           return;
         }
         evalRes = await evaluateTranslation(userVal, ref, viText);
       } finally {
         btn.disabled = false;
-        if (btn.textContent === 'Checking...') btn.textContent = 'Hide Answer';
+        if (btn.textContent === 'Checking...') btn.textContent = 'Hide';
       }
 
       if (!container.isConnected || !chkBox.isConnected || !evalRes) return;
@@ -793,7 +783,7 @@ function updateUnitStatsUI(container, currentUnit) {
         uState.eval = {};
         savePracticeExState(currentUnit.id);
         renderUnitsSection(container);
-        if (appShowToast) appShowToast('Reset answers for ' + currentUnit.unitTag);
+        if (appShowToast) appShowToast('Reset answers for ' + unitLabel(currentUnit.unitTag));
       }
     };
   }
@@ -834,8 +824,7 @@ function renderParasSection(container) {
 
   container.innerHTML = `
     <!-- Paragraph Selector Pills -->
-    <div class="card" style="margin-bottom:14px;padding:12px 14px">
-      <div style="font-weight:700;font-size:13px;margin-bottom:8px;color:var(--muted)">SELECT PASSAGE:</div>
+    <div class="mod-picker">
       <div class="practice-pills-scroll">
         ${PRACTICE_PARAGRAPHS.map((p, idx) => {
           const st = getPracticeExState(p.id);
@@ -856,7 +845,7 @@ function renderParasSection(container) {
           <h2 style="margin:0 0 4px;font-size:19px">${esc(currentPara.title)}</h2>
           <div class="hint" style="font-size:13px">Authentic Passages, Emails &amp; Dialogues — Translate each section into English</div>
         </div>
-        <button class="btn ghost btn-clear-para" style="font-size:12px;color:var(--bad-ink);border-color:var(--bad)">Reset Passage</button>
+        <button class="btn ghost btn-reset btn-clear-para">Reset Passage</button>
       </div>
 
       <div style="display:flex;flex-direction:column;gap:14px">
@@ -886,28 +875,9 @@ function renderParasSection(container) {
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px">
                 <div style="font-weight:700;font-size:13.5px;color:var(--good-ink);display:inline-flex;align-items:center;gap:6px">
                   <span>Sentence ${seg.id}</span>
-                  <span id="badge-para-${seg.id}" class="item-status-badge">
+                  <span id="badge-para-${seg.id}" class="item-status-badge" style="flex:none">
                     ${prevEval && val ? (prevEval.verdict === 'correct' ? `<span style="background:var(--good-soft);color:var(--good-ink);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">✓ Correct</span>` : (prevEval.verdict === 'partial' ? `<span style="background:var(--warn-soft);color:var(--warn-ink);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">~ Close</span>` : `<span style="background:var(--bad-soft);color:var(--bad-ink);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">✕ Needs Revision</span>`)) : ''}
                   </span>
-                </div>
-                <div class="practice-actions-row" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-                  <span id="speak-wrap-seg-${seg.id}" style="display:${val.trim() ? 'inline-flex' : 'none'}">
-                    <button class="btn practice-speak-btn btn-speak-seg" data-id="${seg.id}" title="Listen to your translation">Listen</button>
-                  </span>
-                  
-                  <!-- Voice Recording -->
-                  <button class="btn rec-btn practice-rec-btn" data-rec-text="${esc(seg.en || '')}" data-rec-id="prac-p-${currentPara.id}-${seg.id}" title="Record your speech in English">
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
-                    <span>Record</span>
-                  </button>
-
-                  <button class="btn ghost practice-reveal-btn btn-reveal-para-seg" data-seg="${seg.id}" data-vi="${esc(seg.vi)}" data-en="${esc(seg.en || '')}" title="Reveal reference answer">
-                    Reveal
-                  </button>
-
-                  <button class="btn practice-check-btn btn-check-para-seg" data-seg="${seg.id}" data-vi="${esc(seg.vi)}" data-en="${esc(seg.en || '')}">
-                    ${isChecked ? 'Hide Answer' : 'Check Answer'}
-                  </button>
                 </div>
               </div>
 
@@ -915,6 +885,25 @@ function renderParasSection(container) {
                 ${esc(cleanPassageText(seg.vi))}
               </div>
               <textarea class="para-input" data-seg="${seg.id}" rows="2" placeholder="Type English translation for this sentence..." style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:6px;border:${borderStyle};background:${bgStyle};color:var(--ink);font-size:14px;outline:none;resize:vertical;font-family:inherit;transition:border-color 0.15s,background 0.15s">${esc(val)}</textarea>
+              <div class="practice-actions-row">
+                <span id="speak-wrap-seg-${seg.id}" style="display:${val.trim() ? 'inline-flex' : 'none'}">
+                  <button class="btn practice-speak-btn btn-speak-seg" data-id="${seg.id}" title="Listen to your translation">Listen</button>
+                </span>
+
+                <!-- Voice Recording -->
+                <button class="btn rec-btn practice-rec-btn" data-rec-text="${esc(seg.en || '')}" data-rec-id="prac-p-${currentPara.id}-${seg.id}" title="Record your speech in English">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+                  <span>Record</span>
+                </button>
+
+                <button class="btn ghost practice-reveal-btn btn-reveal-para-seg" data-seg="${seg.id}" data-vi="${esc(seg.vi)}" data-en="${esc(seg.en || '')}" title="Reveal reference answer">
+                  Reveal
+                </button>
+
+                <button class="btn practice-check-btn btn-check-para-seg" data-seg="${seg.id}" data-vi="${esc(seg.vi)}" data-en="${esc(seg.en || '')}">
+                  ${isChecked ? 'Hide' : 'Check'}
+                </button>
+              </div>
 
               <div id="${recSlotId}" class="rec-slot" style="margin-top:8px"></div>
               <div id="check-para-box-${seg.id}" class="practice-check-box" style="margin-top:8px;display:${isChecked ? 'block' : 'none'}">
@@ -1051,7 +1040,7 @@ function renderParasSection(container) {
       const willOpen = chkBox.style.display === 'none' || chkBox.dataset.revealed === 'true';
       if (!willOpen) {
         chkBox.style.display = 'none';
-        btn.textContent = 'Check Answer';
+        btn.textContent = 'Check';
         pState.checked[segId] = false;
         savePracticeExState(currentPara.id);
         return;
@@ -1072,13 +1061,13 @@ function renderParasSection(container) {
         if (!container.isConnected || !chkBox.isConnected) return;
         if (!ref) {
           chkBox.innerHTML = buildOfflineNoticeHtml(userVal);
-          btn.textContent = 'Hide Answer';
+          btn.textContent = 'Hide';
           return;
         }
         evalRes = await evaluateTranslation(userVal, ref, viText);
       } finally {
         btn.disabled = false;
-        if (btn.textContent === 'Checking...') btn.textContent = 'Hide Answer';
+        if (btn.textContent === 'Checking...') btn.textContent = 'Hide';
       }
 
       if (!container.isConnected || !chkBox.isConnected || !evalRes) return;
@@ -1171,11 +1160,11 @@ function renderTensesSection(container) {
           <div class="hint" style="font-size:13px">Reflex drills across key tenses: Present, Past, Future, and Perfect aspects</div>
         </div>
         <div style="display:flex;align-items:center;gap:12px">
-          <span id="tenses-answered-count" style="font-size:13px;font-weight:600">${correctCount} / ${PRACTICE_TENSES.length} questions</span>
+          <span id="tenses-answered-count" style="font-size:13px;font-weight:600;white-space:nowrap">${correctCount} / ${PRACTICE_TENSES.length} questions</span>
           <div style="width:100px;height:7px;background:var(--sunk);border-radius:4px;overflow:hidden">
             <div id="tenses-progress-bar" style="width:${progressPct}%;height:100%;background:var(--good);transition:width 0.2s"></div>
           </div>
-          <button class="btn ghost btn-clear-tenses" style="font-size:12px;color:var(--bad-ink);border-color:var(--bad)">Reset Drills</button>
+          <button class="btn ghost btn-reset btn-clear-tenses">Reset Drills</button>
         </div>
       </div>
 
@@ -1205,33 +1194,33 @@ function renderTensesSection(container) {
           return `
             <div style="padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--surface)">
               <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:8px;flex-wrap:wrap">
-                <div style="font-weight:700;font-size:14px;color:var(--ink);display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap">
+                <div style="font-weight:700;font-size:14px;color:var(--ink);display:flex;align-items:baseline;gap:6px">
                   <span style="color:var(--good-ink)">${it.id}.</span>
                   <span>${esc(viClean)}</span>
-                  <span id="badge-tense-${it.id}" class="item-status-badge">
+                  <span id="badge-tense-${it.id}" class="item-status-badge" style="flex:none">
                     ${prevEval && val ? (prevEval.verdict === 'correct' ? `<span style="background:var(--good-soft);color:var(--good-ink);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">✓ Correct</span>` : (prevEval.verdict === 'partial' ? `<span style="background:var(--warn-soft);color:var(--warn-ink);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">~ Close</span>` : `<span style="background:var(--bad-soft);color:var(--bad-ink);padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700">✕ Needs Revision</span>`)) : ''}
                   </span>
                 </div>
-                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-                  <span id="speak-wrap-tense-${it.id}" style="display:${val.trim() ? 'inline-flex' : 'none'}">
-                    <button class="btn practice-speak-btn btn-speak-tense" data-id="${it.id}" title="Listen to your translation" aria-label="Listen">Listen</button>
-                  </span>
-                  
-                  <button class="btn rec-btn practice-rec-btn" data-rec-text="" data-rec-id="prac-t-${it.id}" title="Record your speech in English">
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
-                    <span>Record</span>
-                  </button>
-
-                  <button class="btn ghost practice-reveal-btn btn-reveal-tense" data-id="${it.id}" data-vi="${esc(viClean)}" data-en="${esc(it.en || it.ref || '')}" title="Reveal reference answer">
-                    Reveal
-                  </button>
-
-                  <button class="btn practice-check-btn btn-check-tense" data-id="${it.id}" data-vi="${esc(viClean)}" data-en="${esc(it.en || it.ref || '')}">
-                    ${isChecked ? 'Hide Answer' : 'Check Answer'}
-                  </button>
-                </div>
               </div>
               <input type="text" class="tense-input" data-item="${it.id}" value="${esc(val)}" placeholder="Type English translation..." style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:6px;border:${borderStyle};background:${bgStyle};color:var(--ink);font-size:14px;outline:none;transition:border-color 0.15s,background 0.15s" />
+              <div class="practice-actions-row">
+                <span id="speak-wrap-tense-${it.id}" style="display:${val.trim() ? 'inline-flex' : 'none'}">
+                  <button class="btn practice-speak-btn btn-speak-tense" data-id="${it.id}" title="Listen to your translation" aria-label="Listen">Listen</button>
+                </span>
+
+                <button class="btn rec-btn practice-rec-btn" data-rec-text="" data-rec-id="prac-t-${it.id}" title="Record your speech in English">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+                  <span>Record</span>
+                </button>
+
+                <button class="btn ghost practice-reveal-btn btn-reveal-tense" data-id="${it.id}" data-vi="${esc(viClean)}" data-en="${esc(it.en || it.ref || '')}" title="Reveal reference answer">
+                  Reveal
+                </button>
+
+                <button class="btn practice-check-btn btn-check-tense" data-id="${it.id}" data-vi="${esc(viClean)}" data-en="${esc(it.en || it.ref || '')}">
+                  ${isChecked ? 'Hide' : 'Check'}
+                </button>
+              </div>
 
               <div id="${recSlotId}" class="rec-slot" style="margin-top:8px"></div>
               <div id="check-tense-box-${it.id}" class="practice-check-box" style="margin-top:8px;display:${isChecked ? 'block' : 'none'}">
@@ -1374,7 +1363,7 @@ function renderTensesSection(container) {
       const willOpen = chkBox.style.display === 'none' || chkBox.dataset.revealed === 'true';
       if (!willOpen) {
         chkBox.style.display = 'none';
-        btn.textContent = 'Check Answer';
+        btn.textContent = 'Check';
         tState.checked[itemId] = false;
         savePracticeExState('practice_tenses_30');
         return;
@@ -1395,13 +1384,13 @@ function renderTensesSection(container) {
         if (!container.isConnected || !chkBox.isConnected) return;
         if (!ref) {
           chkBox.innerHTML = buildOfflineNoticeHtml(userVal);
-          btn.textContent = 'Hide Answer';
+          btn.textContent = 'Hide';
           return;
         }
         evalRes = await evaluateTranslation(userVal, ref, viText);
       } finally {
         btn.disabled = false;
-        if (btn.textContent === 'Checking...') btn.textContent = 'Hide Answer';
+        if (btn.textContent === 'Checking...') btn.textContent = 'Hide';
       }
 
       if (!container.isConnected || !chkBox.isConnected || !evalRes) return;

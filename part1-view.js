@@ -1,5 +1,5 @@
 // part1-view.js - Giao diện Luyện từ vựng Part 1 qua tranh ảnh (Picture Description & ETS Drill)
-import { PART1_TOPICS } from './part1-data.js?v=84';
+import { PART1_TOPICS } from './part1-data.js?v=85';
 
 let appStore = null;
 let appEsc = null;
@@ -206,10 +206,6 @@ export function renderPart1(container) {
     <div class="part1-wrapper">
       <!-- Top Hero Header -->
       <div class="part1-header">
-        <div class="part1-header-badge">
-          <span class="p1-badge-chip">ETS PART 1</span>
-          <span class="p1-badge-sub">Picture Description & Listening Drills</span>
-        </div>
         <h1 class="part1-title">${appEsc(topic.title)}</h1>
         <p class="part1-desc">${appEsc(topic.desc)}</p>
       </div>
@@ -225,7 +221,7 @@ export function renderPart1(container) {
             return dList.some((d, dIdx) => sState.bySub && sState.bySub[dIdx] && sState.bySub[dIdx].selected === d.correct) || (sState.selected && sc.drill && sState.selected === sc.drill.correct);
           }).length;
           return `
-            <button class="part1-topic-pill ${isActive ? 'is-active' : ''}" data-topic-idx="${tIdx}">
+            <button class="part1-topic-pill ${isActive ? 'is-active' : ''}" ${isActive ? 'aria-current="true"' : ''} data-topic-idx="${tIdx}">
               <span class="topic-pill-title">${appEsc(top.title.split('(')[0].trim())}</span>
               ${completedCount > 0 ? `<span class="topic-pill-done" title="${completedCount} scenes completed">✓ ${completedCount}/${top.scenes.length}</span>` : `<span class="topic-pill-badge">${top.scenes ? top.scenes.length : 0} scenes</span>`}
             </button>
@@ -241,7 +237,7 @@ export function renderPart1(container) {
           const isDone = scState && ((scDrills.some((d, dIdx) => scState.bySub && scState.bySub[dIdx] && scState.bySub[dIdx].selected === d.correct)) || (scState.selected && sc.drill && scState.selected === sc.drill.correct));
           const isActive = idx === curSceneIdx;
           return `
-            <button class="part1-scene-tab ${isActive ? 'is-active' : ''}" data-scene-idx="${idx}">
+            <button class="part1-scene-tab ${isActive ? 'is-active' : ''}" ${isActive ? 'aria-current="true"' : ''} data-scene-idx="${idx}">
               <span class="tab-num">0${idx + 1}</span>
               <span class="tab-name">${appEsc(sc.titleEn || sc.title)}</span>
               ${isDone ? '<span class="tab-check" title="ETS Drill Solved">✓</span>' : ''}

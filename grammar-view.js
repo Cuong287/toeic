@@ -1,5 +1,5 @@
 // grammar-view.js - Core TOEIC Grammar Module (13 Topics)
-import { GRAMMAR_TOPICS } from './grammar-data.js?v=84';
+import { GRAMMAR_TOPICS } from './grammar-data.js?v=85';
 
 let appStore = null;
 let appEsc = null;
@@ -183,7 +183,7 @@ export function saveGrammarTopicAnswer(topicId, qId, val) {
   }
   const badge = document.querySelector('#grammar-autosave-badge');
   if (badge) {
-    badge.textContent = '✓ Auto-saved at ' + new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    badge.textContent = '✓ Saved';
     badge.style.color = 'var(--good-ink)';
   }
 }
@@ -240,25 +240,16 @@ export function renderGrammar(box, options = {}) {
 
   box.innerHTML = `
     <!-- Top Header -->
-    <div class="card" style="margin-bottom:16px;padding:20px 24px">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px">
+    <div class="mod-head">
+      <div class="mod-title">
         <div>
-          <div style="display:inline-flex;align-items:center;gap:6px;background:var(--accent-soft);color:var(--accent-ink);padding:4px 10px;border-radius:6px;font-size:11.5px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;margin-bottom:8px">
-            COMPREHENSIVE TOEIC GRAMMAR
-          </div>
-          <h1 style="font-size:clamp(22px,3vw,26px);font-weight:800;margin:2px 0 6px;letter-spacing:-0.02em;color:var(--ink)">Core TOEIC Grammar</h1>
-          <p class="hint" style="margin:0;font-size:13.5px;color:var(--muted)">
-            13 Topics · 974 ETS TOEIC aligned practice questions with instant grading and notes
-          </p>
+          <h1>TOEIC Grammar</h1>
+          <p>${GRAMMAR_TOPICS.length} topics · ${GRAMMAR_TOPICS.reduce((n, t) => n + t.questions.length, 0)} questions with instant answers</p>
         </div>
-        <div style="display:flex;align-items:center;gap:10px">
-          <span id="grammar-autosave-badge" style="font-size:12px;color:var(--muted);font-weight:600">Auto-save active</span>
-        </div>
+        <span id="grammar-autosave-badge">Auto-save on</span>
       </div>
 
-      <!-- Topic Selector Carousel / Grid -->
-      <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line)">
-        <div style="font-weight:700;font-size:12px;margin-bottom:10px;color:var(--muted);letter-spacing:0.05em;text-transform:uppercase">13 GRAMMAR TOPICS:</div>
+      <nav aria-label="Grammar topics">
         <div class="practice-pills-scroll">
           ${GRAMMAR_TOPICS.map(t => {
             const st = getGrammarTopicState(t.id);
@@ -266,7 +257,7 @@ export function renderGrammar(box, options = {}) {
             const isFinished = ansNum >= t.questions.length && t.questions.length > 0;
             const isActive = t.id === currentTopic.id;
             return `
-              <button class="btn ${isActive ? 'primary' : ''} btn-select-topic" data-tid="${t.id}" style="font-size:12.5px;padding:7px 12px;border-radius:6px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px">
+              <button class="btn ${isActive ? 'primary' : ''} btn-select-topic" ${isActive ? 'aria-current="true"' : ''} data-tid="${t.id}" style="font-size:12.5px;padding:7px 12px;border-radius:6px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px">
                 <span>${esc(t.title.split('(')[0].trim())}</span>
                 <span class="badge" style="background:${isActive ? 'rgba(255,255,255,0.22)' : 'var(--sunk)'};color:${isActive ? 'var(--on-accent, #FFF)' : 'var(--muted)'};font-size:11px">
                   ${isFinished ? '✓ ' : ''}${ansNum}/${t.questions.length}
@@ -275,7 +266,7 @@ export function renderGrammar(box, options = {}) {
             `;
           }).join('')}
         </div>
-      </div>
+      </nav>
     </div>
 
     <!-- Active Topic Action Bar -->
@@ -306,7 +297,7 @@ export function renderGrammar(box, options = {}) {
 
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <button class="btn primary btn-continue-grammar" id="grammar-continue-btn" style="font-size:12px;padding:6px 11px;display:none"></button>
-          <button class="btn ghost btn-reset-topic" style="font-size:12px;color:var(--bad-ink);border-color:var(--bad)">Reset Topic</button>
+          <button class="btn ghost btn-reset btn-reset-topic">Reset Topic</button>
         </div>
       </div>
     </div>

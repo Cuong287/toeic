@@ -1,5 +1,5 @@
 // pronunciation-view.js - Pronunciation Module (50 Cambridge Units, IPA, Minimal Pairs, Rules)
-import { IPA_DATA, MINIMAL_PAIRS, PRONUN_UNITS } from './pronunciation-data.js?v=84';
+import { IPA_DATA, MINIMAL_PAIRS, PRONUN_UNITS } from './pronunciation-data.js?v=85';
 
 let store = null;
 let esc = s => s;
@@ -276,20 +276,13 @@ export function renderPronunciation(box) {
   }
 
   box.innerHTML = `
-    <div class="pronun-header">
-      <div class="pronun-hero-top" style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px">
-        <div style="flex:1 1 min(100%, 300px);min-width:0">
-          <div style="display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px 6px;max-width:100%;font-size:11.5px;font-weight:700;color:var(--accent-ink);text-transform:uppercase;letter-spacing:.05em;background:var(--accent-soft);padding:4px 9px;border-radius:6px;margin-bottom:6px;line-height:1.35">
-            <span>Cambridge English Pronunciation in Use</span>
-            <span>·</span>
-            <span>Elementary</span>
-          </div>
-          <h1 style="margin:2px 0 6px;font-size:clamp(22px,3vw,26px);font-weight:800;letter-spacing:-.02em;color:var(--ink)">Pronunciation &amp; Speaking Lab</h1>
-          <p class="hint" style="margin:0;font-size:13.5px;line-height:1.5">
-            Master standard English pronunciation: 44 IPA sounds, 14 minimal pairs, 50 Cambridge units, -s/-ed inflections, and real-time voice recognition.
-          </p>
+    <div class="mod-head">
+      <div class="mod-title">
+        <div>
+          <h1>Pronunciation &amp; Speaking</h1>
+          <p>Learn the sounds, compare similar words and record yourself</p>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;flex-shrink:0">
+        <div class="mod-action">
           <a href="./docs/English-Pronunciation-In-Use-Elementary.pdf" target="_blank" class="btn" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px;padding:8px 12px;font-size:13px;border-radius:8px" title="View Cambridge Reference PDF">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="M6 6h10M6 10h10"/></svg>
             <span>Cambridge PDF</span>
@@ -297,11 +290,11 @@ export function renderPronunciation(box) {
         </div>
       </div>
 
-      <div class="seg" id="pronun-tabs" style="margin-top:18px">
-        <button class="${curPronunTab === 'ipa' ? 'active' : ''}" data-tab="ipa">IPA Chart (44 Sounds)</button>
+      <div class="seg" id="pronun-tabs">
+        <button class="${curPronunTab === 'ipa' ? 'active' : ''}" data-tab="ipa">IPA Chart</button>
         <button class="${curPronunTab === 'pairs' ? 'active' : ''}" data-tab="pairs">Minimal Pairs</button>
-        <button class="${curPronunTab === 'units' ? 'active' : ''}" data-tab="units">50 Units (1 - 50)</button>
-        <button class="${curPronunTab === 'rules' ? 'active' : ''}" data-tab="rules">Rules (-s &amp; -ed)</button>
+        <button class="${curPronunTab === 'units' ? 'active' : ''}" data-tab="units">50 Units</button>
+        <button class="${curPronunTab === 'rules' ? 'active' : ''}" data-tab="rules">-s &amp; -ed Rules</button>
       </div>
     </div>
 
@@ -353,11 +346,11 @@ function renderIpaTab(container) {
 
   container.innerHTML = `
     <div class="ipa-filter-bar">
-      <button class="btn ${curIpaFilter === 'all' ? 'primary' : ''}" data-f="all">All (44 Sounds)</button>
+      <button class="btn ${curIpaFilter === 'all' ? 'primary' : ''}" data-f="all">All (44)</button>
       <button class="btn ${curIpaFilter === 'monophthong' ? 'primary' : ''}" data-f="monophthong">Monophthongs (12)</button>
       <button class="btn ${curIpaFilter === 'diphthong' ? 'primary' : ''}" data-f="diphthong">Diphthongs (8)</button>
-      <button class="btn ${curIpaFilter === 'voiceless' ? 'primary' : ''}" data-f="voiceless">Voiceless Consonants (9)</button>
-      <button class="btn ${curIpaFilter === 'voiced' ? 'primary' : ''}" data-f="voiced">Voiced Consonants (15)</button>
+      <button class="btn ${curIpaFilter === 'voiceless' ? 'primary' : ''}" data-f="voiceless">Voiceless (9)</button>
+      <button class="btn ${curIpaFilter === 'voiced' ? 'primary' : ''}" data-f="voiced">Voiced (15)</button>
     </div>
 
     <div style="font-size:14px;font-weight:700;margin:16px 0 10px">Select an IPA sound below for details and pronunciation drills:</div>

@@ -1739,9 +1739,7 @@ details.qdesc-vi summary {
   .grammar-options-grid {
     grid-template-columns: 1fr !important;
   }
-  .grammar-topic-header,
-  .pronun-hero-top,
-  .pronun-header > div:first-child {
+  .grammar-topic-header {
     flex-direction: column !important;
     align-items: flex-start !important;
     gap: 10px !important;
@@ -1820,13 +1818,6 @@ details.qdesc-vi summary {
 .form-input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 
 /* Pronunciation Section Styles */
-.pronun-header {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--r);
-  padding: 20px;
-  margin-bottom: 20px;
-}
 #pronun-tabs {
   width: fit-content;
   max-width: 100%;
@@ -2609,10 +2600,68 @@ details.qdesc-vi summary {
   #panel .quiz-bar-row.is-running .seg { display:none !important }
 }
 
+/* Module page header: title, one line of context, then the pickers */
+.mod-head { display:flex; flex-direction:column; gap:14px }
+.panel > .card, .panel > .t0-header, .panel > .t0-nav-bar { margin-bottom:0 !important }
+.btn.btn-reset { font-size:12.5px; color:var(--muted) }
+.btn.btn-reset:hover { color:var(--bad-ink) }
+.mod-head > .seg { align-self:flex-start }
+.practice-actions-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:10px }
+.practice-actions-row .practice-check-btn { margin-left:auto }
+.rec-slot:empty { display:none }
+.mod-title { display:flex; align-items:flex-start; justify-content:space-between; gap:16px }
+.mod-title h1 { margin:0; font-size:clamp(22px,3vw,28px); line-height:1.2; font-weight:800; letter-spacing:-.025em; color:var(--ink) }
+.mod-title p { margin:4px 0 0; font-size:14px; color:var(--muted) }
+.mod-title > span { flex:none; padding-top:8px; font-size:12px; font-weight:600; color:var(--muted) }
+.mod-action { flex:none }
+.mod-picker { margin-bottom:14px }
+@media (max-width:860px) {
+  /* The top bar already names the page */
+  .mod-title h1, .part1-title { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
+  .mod-title p { margin:0 }
+  .mod-title > span { padding-top:2px }
+  .mod-head { gap:12px }
+  .prof-head { display:none }
+  .panel { gap:16px }
+}
+@media (max-width:640px) {
+  .practice-pills-scroll, .part1-topic-nav, .ipa-filter-bar {
+    flex-wrap:nowrap !important;
+    overflow-x:auto;
+    margin-inline:-14px;
+    padding-inline:14px;
+    width:auto;
+    max-width:none;
+    scrollbar-width:none;
+    -webkit-mask-image:linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 28px), transparent);
+    mask-image:linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 28px), transparent);
+  }
+  .part1-wrapper .part1-topic-nav { width:auto; max-width:none; margin-inline:-8px; padding-inline:8px }
+  .practice-pills-scroll::-webkit-scrollbar, .part1-topic-nav::-webkit-scrollbar, .ipa-filter-bar::-webkit-scrollbar { display:none }
+  .practice-pills-scroll > *, .part1-topic-nav > *, .ipa-filter-bar > * { flex:none }
+  .mod-head > .seg { display:flex; width:100%; align-self:stretch }
+  .practice-actions-row { gap:6px }
+  .practice-actions-row .btn { min-width:0 !important; padding-inline:9px !important }
+  .rev-filter > * { flex-basis:100% !important; max-width:none !important }
+  #btn-toggle-comp { padding:5px 10px; min-height:36px; font-size:12.5px }
+  .mod-head > .seg button { flex:1; padding-inline:6px; white-space:nowrap }
+  .t0-nav-bar { gap:8px; padding:0; border:0; background:none }
+  .t0-scope-wrap { width:100%; flex-wrap:nowrap }
+  .t0-scope-wrap label { flex:none }
+  .t0-scope-select { flex:1; min-width:0; max-width:none }
+}
+
 /* Daily review */
 .dash-due { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:14px; padding:14px 18px; border:1px solid var(--line); border-radius:var(--r); background:var(--surface); color:var(--ink); text-decoration:none }
 .dash-due:hover { border-color:var(--accent) }
 .dash-due b { flex:none; color:var(--accent-ink) }
+
+.ets-start-row { padding-top:12px; border-top:1px solid var(--line) }
+@media (max-width:640px) {
+  #thead .meta .wide { display:none }
+  .ets-start-row { flex-direction:column; align-items:stretch }
+  .card > .wd-prompt { padding:0; border:0; background:none; margin-bottom:0 }
+}
 
 /* Unfinished ETS practice */
 .ets-draft { display:flex; flex-flow:row wrap; align-items:center; justify-content:space-between; gap:12px; padding:16px 18px }
@@ -2723,32 +2772,6 @@ details.qdesc-vi summary {
   max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
-}
-.part1-header-badge {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  width: 100%;
-  max-width: 100%;
-  box-sizing: border-box;
-}
-.p1-badge-chip {
-  background: var(--accent);
-  color: var(--on-accent);
-  font-size: 11px;
-  font-weight: 800;
-  padding: 3px 8px;
-  border-radius: 6px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  flex-shrink: 0;
-}
-.p1-badge-sub {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--muted);
-  word-break: break-word;
 }
 .part1-title {
   font-size: clamp(22px, 3vw, 28px);
@@ -4497,29 +4520,8 @@ details.qdesc-vi summary {
   gap: 18px;
 }
 
-.ets-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
 
-.ets-header h1,
-.ets-header h2 {
-  margin: 0 0 4px;
-  font-size: clamp(22px, 3vw, 28px);
-  line-height: 1.2;
-  font-weight: 800;
-  color: var(--ink);
-  letter-spacing: -0.02em;
-}
 
-.ets-header p {
-  margin: 0;
-  font-size: 13.5px;
-  color: var(--muted);
-}
 
 /* Catalog Grid */
 .ets-catalog-grid {

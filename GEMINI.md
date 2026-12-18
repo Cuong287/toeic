@@ -4,7 +4,7 @@
 - Keep all UI chrome (buttons, headings, badges, modals, tooltips, toast messages) in clean, concise **English** with **zero decorative emojis**. Use Vietnamese only for vocabulary meanings, example translations, and learner hints.
 - Every new UI style must support both **Light Mode** and **Dark Mode** (`@media (prefers-color-scheme: dark)` AND `:root[data-theme="dark"]`) and meet WCAG AA contrast (use `--good-ink`, `--warn-ink`, `--bad-ink` for status text on soft backgrounds).
 - Respect the normalized `z-index` stack in `styles.css`:
-  - `.hl-toolbar`: `850` < `.live-dock`: `860` < `.live-laser-dot`: `870` < `.live-callout-chip`: `880` < `.side-backdrop`: `1040` < `.side`: `1050` < `.ets-palette-pane` (mobile): `1060` < `.modal-backdrop`: `1500` < `.app-toast`: `1600` < `.live-request-banner`: `1620` < `.pwa-update-banner`: `1650` < `.ets-lightbox`: `2000` < `.sel-popover`: `2100`.
+  - `.live-sel-overlay`: `840` < `.hl-toolbar`: `850` < `.live-comment-fab`: `855` < `.live-dock`: `860` < `.live-laser-dot` / `.live-click-ripple`: `870` < `.live-callout-chip`: `880` < `.side-backdrop`: `1040` < `.side`: `1050` < `.ets-palette-pane` (mobile): `1060` < `.modal-backdrop`: `1500` < `.app-toast`: `1600` < `.live-request-banner`: `1620` < `.pwa-update-banner`: `1650` < `.ets-lightbox`: `2000` < `.sel-popover`: `2100`.
 
 ## Vocabulary & Quiz Invariants
 - All vocabulary quiz modes (`quiz`, `renderT0Quiz`, `renderQuizStage`, `runHardWordsQuiz`) and directions (`EN → VI`, `VI → EN`, `Mixed`, `Cloze`) must display **IPA phonetic transcription** via `getWordIpa()` / `formatWordOptHtml()` on prompts (`EN → VI`), English options (`VI → EN` / `Cloze`), answer feedback, and wrong-word summaries.

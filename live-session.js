@@ -26,9 +26,10 @@ const state = {
   unsub: null,
   passiveUnsub: null,
   followEnabled: true,
+  followAutoPaused: false,
   laserEnabled: false,
   dockMinimized: false,
-  activeTab: 'controls', // 'controls' | 'chat'
+  activeTab: 'controls', // 'controls' | 'chat' | 'notes'
   unreadCount: 0,
   lastSeenMsgId: null,
   lastSeenMsgTs: 0,
@@ -39,9 +40,13 @@ const state = {
   remoteNavTimer: null,
   typingTimer: null,
   scrollTimer: null,
+  selTimer: null,
   lastScrollEmitTs: 0,
   lastWorkEmitTs: 0,
   lastHoverEmitTs: 0,
+  lastSelEmitTs: 0,
+  lastSentSelKey: '',
+  remoteSelection: null,
   listenersBound: false,
   declinedRequestTs: 0,
   inFlight: false,
@@ -52,6 +57,7 @@ const state = {
 const ICE_SERVERS = [
   { urls: 'stun:stun.l.google.com:19302' },
   { urls: 'stun:stun1.l.google.com:19302' },
+  { urls: 'stun:stun.cloudflare.com:3478' },
 ];
 
 const rtc = {
@@ -69,6 +75,10 @@ let spotlightTimer = null;
 let calloutEl = null;
 let calloutTimer = null;
 let requestBannerEl = null;
+let presenceEl = null;
+let selOverlayEl = null;
+let commentFabEl = null;
+let pendingCommentTarget = null;
 
 const SVG = {
   radio: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.2 19.1 19.1"/></svg>',
@@ -76,6 +86,9 @@ const SVG = {
   follow: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>',
   bring: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>',
   chat: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+  comment: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/><line x1="12" y1="8" x2="12" y2="14"/><line x1="9" y1="11" x2="15" y2="11"/></svg>',
+  check: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>',
+  cursorArrow: '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M3 2l13 7.2-5.6 1.6L8.2 16.8 3 2z" fill="currentColor" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round"/></svg>',
   copy: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>',
   send: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>',
   close: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
@@ -139,6 +152,12 @@ function handleFirestoreError(err, actionLabel) {
 // Topbar Button & Passive Incoming Request Watcher (Opt-in Privacy)
 // ============================================================================
 
+function getInitials(name) {
+  const parts = String(name || 'P').trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  return (parts[0] || 'P').slice(0, 2).toUpperCase();
+}
+
 function updateTopbarButton() {
   const btn = document.getElementById('btn-live-study');
   if (!btn) return;
@@ -149,6 +168,59 @@ function updateTopbarButton() {
   btn.title = state.active
     ? 'Live Study active — click to open controls'
     : 'Start Live Study Session';
+  updatePresenceAvatar();
+}
+
+// Google Docs-style collaborator avatar pill right in the top header bar
+function updatePresenceAvatar() {
+  const liveBtn = document.getElementById('btn-live-study');
+  const data = state.sessionData;
+  const partnerActive = Boolean(state.active && data && data.status === 'active');
+
+  if (!partnerActive || !liveBtn || !liveBtn.parentNode) {
+    if (presenceEl) { presenceEl.remove(); presenceEl = null; }
+    return;
+  }
+
+  const partnerRole = state.role === 'student' ? 'teacher' : 'student';
+  const partnerName = state.role === 'student'
+    ? (data.teacherName || 'Instructor')
+    : (data.studentName || 'Student');
+  const initials = getInitials(partnerName);
+
+  if (!presenceEl) {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.id = 'live-presence-pill';
+    el.className = `live-presence-pill is-${partnerRole}`;
+    el.addEventListener('click', () => {
+      if (state.role === 'teacher') {
+        state.followEnabled = true;
+        state.followAutoPaused = false;
+        if (state.sessionData?.route?.hash) applyRemoteRoute(state.sessionData.route);
+        renderDock();
+        ctx.showToast(`Following ${partnerName}`);
+      } else {
+        bringPartnerHere();
+      }
+    });
+    if (typeof liveBtn.parentNode.insertBefore === 'function') {
+      liveBtn.parentNode.insertBefore(el, liveBtn);
+    } else {
+      liveBtn.parentNode.appendChild(el);
+    }
+    presenceEl = el;
+  }
+
+  presenceEl.className = `live-presence-pill is-${partnerRole}${state.followAutoPaused ? ' is-paused' : ''}`;
+  presenceEl.title = state.role === 'teacher'
+    ? `Click to jump to ${partnerName} (${data.route?.label || 'Active page'})`
+    : `${partnerName} is viewing with you — click to sync your view`;
+  presenceEl.setAttribute('aria-label', presenceEl.title);
+  presenceEl.innerHTML = `
+    <span class="live-avatar-badge" aria-hidden="true">${ctx.esc(initials)}</span>
+    <span class="live-presence-name">${ctx.esc(partnerName)}</span>
+  `;
 }
 
 export function startPassiveRequestWatcher() {
@@ -351,6 +423,7 @@ export async function startStudentLive({ acceptTeacher = null } = {}) {
       pointer: null,
       liveWork: null,
       messages: [],
+      comments: [],
       rtcOffer: null,
       rtcAnswer: null,
       updatedAt: serverTimestamp(),
@@ -524,6 +597,9 @@ export async function leaveLiveSession({ silent = false, skipRemoteWrite = false
   closeP2P();
   unbindLiveDomListeners();
   clearLaserAndSpotlight();
+  clearRemoteSelection();
+  removeCommentFab();
+  clearInlineComments();
   clearMirrorBadges();
   removeDock();
 
@@ -532,6 +608,9 @@ export async function leaveLiveSession({ silent = false, skipRemoteWrite = false
   state.sessionUid = null;
   state.sessionData = null;
   state.laserEnabled = false;
+  state.followAutoPaused = false;
+  state.remoteSelection = null;
+  state.lastSentSelKey = '';
   state.p2pConnected = false;
   state.lastDockKey = '';
   document.body.classList.remove('live-laser-active');
@@ -622,22 +701,37 @@ function closeP2P() {
   }
 }
 
-function waitForIceGathering(pc, timeoutMs = 650) {
+// Wait until STUN public candidate (srflx) arrives (+120ms grace) or ICE completes, capped at 2.2s
+function waitForIceGathering(pc, timeoutMs = 2200) {
   if (!pc || pc.iceGatheringState === 'complete') return Promise.resolve();
   return new Promise((resolve) => {
     let settled = false;
+    let srflxTimer = null;
     const done = () => {
       if (settled) return;
       settled = true;
-      clearTimeout(timer);
+      clearTimeout(maxTimer);
+      if (srflxTimer) clearTimeout(srflxTimer);
       pc.removeEventListener?.('icegatheringstatechange', onState);
+      pc.removeEventListener?.('icecandidate', onCand);
       resolve();
     };
     const onState = () => {
       if (pc.iceGatheringState === 'complete') done();
     };
-    const timer = setTimeout(done, timeoutMs);
+    const onCand = (ev) => {
+      if (!ev || !ev.candidate) {
+        done();
+        return;
+      }
+      const c = String(ev.candidate.candidate || '');
+      if (c.includes('typ srflx') && !srflxTimer) {
+        srflxTimer = setTimeout(done, 120);
+      }
+    };
+    const maxTimer = setTimeout(done, timeoutMs);
     pc.addEventListener?.('icegatheringstatechange', onState);
+    pc.addEventListener?.('icecandidate', onCand);
   });
 }
 
@@ -696,7 +790,7 @@ async function startP2POffer(sid) {
     };
     const offer = await pc.createOffer();
     await pc.setLocalDescription(offer);
-    await waitForIceGathering(pc, 650);
+    await waitForIceGathering(pc, 2200);
     if (!state.active || rtc.sid !== sid || rtc.pc !== pc || !pc.localDescription?.sdp) return;
     const { doc, setDoc } = ctx.firestoreModules;
     await setDoc(doc(ctx.fbDb, 'live_sessions', state.sessionUid), {
@@ -728,7 +822,7 @@ async function answerP2POffer(sid, offerSdp) {
     await pc.setRemoteDescription({ type: 'offer', sdp: offerSdp });
     const answer = await pc.createAnswer();
     await pc.setLocalDescription(answer);
-    await waitForIceGathering(pc, 650);
+    await waitForIceGathering(pc, 2200);
     if (!state.active || rtc.sid !== sid || rtc.pc !== pc || !pc.localDescription?.sdp) return;
     const { doc, setDoc } = ctx.firestoreModules;
     await setDoc(doc(ctx.fbDb, 'live_sessions', state.sessionUid), {
@@ -809,6 +903,31 @@ function handleP2PMessage(pkt) {
     return;
   }
 
+  if (pkt.t === 'click') {
+    if (d.by === state.role) return;
+    renderRemoteClickRipple(d);
+    return;
+  }
+
+  if (pkt.t === 'selection') {
+    if (d.by === state.role) return;
+    if (d.cleared) {
+      clearRemoteSelection();
+    } else {
+      state.remoteSelection = d;
+      renderRemoteSelection(d);
+    }
+    return;
+  }
+
+  if (pkt.t === 'comments') {
+    if (!state.sessionData || !Array.isArray(d.comments)) return;
+    state.sessionData.comments = d.comments;
+    renderInlineComments();
+    renderDock();
+    return;
+  }
+
   if (pkt.t === 'work') {
     if (state.role !== 'teacher') return;
     if (d.ts && d.ts <= state.lastWorkTs) return;
@@ -882,8 +1001,9 @@ function attachSessionListener(studentUid) {
       }
     }
 
-    // 1b. WebRTC P2P Signaling Handshake (non-blocking)
+    // 1b. WebRTC P2P Signaling Handshake (non-blocking) & Topbar Presence Avatar
     syncWebRTC(data);
+    updatePresenceAvatar();
 
     // 2. Route & Scroll Sync (Follow Mode or Force-Pull)
     if (data.route && data.route.ts && data.route.ts > state.lastRouteTs) {
@@ -930,6 +1050,9 @@ function attachSessionListener(studentUid) {
       state.lastSeenMsgTs = lastMsg.ts || Date.now();
     }
 
+    // 6. Google Docs Inline Pinned Comments
+    renderInlineComments();
+
     renderDock();
   }, (err) => {
     handleFirestoreError(err, 'sync live session');
@@ -946,7 +1069,15 @@ function getScrollPct() {
 }
 
 export function notifyLiveRouteChange() {
-  if (!state.active || !isFirestoreReady() || state.isApplyingRemoteNav) return;
+  if (!state.active) return;
+  clearRemoteSelection();
+  removeCommentFab();
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(() => renderInlineComments());
+  } else {
+    renderInlineComments();
+  }
+  if (!isFirestoreReady() || state.isApplyingRemoteNav) return;
   if (state.role !== 'student') return; // Student broadcasts automatically; Teacher uses "Bring Here"
   const routeInfo = ctx.getRouteSummary();
   const now = Date.now();
@@ -1072,6 +1203,18 @@ function getSemanticSelector(el) {
 function resolveSemanticSelector(sel) {
   if (!sel || typeof sel !== 'string') return null;
   const panel = document.getElementById('panel') || document;
+  // Support exact input targeting inside a card: "<cardSel>::input:<N>"
+  const inpMatch = sel.match(/^(.+)::input:(\d+)$/);
+  if (inpMatch) {
+    const base = resolveSemanticSelector(inpMatch[1]);
+    if (!base) return null;
+    try {
+      const inputs = base.querySelectorAll('input:not([type="password"]):not([type="checkbox"]):not([type="radio"]), textarea');
+      return inputs[Number(inpMatch[2])] || base;
+    } catch (e) {
+      return base;
+    }
+  }
   const idxMatch = sel.match(/^(.+)::idx:(\d+)$/);
   if (idxMatch) {
     if (!ALLOWED_IDX_SELECTORS.has(idxMatch[1])) return null;
@@ -1085,7 +1228,20 @@ function resolveSemanticSelector(sel) {
   try { return panel.querySelector(sel) || document.querySelector(sel); } catch (e) { return null; }
 }
 
-export async function sendLivePointer({ xPct = 0.5, yPct = 0.25, selector = '', text = '', type = 'spotlight' } = {}) {
+function getInputSelector(inputEl) {
+  const cardSel = getSemanticSelector(inputEl);
+  if (!cardSel) return '';
+  const card = resolveSemanticSelector(cardSel);
+  if (!card || typeof card.querySelectorAll !== 'function') return cardSel;
+  try {
+    const inputs = Array.from(card.querySelectorAll('input:not([type="password"]):not([type="checkbox"]):not([type="radio"]), textarea'));
+    const idx = inputs.indexOf(inputEl);
+    if (idx >= 0) return `${cardSel}::input:${idx}`;
+  } catch (e) {}
+  return cardSel;
+}
+
+export async function sendLivePointer({ xPct = 0.5, yPct = 0.25, relX = null, relY = null, selector = '', text = '', type = 'spotlight' } = {}) {
   if (!state.active || !isFirestoreReady()) return;
   const now = Date.now();
   const minGap = type === 'move' ? 30 : 80;
@@ -1098,6 +1254,8 @@ export async function sendLivePointer({ xPct = 0.5, yPct = 0.25, selector = '', 
     type,
     xPct: Math.max(0, Math.min(1, Number(xPct.toFixed(3)))),
     yPct: Math.max(0, Math.min(1, Number(yPct.toFixed(3)))),
+    relX: typeof relX === 'number' ? Math.max(0, Math.min(1, Number(relX.toFixed(3)))) : null,
+    relY: typeof relY === 'number' ? Math.max(0, Math.min(1, Number(relY.toFixed(3)))) : null,
     selector: String(selector || '').slice(0, 140),
     text: String(text || '').trim().slice(0, 180),
     hash: location.hash || '#home',
@@ -1105,7 +1263,7 @@ export async function sendLivePointer({ xPct = 0.5, yPct = 0.25, selector = '', 
   };
 
   const sentDirect = sendP2P('pointer', ptr);
-  // Hover moves ONLY travel over P2P (zero Firestore write cost); clicks/callouts fall back to Firestore if P2P isn't open
+  // Always-on cursor hover ONLY travels over P2P (zero Firestore cost); clicks/callouts fall back to Firestore if P2P isn't open
   if (type === 'move' || sentDirect) return;
 
   const { doc, setDoc } = ctx.firestoreModules;
@@ -1116,52 +1274,84 @@ export async function sendLivePointer({ xPct = 0.5, yPct = 0.25, selector = '', 
   } catch (e) {}
 }
 
-function renderRemotePointer(ptr) {
-  const isMove = ptr.type === 'move';
+function computePointerViewportCoords(ptr) {
   const panel = document.getElementById('panel');
-  const targetEl = !isMove ? resolveSemanticSelector(ptr.selector) : null;
-
+  const targetEl = ptr.selector ? resolveSemanticSelector(ptr.selector) : null;
   let vx = window.innerWidth * 0.5;
   let vy = window.innerHeight * 0.35;
 
   if (targetEl) {
-    if (spotlightTimer) { clearTimeout(spotlightTimer); spotlightTimer = null; }
-    document.querySelectorAll('.live-spotlight-ring').forEach(el => el.classList.remove('live-spotlight-ring'));
-    targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    targetEl.classList.add('live-spotlight-ring');
-    spotlightTimer = setTimeout(() => targetEl.classList.remove('live-spotlight-ring'), 4200);
     const r = targetEl.getBoundingClientRect();
-    vx = r.left + Math.min(r.width * 0.5, 180);
-    vy = Math.max(70, Math.min(window.innerHeight - 80, r.top + 22));
+    if (typeof ptr.relX === 'number' && typeof ptr.relY === 'number' && r.width > 0 && r.height > 0) {
+      vx = Math.max(12, Math.min(window.innerWidth - 28, r.left + r.width * ptr.relX));
+      vy = Math.max(58, Math.min(window.innerHeight - 28, r.top + r.height * ptr.relY));
+    } else {
+      vx = r.left + Math.min(r.width * 0.5, 180);
+      vy = Math.max(70, Math.min(window.innerHeight - 80, r.top + 22));
+    }
   } else if (panel) {
     const r = panel.getBoundingClientRect();
     vx = Math.max(24, Math.min(window.innerWidth - 40, r.left + r.width * (ptr.xPct || 0.5)));
     vy = Math.max(72, Math.min(window.innerHeight - 60, r.top + r.height * (ptr.yPct || 0.25)));
   }
+  return { vx, vy, targetEl };
+}
 
-  // Reuse single GPU-composited laser dot (translate3d) for silky 30-60fps tracking with zero layout thrash
+function renderRemoteClickRipple(clickData) {
+  if (clickData.hash && location.hash && clickData.hash !== location.hash) return;
+  const { vx, vy } = computePointerViewportCoords(clickData);
+  const ripple = document.createElement('div');
+  ripple.className = `live-click-ripple is-${clickData.by === 'teacher' ? 'teacher' : 'student'}`;
+  ripple.style.transform = `translate3d(${Math.round(vx)}px, ${Math.round(vy)}px, 0)`;
+  document.body.appendChild(ripple);
+  setTimeout(() => ripple.remove(), 520);
+}
+
+function renderRemotePointer(ptr) {
+  const isMove = ptr.type === 'move';
+  const isSpotlight = !isMove;
+  if (isMove && ptr.hash && location.hash && ptr.hash !== location.hash) return;
+
+  const { vx, vy, targetEl } = computePointerViewportCoords(ptr);
+
+  if (isSpotlight && targetEl) {
+    if (spotlightTimer) { clearTimeout(spotlightTimer); spotlightTimer = null; }
+    document.querySelectorAll('.live-spotlight-ring').forEach(el => el.classList.remove('live-spotlight-ring'));
+    targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    targetEl.classList.add('live-spotlight-ring');
+    spotlightTimer = setTimeout(() => targetEl.classList.remove('live-spotlight-ring'), 4200);
+  }
+
+  const roleCls = ptr.by === 'teacher' ? 'is-teacher' : 'is-student';
+  // Reuse single GPU-composited Google Docs cursor arrow + collaborator name pill
   if (!laserEl) {
     const dot = document.createElement('div');
-    dot.className = 'live-laser-dot';
-    dot.innerHTML = `<span class="live-laser-core"></span><span class="live-laser-tag">${ctx.esc(ptr.name || 'Partner')}</span>`;
+    dot.className = `live-laser-dot ${roleCls}`;
+    dot.innerHTML = `<span class="live-cursor-svg">${SVG.cursorArrow}</span><span class="live-laser-tag">${ctx.esc(ptr.name || 'Partner')}</span>`;
     document.body.appendChild(dot);
     laserEl = dot;
   } else {
+    laserEl.classList.toggle('is-teacher', ptr.by === 'teacher');
+    laserEl.classList.toggle('is-student', ptr.by !== 'teacher');
     const tag = laserEl.querySelector('.live-laser-tag');
     if (tag && tag.textContent !== (ptr.name || 'Partner')) {
       tag.textContent = ptr.name || 'Partner';
     }
   }
   laserEl.style.transform = `translate3d(${Math.round(vx)}px, ${Math.round(vy)}px, 0)`;
-  laserEl.classList.toggle('is-click-pulse', !isMove);
+  laserEl.classList.toggle('is-click-pulse', isSpotlight);
+
+  if (isSpotlight) {
+    renderRemoteClickRipple(ptr);
+  }
 
   if (laserHideTimer) clearTimeout(laserHideTimer);
   laserHideTimer = setTimeout(() => {
     if (laserEl) { laserEl.remove(); laserEl = null; }
-  }, isMove ? 1800 : 4200);
+  }, isMove ? 3200 : 4500);
 
   // If partner highlighted/pointed a specific text phrase, show a clean top-center callout chip
-  if (!isMove && ptr.text) {
+  if (isSpotlight && ptr.text) {
     if (calloutTimer) { clearTimeout(calloutTimer); calloutTimer = null; }
     if (calloutEl) { calloutEl.remove(); calloutEl = null; }
     const chip = document.createElement('div');
@@ -1178,6 +1368,384 @@ function renderRemotePointer(ptr) {
       if (calloutEl) { calloutEl.remove(); calloutEl = null; }
     }, 6000);
   }
+}
+
+// ============================================================================
+// Google Docs Real-Time Text Selection Highlight Overlay (Zero DOM Mutation)
+// ============================================================================
+
+function getTextOffsetsInContainer(container, range) {
+  if (!container || !range || typeof document.createTreeWalker !== 'function') return null;
+  try {
+    const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+    let offset = 0;
+    let startOffset = -1;
+    let endOffset = -1;
+    let node;
+    while ((node = walker.nextNode())) {
+      const len = node.nodeValue ? node.nodeValue.length : 0;
+      if (node === range.startContainer) startOffset = offset + range.startOffset;
+      if (node === range.endContainer) {
+        endOffset = offset + range.endOffset;
+        break;
+      }
+      offset += len;
+    }
+    if (startOffset >= 0 && endOffset > startOffset) return { startOffset, endOffset };
+  } catch (e) {}
+  return null;
+}
+
+function buildRangeFromOffsets(container, startOffset, endOffset, fallbackText) {
+  if (!container || typeof document.createTreeWalker !== 'function' || typeof document.createRange !== 'function') return null;
+  const resolveSpan = (sOff, eOff) => {
+    const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+    let offset = 0;
+    let startNode = null, startLocal = 0;
+    let endNode = null, endLocal = 0;
+    let node;
+    while ((node = walker.nextNode())) {
+      const len = node.nodeValue ? node.nodeValue.length : 0;
+      if (!startNode && sOff <= offset + len) {
+        startNode = node;
+        startLocal = Math.max(0, sOff - offset);
+      }
+      if (eOff <= offset + len) {
+        endNode = node;
+        endLocal = Math.max(0, eOff - offset);
+        break;
+      }
+      offset += len;
+    }
+    if (!startNode || !endNode) return null;
+    const r = document.createRange();
+    r.setStart(startNode, startLocal);
+    r.setEnd(endNode, endLocal);
+    return r;
+  };
+
+  try {
+    if (typeof startOffset === 'number' && typeof endOffset === 'number' && endOffset > startOffset) {
+      const r = resolveSpan(startOffset, endOffset);
+      if (r && (!fallbackText || r.toString().trim().slice(0, 24) === fallbackText.trim().slice(0, 24))) {
+        return r;
+      }
+    }
+    if (fallbackText) {
+      const fullText = container.textContent || '';
+      const idx = fullText.indexOf(fallbackText);
+      if (idx >= 0) return resolveSpan(idx, idx + fallbackText.length);
+    }
+  } catch (e) {}
+  return null;
+}
+
+function renderRemoteSelection(selData) {
+  clearRemoteSelection();
+  if (!selData || selData.cleared) return;
+  if (selData.hash && location.hash && selData.hash !== location.hash) return;
+  const container = resolveSemanticSelector(selData.selector);
+  if (!container) return;
+  const range = buildRangeFromOffsets(container, selData.startOffset, selData.endOffset, selData.text);
+  if (!range || typeof range.getClientRects !== 'function') return;
+
+  const rects = Array.from(range.getClientRects()).filter(r => r.width > 1 && r.height > 1);
+  if (!rects.length) return;
+
+  const sx = window.scrollX || 0;
+  const sy = window.scrollY || 0;
+  const overlay = document.createElement('div');
+  overlay.className = `live-sel-overlay is-${selData.by === 'teacher' ? 'teacher' : 'student'}`;
+  overlay.setAttribute('aria-hidden', 'true');
+
+  rects.forEach((r, idx) => {
+    const box = document.createElement('div');
+    box.className = 'live-sel-rect';
+    box.style.left = `${Math.round(r.left + sx)}px`;
+    box.style.top = `${Math.round(r.top + sy)}px`;
+    box.style.width = `${Math.round(r.width)}px`;
+    box.style.height = `${Math.round(r.height)}px`;
+    if (idx === 0) {
+      const flag = document.createElement('span');
+      flag.className = 'live-sel-flag';
+      flag.textContent = selData.name || 'Partner';
+      box.appendChild(flag);
+    }
+    overlay.appendChild(box);
+  });
+
+  document.body.appendChild(overlay);
+  selOverlayEl = overlay;
+}
+
+function clearRemoteSelection() {
+  if (selOverlayEl) {
+    selOverlayEl.remove();
+    selOverlayEl = null;
+  }
+}
+
+function removeCommentFab() {
+  if (commentFabEl) {
+    commentFabEl.remove();
+    commentFabEl = null;
+  }
+  pendingCommentTarget = null;
+}
+
+function showCommentFab(range, selector, text) {
+  removeCommentFab();
+  if (document.body.classList.contains('hl-mode-on')) return;
+  if (!range || typeof range.getBoundingClientRect !== 'function') return;
+  const r = range.getBoundingClientRect();
+  if (!r || (r.width === 0 && r.height === 0)) return;
+
+  pendingCommentTarget = { selector, text: text.slice(0, 140), hash: location.hash || '#home', label: ctx.getRouteSummary().label || 'Current Page' };
+  const fab = document.createElement('button');
+  fab.type = 'button';
+  fab.className = 'live-comment-fab';
+  fab.id = 'live-comment-fab';
+  fab.innerHTML = `${SVG.comment}<span>Add Comment</span>`;
+  const top = Math.max(64, r.top - 38);
+  const left = Math.max(16, Math.min(window.innerWidth - 150, r.left + r.width / 2 - 62));
+  fab.style.top = `${Math.round(top)}px`;
+  fab.style.left = `${Math.round(left)}px`;
+  fab.addEventListener('mousedown', (e) => e.preventDefault());
+  fab.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const target = pendingCommentTarget;
+    removeCommentFab();
+    if (target) openCommentComposer(target);
+  });
+  document.body.appendChild(fab);
+  commentFabEl = fab;
+}
+
+function onLiveSelectionChange() {
+  if (!state.active) return;
+  if (state.selTimer) clearTimeout(state.selTimer);
+  state.selTimer = setTimeout(() => {
+    state.selTimer = null;
+    if (!state.active) return;
+    const sel = window.getSelection ? window.getSelection() : null;
+    const panel = document.getElementById('panel');
+    if (!sel || sel.isCollapsed || !panel) {
+      removeCommentFab();
+      if (state.lastSentSelKey) {
+        state.lastSentSelKey = '';
+        sendP2P('selection', { by: state.role, cleared: true, ts: Date.now() });
+      }
+      return;
+    }
+    const text = sel.toString().trim();
+    if (text.length < 2 || text.length > 260) {
+      removeCommentFab();
+      return;
+    }
+    let range = null;
+    try { range = sel.rangeCount > 0 ? sel.getRangeAt(0) : null; } catch (e) {}
+    if (!range) return;
+    const anchorNode = range.commonAncestorContainer;
+    const anchorEl = anchorNode && anchorNode.nodeType === 1 ? anchorNode : anchorNode?.parentElement;
+    if (!anchorEl || !panel.contains(anchorEl)) {
+      removeCommentFab();
+      return;
+    }
+
+    const selector = getSemanticSelector(anchorEl);
+    const container = selector ? resolveSemanticSelector(selector) : null;
+    const offsets = container ? getTextOffsetsInContainer(container, range) : null;
+    const key = `${selector}:${offsets?.startOffset ?? ''}:${offsets?.endOffset ?? ''}:${text.slice(0, 40)}`;
+    if (key !== state.lastSentSelKey) {
+      state.lastSentSelKey = key;
+      sendP2P('selection', {
+        by: state.role,
+        name: getDisplayName(),
+        selector,
+        startOffset: offsets ? offsets.startOffset : null,
+        endOffset: offsets ? offsets.endOffset : null,
+        text: text.slice(0, 220),
+        hash: location.hash || '#home',
+        ts: Date.now(),
+      });
+    }
+    if (selector) {
+      showCommentFab(range, selector, text);
+    }
+  }, 65);
+}
+
+// ============================================================================
+// Google Docs Inline Pinned Comments (Pin, Reply & Resolve)
+// ============================================================================
+
+async function persistComments(nextComments) {
+  if (!state.active || !isFirestoreReady()) return;
+  const trimmed = nextComments.slice(-30);
+  if (state.sessionData) state.sessionData.comments = trimmed;
+  sendP2P('comments', { comments: trimmed });
+  renderInlineComments();
+  renderDock();
+
+  const { doc, setDoc } = ctx.firestoreModules;
+  try {
+    await setDoc(doc(ctx.fbDb, 'live_sessions', state.sessionUid), {
+      comments: trimmed,
+    }, { merge: true });
+  } catch (err) {
+    handleFirestoreError(err, 'save comment');
+  }
+}
+
+async function addInlineComment({ selector, quote, text, hash, label }) {
+  const clean = String(text || '').trim();
+  if (!clean || !state.active) return;
+  const existing = Array.isArray(state.sessionData?.comments) ? state.sessionData.comments : [];
+  const item = {
+    id: `c-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    selector: String(selector || '').slice(0, 140),
+    quote: String(quote || '').trim().slice(0, 140),
+    text: clean.slice(0, 320),
+    by: state.role,
+    name: getDisplayName(),
+    hash: hash || location.hash || '#home',
+    label: label || ctx.getRouteSummary().label || 'Current Page',
+    ts: Date.now(),
+    resolved: false,
+    replies: [],
+  };
+  await persistComments([...existing, item]);
+}
+
+async function replyInlineComment(commentId, text) {
+  const clean = String(text || '').trim();
+  if (!clean || !state.active) return;
+  const existing = Array.isArray(state.sessionData?.comments) ? state.sessionData.comments : [];
+  const next = existing.map(c => {
+    if (!c || c.id !== commentId) return c;
+    const replies = Array.isArray(c.replies) ? c.replies : [];
+    return {
+      ...c,
+      replies: [...replies, {
+        id: `r-${Date.now()}`,
+        by: state.role,
+        name: getDisplayName(),
+        text: clean.slice(0, 260),
+        ts: Date.now(),
+      }].slice(-12),
+    };
+  });
+  await persistComments(next);
+}
+
+async function resolveInlineComment(commentId) {
+  if (!state.active) return;
+  const existing = Array.isArray(state.sessionData?.comments) ? state.sessionData.comments : [];
+  const next = existing.map(c => (c && c.id === commentId ? { ...c, resolved: true } : c));
+  await persistComments(next);
+  ctx.showToast('Comment resolved.');
+}
+
+function openCommentComposer(target) {
+  if (!state.active) return;
+  const fallbackRoute = ctx.getRouteSummary();
+  const info = target || {
+    selector: '',
+    text: '',
+    hash: fallbackRoute.hash || '#home',
+    label: fallbackRoute.label || 'Current Page',
+  };
+  if (typeof ctx.openModal === 'function') {
+    const box = ctx.openModal(`
+      <div class="modal-backdrop">
+        <div class="modal-box" style="max-width:420px">
+          <button type="button" class="modal-close" aria-label="Close">✕</button>
+          <h3 style="margin:0 0 8px;font-size:17px;font-weight:800">Add Pinned Comment</h3>
+          ${info.text ? `<div class="live-comment-quote-preview">"${ctx.esc(info.text)}"</div>` : `<p class="hint" style="margin:0 0 10px;font-size:12.5px">Pinned to ${ctx.esc(info.label)}</p>`}
+          <form id="live-comment-modal-form" style="display:flex;flex-direction:column;gap:10px">
+            <textarea id="live-comment-modal-text" class="form-input" rows="3" placeholder="Write a grammar tip, correction, or question..." required maxlength="320" style="resize:vertical"></textarea>
+            <div class="row" style="justify-content:flex-end;gap:8px">
+              <button type="button" class="btn ghost" id="live-comment-cancel">Cancel</button>
+              <button type="submit" class="btn primary">Comment</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    `);
+    if (box) {
+      const ta = box.querySelector('#live-comment-modal-text');
+      ta?.focus();
+      box.querySelector('#live-comment-cancel')?.addEventListener('click', () => ctx.closeModal?.());
+      box.querySelector('#live-comment-modal-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = ta ? ta.value.trim() : '';
+        if (!val) return;
+        ctx.closeModal?.();
+        addInlineComment({ selector: info.selector, quote: info.text, text: val, hash: info.hash, label: info.label });
+      });
+    }
+  }
+}
+
+function clearInlineComments() {
+  document.querySelectorAll('.live-comment-thread').forEach(el => el.remove());
+}
+
+function renderInlineComments() {
+  clearInlineComments();
+  if (!state.active || !state.sessionData) return;
+  const comments = Array.isArray(state.sessionData.comments) ? state.sessionData.comments : [];
+  const curHash = location.hash || '#home';
+  const activeOnPage = comments.filter(c => c && !c.resolved && c.selector && (!c.hash || c.hash === curHash));
+  if (!activeOnPage.length) return;
+
+  activeOnPage.forEach((c) => {
+    const anchor = resolveSemanticSelector(c.selector);
+    if (!anchor) return;
+    const card = document.createElement('div');
+    card.className = `live-comment-thread is-${c.by === 'teacher' ? 'teacher' : 'student'}`;
+    card.dataset.commentId = c.id;
+    const replies = Array.isArray(c.replies) ? c.replies : [];
+    card.innerHTML = `
+      <div class="live-comment-head">
+        <div class="live-comment-author">
+          <span class="live-comment-dot" aria-hidden="true"></span>
+          <span>${ctx.esc(c.name || (c.by === 'teacher' ? 'Instructor' : 'Student'))}</span>
+        </div>
+        <button type="button" class="live-comment-resolve" data-resolve-comment="${ctx.esc(c.id)}" title="Resolve comment" aria-label="Resolve comment">${SVG.check}<span>Resolve</span></button>
+      </div>
+      ${c.quote ? `<div class="live-comment-quote">"${ctx.esc(c.quote)}"</div>` : ''}
+      <div class="live-comment-body">${ctx.esc(c.text)}</div>
+      ${replies.length ? `
+        <div class="live-comment-replies">
+          ${replies.map(r => `
+            <div class="live-comment-reply">
+              <strong>${ctx.esc(r.name || 'Partner')}:</strong> ${ctx.esc(r.text)}
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+      <form class="live-comment-reply-form" data-reply-form="${ctx.esc(c.id)}">
+        <input type="text" class="live-comment-reply-input" placeholder="Reply..." autocomplete="off" maxlength="260" aria-label="Reply to comment" />
+        <button type="submit" class="live-comment-reply-btn" aria-label="Send reply">${SVG.send}</button>
+      </form>
+    `;
+    card.querySelector('[data-resolve-comment]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      resolveInlineComment(c.id);
+    });
+    card.querySelector('[data-reply-form]')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const inp = card.querySelector('.live-comment-reply-input');
+      const v = inp ? inp.value.trim() : '';
+      if (!v) return;
+      inp.value = '';
+      replyInlineComment(c.id, v);
+    });
+    anchor.appendChild(card);
+  });
 }
 
 function clearLaserAndSpotlight() {
@@ -1235,6 +1803,33 @@ function renderRemoteWorkMirror(work) {
     clearMirrorBadges();
     return;
   }
+
+  // Google Docs live input mirroring: stream typed text right inside the matching <input>/<textarea>
+  const tag = (target.tagName || '').toUpperCase();
+  if ((tag === 'INPUT' || tag === 'TEXTAREA') && work.fieldType === 'text') {
+    if (document.activeElement !== target) {
+      target.value = work.value || '';
+    }
+    const card = target.closest?.('[id^="qcard-"], [data-q-card], [data-q-row], [id^="ex-card-"], .vcard, .tcard, .gline') || target.parentNode;
+    if (!target.classList.contains('live-input-mirror')) {
+      clearMirrorBadges();
+      target.classList.add('live-input-mirror');
+    }
+    if (card && typeof card.querySelector === 'function') {
+      const existing = card.querySelector('.live-mirror-pill');
+      if (existing) {
+        const valNode = existing.querySelector('.live-mirror-val');
+        if (valNode) { valNode.textContent = work.value ? 'typing live...' : '(cleared)'; return; }
+      }
+      card.classList.add('live-mirror-active');
+      const badge = document.createElement('div');
+      badge.className = 'live-mirror-pill';
+      badge.innerHTML = `<span class="live-pulse-dot" aria-hidden="true"></span><span><strong>${ctx.esc(state.sessionData?.studentName || 'Student')}:</strong> <span class="live-mirror-val">${work.value ? 'typing live...' : '(cleared)'}</span></span>`;
+      card.appendChild(badge);
+    }
+    return;
+  }
+
   // In-place update if badge already exists on the same card (zero flicker during live typing!)
   const existing = target.querySelector('.live-mirror-pill');
   if (existing && target.classList.contains('live-mirror-active')) {
@@ -1248,43 +1843,76 @@ function renderRemoteWorkMirror(work) {
   target.classList.add('live-mirror-active');
   const badge = document.createElement('div');
   badge.className = 'live-mirror-pill';
-  badge.innerHTML = `<span class="live-pulse-dot" aria-hidden="true"></span><span><strong>Live from Student:</strong> <span class="live-mirror-val">${ctx.esc(work.value || '(typing...)')}</span></span>`;
+  badge.innerHTML = `<span class="live-pulse-dot" aria-hidden="true"></span><span><strong>${ctx.esc(state.sessionData?.studentName || 'Student')}:</strong> <span class="live-mirror-val">${ctx.esc(work.value || '(typing...)')}</span></span>`;
   target.appendChild(badge);
 }
 
 function clearMirrorBadges() {
   document.querySelectorAll('.live-mirror-pill').forEach(el => el.remove());
   document.querySelectorAll('.live-mirror-active').forEach(el => el.classList.remove('live-mirror-active'));
+  document.querySelectorAll('.live-input-mirror').forEach(el => el.classList.remove('live-input-mirror'));
 }
 
 // ============================================================================
-// DOM Event Listeners (Laser Click, Live Typing, Live MCQ Choice, Scroll)
+// DOM Event Listeners (Always-On Cursors, Selection, Click Ripple, Typing, Scroll)
 // ============================================================================
+
+function computeEventPointerCoords(e, panel) {
+  const r = panel.getBoundingClientRect();
+  const xPct = r.width > 0 ? (e.clientX - r.left) / r.width : 0.5;
+  const yPct = r.height > 0 ? (e.clientY - r.top) / r.height : 0.25;
+  const selector = getSemanticSelector(e.target);
+  let relX = null;
+  let relY = null;
+  if (selector) {
+    const anchor = resolveSemanticSelector(selector);
+    if (anchor) {
+      const ar = anchor.getBoundingClientRect();
+      if (ar.width > 0 && ar.height > 0) {
+        relX = Math.max(0, Math.min(1, (e.clientX - ar.left) / ar.width));
+        relY = Math.max(0, Math.min(1, (e.clientY - ar.top) / ar.height));
+      }
+    }
+  }
+  return { xPct, yPct, selector, relX, relY };
+}
 
 function onPanelClick(e) {
   if (!state.active) return;
   const panel = document.getElementById('panel');
   if (!panel || !panel.contains(e.target)) return;
 
-  // 1. Laser Pointer Mode: intercept click to fire glowing pointer + spotlight
+  // Ignore clicks inside our own inline comment thread UI
+  if (e.target.closest && e.target.closest('.live-comment-thread')) return;
+
+  const coords = computeEventPointerCoords(e, panel);
+
+  // 1. Laser Spotlight Mode: intercept click to force spotlight ring + auto-scroll partner
   if (state.laserEnabled) {
     e.preventDefault();
     e.stopPropagation();
-    const r = panel.getBoundingClientRect();
-    const xPct = r.width > 0 ? (e.clientX - r.left) / r.width : 0.5;
-    const yPct = r.height > 0 ? (e.clientY - r.top) / r.height : 0.25;
-    const selector = getSemanticSelector(e.target);
     const selText = (window.getSelection && window.getSelection().toString().trim()) || '';
     const snippet = selText || (e.target.textContent || '').trim().slice(0, 80);
-    sendLivePointer({ xPct, yPct, selector, text: snippet, type: 'laser' });
-    // Local visual confirmation pulse
-    const anchor = resolveSemanticSelector(selector);
+    sendLivePointer({ ...coords, text: snippet, type: 'laser' });
+    const anchor = resolveSemanticSelector(coords.selector);
     if (anchor) {
       anchor.classList.add('live-spotlight-ring');
       setTimeout(() => anchor.classList.remove('live-spotlight-ring'), 900);
     }
     return;
   }
+
+  // 1b. Normal click while live: emit subtle Google Docs click ripple over P2P (zero interference with app!)
+  sendP2P('click', {
+    by: state.role,
+    xPct: Number(coords.xPct.toFixed(3)),
+    yPct: Number(coords.yPct.toFixed(3)),
+    selector: coords.selector,
+    relX: typeof coords.relX === 'number' ? Number(coords.relX.toFixed(3)) : null,
+    relY: typeof coords.relY === 'number' ? Number(coords.relY.toFixed(3)) : null,
+    hash: location.hash || '#home',
+    ts: Date.now(),
+  });
 
   // 2. Student Live MCQ / Option Selection Mirror (never interfere with strike-out or app handlers)
   if (state.role === 'student') {
@@ -1313,25 +1941,46 @@ function onPanelClick(e) {
 }
 
 function onLiveKeydown(e) {
-  if (e.key === 'Escape' && state.laserEnabled) {
-    state.laserEnabled = false;
-    document.body.classList.remove('live-laser-active');
-    renderDock();
+  if (e.key === 'Escape') {
+    if (state.laserEnabled) {
+      state.laserEnabled = false;
+      document.body.classList.remove('live-laser-active');
+      renderDock();
+    }
+    removeCommentFab();
+  }
+  // Google Docs shortcut: Ctrl+Alt+M opens Pinned Comment composer
+  if ((e.ctrlKey || e.metaKey) && e.altKey && String(e.key || '').toLowerCase() === 'm') {
+    e.preventDefault();
+    const target = pendingCommentTarget;
+    removeCommentFab();
+    openCommentComposer(target);
   }
 }
 
+// Always-on Google Docs live collaborator cursor over P2P (zero toggle required!)
 function onPanelPointerMove(e) {
-  if (!state.active || !state.laserEnabled || !isP2POpen()) return;
+  if (!state.active || !isP2POpen()) return;
   const now = Date.now();
   if (now - state.lastHoverEmitTs < 33) return;
   const panel = document.getElementById('panel');
   if (!panel || !panel.contains(e.target)) return;
   state.lastHoverEmitTs = now;
-  const r = panel.getBoundingClientRect();
-  if (r.width <= 0 || r.height <= 0) return;
-  const xPct = (e.clientX - r.left) / r.width;
-  const yPct = (e.clientY - r.top) / r.height;
-  sendLivePointer({ xPct, yPct, type: 'move' });
+  const coords = computeEventPointerCoords(e, panel);
+  sendLivePointer({ ...coords, type: 'move' });
+}
+
+// Smart auto-unfollow: if Instructor scrolls manually with wheel/touch, pause Follow gracefully instead of fighting scroll
+function onUserManualScroll() {
+  if (!state.active || state.role !== 'teacher' || !state.followEnabled || state.isApplyingRemoteNav) return;
+  state.followEnabled = false;
+  state.followAutoPaused = true;
+  updatePresenceAvatar();
+  renderDock();
+}
+
+function onWindowResize() {
+  if (state.remoteSelection) renderRemoteSelection(state.remoteSelection);
 }
 
 function onPanelInput(e) {
@@ -1339,12 +1988,13 @@ function onPanelInput(e) {
   const panel = document.getElementById('panel');
   const t = e.target;
   if (!panel || !panel.contains(t)) return;
+  if (t.closest && t.closest('.live-comment-thread')) return;
   const tag = (t.tagName || '').toUpperCase();
   if (tag !== 'INPUT' && tag !== 'TEXTAREA') return;
   if (t.type === 'password' || t.type === 'checkbox' || t.type === 'radio') return;
 
   const val = t.value || '';
-  const selector = getSemanticSelector(t);
+  const selector = getInputSelector(t);
   const label = t.getAttribute('aria-label') || t.placeholder || 'Typing answer';
   const interval = isP2POpen() ? 35 : 140;
   const now = Date.now();
@@ -1420,9 +2070,13 @@ function bindLiveDomListeners() {
   state.listenersBound = true;
   document.addEventListener('click', onPanelClick, true);
   document.addEventListener('pointermove', onPanelPointerMove, { passive: true });
+  document.addEventListener('selectionchange', onLiveSelectionChange);
   document.addEventListener('input', onPanelInput, true);
   document.addEventListener('keydown', onLiveKeydown);
   window.addEventListener('scroll', onWindowScroll, { passive: true });
+  window.addEventListener('wheel', onUserManualScroll, { passive: true });
+  window.addEventListener('touchmove', onUserManualScroll, { passive: true });
+  window.addEventListener('resize', onWindowResize, { passive: true });
   window.addEventListener('beforeunload', onBeforeUnload);
 }
 
@@ -1431,12 +2085,17 @@ function unbindLiveDomListeners() {
   state.listenersBound = false;
   document.removeEventListener('click', onPanelClick, true);
   document.removeEventListener('pointermove', onPanelPointerMove);
+  document.removeEventListener('selectionchange', onLiveSelectionChange);
   document.removeEventListener('input', onPanelInput, true);
   document.removeEventListener('keydown', onLiveKeydown);
   window.removeEventListener('scroll', onWindowScroll);
+  window.removeEventListener('wheel', onUserManualScroll);
+  window.removeEventListener('touchmove', onUserManualScroll);
+  window.removeEventListener('resize', onWindowResize);
   window.removeEventListener('beforeunload', onBeforeUnload);
   if (state.typingTimer) { clearTimeout(state.typingTimer); state.typingTimer = null; }
   if (state.scrollTimer) { clearTimeout(state.scrollTimer); state.scrollTimer = null; }
+  if (state.selTimer) { clearTimeout(state.selTimer); state.selTimer = null; }
   if (state.remoteNavTimer) { clearTimeout(state.remoteNavTimer); state.remoteNavTimer = null; }
   state.isApplyingRemoteNav = false;
 }
@@ -1514,7 +2173,10 @@ function renderDock(force = false) {
   }
   const data = state.sessionData || {};
   const msgs = Array.isArray(data.messages) ? data.messages : [];
+  const allComments = Array.isArray(data.comments) ? data.comments : [];
+  const openComments = allComments.filter(c => c && !c.resolved);
   const lastMsgId = msgs.length ? (msgs[msgs.length - 1]?.id || '') : '';
+  const commentKey = openComments.map(c => `${c.id}:${(c.replies || []).length}`).join(',');
   const workKey = state.role === 'teacher' && state.activeTab === 'controls' && !state.dockMinimized
     ? `${data.liveWork?.label || ''}:${data.liveWork?.value || ''}`
     : '';
@@ -1523,6 +2185,7 @@ function renderDock(force = false) {
     state.activeTab,
     state.laserEnabled ? '1' : '0',
     state.followEnabled ? '1' : '0',
+    state.followAutoPaused ? '1' : '0',
     state.p2pConnected ? '1' : '0',
     data.status || '',
     data.teacherUid || '',
@@ -1532,6 +2195,7 @@ function renderDock(force = false) {
     workKey,
     msgs.length,
     lastMsgId,
+    commentKey,
     state.unreadCount,
   ].join('|');
 
@@ -1600,9 +2264,18 @@ function renderDock(force = false) {
       </div>
     </div>
 
+    ${state.role === 'teacher' && state.followAutoPaused ? `
+      <button type="button" class="live-resume-bar" id="live-btn-resume-follow">
+        ${SVG.follow}<span>Follow paused — click to resume ${ctx.esc(partnerName)}</span>
+      </button>
+    ` : ''}
+
     <div class="live-dock-tabs" role="group" aria-label="Live panel views">
       <button type="button" class="live-tab-btn ${state.activeTab === 'controls' ? 'is-active' : ''}" data-live-tab="controls" aria-pressed="${state.activeTab === 'controls'}">
         ${SVG.pointer}<span>Tools</span>
+      </button>
+      <button type="button" class="live-tab-btn ${state.activeTab === 'notes' ? 'is-active' : ''}" data-live-tab="notes" aria-pressed="${state.activeTab === 'notes'}">
+        ${SVG.comment}<span>Notes</span>${openComments.length > 0 ? `<span class="live-count-pill">${openComments.length}</span>` : ''}
       </button>
       <button type="button" class="live-tab-btn ${state.activeTab === 'chat' ? 'is-active' : ''}" data-live-tab="chat" aria-pressed="${state.activeTab === 'chat'}">
         ${SVG.chat}<span>Chat</span>${state.unreadCount > 0 ? `<span class="live-unread-badge">${state.unreadCount}</span>` : ''}
@@ -1613,7 +2286,7 @@ function renderDock(force = false) {
       <div class="live-dock-body">
         <div class="live-tool-grid">
           <button type="button" class="live-tool-btn ${state.laserEnabled ? 'is-on' : ''}" id="live-btn-laser" aria-pressed="${state.laserEnabled}">
-            ${SVG.pointer}<span>${state.laserEnabled ? 'Laser: ON' : 'Laser Pointer'}</span>
+            ${SVG.pointer}<span>${state.laserEnabled ? 'Spotlight: ON' : 'Spotlight'}</span>
           </button>
           ${state.role === 'teacher' ? `
             <button type="button" class="live-tool-btn ${state.followEnabled ? 'is-on' : ''}" id="live-btn-follow" aria-pressed="${state.followEnabled}">
@@ -1627,14 +2300,16 @@ function renderDock(force = false) {
           <button type="button" class="live-tool-btn" id="live-btn-bring">
             ${SVG.bring}<span>${state.role === 'teacher' ? 'Bring Student' : 'Sync Page'}</span>
           </button>
-          <button type="button" class="live-tool-btn" id="live-btn-point-sel">
-            ${SVG.pin}<span>Point Selected</span>
+          <button type="button" class="live-tool-btn" id="live-btn-add-comment" title="Shortcut: Ctrl+Alt+M">
+            ${SVG.comment}<span>Add Comment</span>
           </button>
         </div>
 
         ${state.laserEnabled ? `
-          <div class="live-tip-box">Laser active — click any question or word on the page to spotlight it for your partner. Press Esc to exit.</div>
-        ` : ''}
+          <div class="live-tip-box">Spotlight active — click any question or word to jump &amp; highlight it for your partner. Press Esc to exit.</div>
+        ` : `
+          <div class="live-presence-hint">Live cursors &amp; text selection sync automatically. Highlight any text to pin a comment.</div>
+        `}
 
         ${state.role === 'teacher' && work && work.value ? `
           <div class="live-work-box">
@@ -1642,6 +2317,28 @@ function renderDock(force = false) {
             <div class="live-work-val">${ctx.esc(work.value)}</div>
           </div>
         ` : ''}
+      </div>
+    ` : state.activeTab === 'notes' ? `
+      <div class="live-dock-body live-chat-body">
+        <div class="live-notes-list">
+          ${openComments.length === 0 ? `
+            <div class="live-chat-empty">No pinned comments yet. Highlight any sentence on the page and click <strong>Add Comment</strong> (or press Ctrl+Alt+M).</div>
+          ` : openComments.map(c => `
+            <div class="live-note-item">
+              <div class="live-note-top">
+                <span class="live-note-who">${ctx.esc(c.name || (c.by === 'teacher' ? 'Instructor' : 'Student'))}</span>
+                <button type="button" class="live-note-res" data-dock-resolve="${ctx.esc(c.id)}" title="Resolve">${SVG.check}<span>Resolve</span></button>
+              </div>
+              ${c.quote ? `<div class="live-note-quote">"${ctx.esc(c.quote)}"</div>` : ''}
+              <div class="live-note-text">${ctx.esc(c.text)}</div>
+              <div class="live-note-foot">
+                <button type="button" class="live-msg-jump" data-jump-hash="${ctx.esc(c.hash || '#home')}" data-jump-sel="${ctx.esc(c.selector || '')}">Jump to: ${ctx.esc(c.label || c.hash || 'Page')}</button>
+                ${(c.replies || []).length ? `<span class="live-note-rep-cnt">${c.replies.length} ${(c.replies || []).length === 1 ? 'reply' : 'replies'}</span>` : ''}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        <button type="button" class="btn primary" id="live-btn-new-note" style="width:100%;padding:7px 10px;font-size:12.5px">New Comment on Current Page</button>
       </div>
     ` : `
       <div class="live-dock-body live-chat-body">
@@ -1669,6 +2366,13 @@ function renderDock(force = false) {
     renderDock();
   });
   dockEl.querySelector('#live-btn-end')?.addEventListener('click', () => leaveLiveSession());
+  dockEl.querySelector('#live-btn-resume-follow')?.addEventListener('click', () => {
+    state.followEnabled = true;
+    state.followAutoPaused = false;
+    updatePresenceAvatar();
+    if (state.sessionData?.route?.hash) applyRemoteRoute(state.sessionData.route);
+    renderDock();
+  });
   dockEl.querySelectorAll('[data-live-tab]').forEach(b => {
     b.addEventListener('click', () => {
       state.activeTab = b.dataset.liveTab;
@@ -1691,6 +2395,8 @@ function renderDock(force = false) {
   });
   dockEl.querySelector('#live-btn-follow')?.addEventListener('click', () => {
     state.followEnabled = !state.followEnabled;
+    state.followAutoPaused = false;
+    updatePresenceAvatar();
     if (state.followEnabled && state.sessionData?.route?.hash) {
       applyRemoteRoute(state.sessionData.route);
     }
@@ -1698,19 +2404,23 @@ function renderDock(force = false) {
   });
   dockEl.querySelector('#live-btn-copy')?.addEventListener('click', copyInviteLink);
   dockEl.querySelector('#live-btn-bring')?.addEventListener('click', bringPartnerHere);
-  const pointSelBtn = dockEl.querySelector('#live-btn-point-sel');
-  pointSelBtn?.addEventListener('mousedown', (e) => e.preventDefault());
-  pointSelBtn?.addEventListener('click', () => {
+
+  const addCommentBtn = dockEl.querySelector('#live-btn-add-comment');
+  addCommentBtn?.addEventListener('mousedown', (e) => e.preventDefault());
+  addCommentBtn?.addEventListener('click', () => {
     const sel = window.getSelection ? window.getSelection() : null;
     const text = sel ? sel.toString().trim() : '';
-    if (!text) {
-      ctx.showToast('Highlight any word or sentence on the page first, then click Point Selected.');
-      return;
-    }
-    const anchorEl = sel.anchorNode && sel.anchorNode.parentElement ? sel.anchorNode.parentElement : null;
-    const selector = getSemanticSelector(anchorEl);
-    sendLivePointer({ selector, text, type: 'callout' });
-    ctx.showToast('Pointed selected phrase to your partner.');
+    const anchorEl = sel && sel.anchorNode ? (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement) : null;
+    const selector = anchorEl ? getSemanticSelector(anchorEl) : '';
+    const r = ctx.getRouteSummary();
+    openCommentComposer({ selector, text: text.slice(0, 140), hash: r.hash || '#home', label: r.label || 'Current Page' });
+  });
+  dockEl.querySelector('#live-btn-new-note')?.addEventListener('click', () => {
+    const r = ctx.getRouteSummary();
+    openCommentComposer({ selector: '', text: '', hash: r.hash || '#home', label: r.label || 'Current Page' });
+  });
+  dockEl.querySelectorAll('[data-dock-resolve]').forEach(b => {
+    b.addEventListener('click', () => resolveInlineComment(b.dataset.dockResolve));
   });
 
   const chatList = dockEl.querySelector('#live-chat-list');
@@ -1719,6 +2429,7 @@ function renderDock(force = false) {
   dockEl.querySelectorAll('[data-jump-hash]').forEach(b => {
     b.addEventListener('click', () => {
       const h = b.dataset.jumpHash;
+      const sel = b.dataset.jumpSel || '';
       if (!h || /^#?live\//i.test(h)) return;
       const inEtsExam = document.body.classList.contains('ets-focus-mode') || Boolean(document.querySelector('.cbt-room[open]'));
       if (inEtsExam && location.hash !== h) {
@@ -1726,6 +2437,16 @@ function renderDock(force = false) {
         return;
       }
       ctx.navigateHash(h);
+      if (sel) {
+        setTimeout(() => {
+          const el = resolveSemanticSelector(sel);
+          if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            el.classList.add('live-spotlight-ring');
+            setTimeout(() => el.classList.remove('live-spotlight-ring'), 2000);
+          }
+        }, 160);
+      }
     });
   });
 

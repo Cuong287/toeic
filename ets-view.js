@@ -1,10 +1,10 @@
 // ETS 2026 practice, computer-based simulations and results.
-import { createSimulation } from './ets-simulation.js?v=83';
+import { createSimulation } from './ets-simulation.js?v=84';
 
 import {
   loadTestContent as defaultLoadTestContent,
   ETS_PART_DIRECTIONS as defaultPartDirections,
-} from './ets-data.js?v=83';
+} from './ets-data.js?v=84';
 
 const HISTORY_KEY = 'ets2026_history';
 const DRAFT_KEY = 'ets2026_draft';

@@ -2609,6 +2609,11 @@ details.qdesc-vi summary {
   #panel .quiz-bar-row.is-running .seg { display:none !important }
 }
 
+/* Daily review */
+.dash-due { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:14px; padding:14px 18px; border:1px solid var(--line); border-radius:var(--r); background:var(--surface); color:var(--ink); text-decoration:none }
+.dash-due:hover { border-color:var(--accent) }
+.dash-due b { flex:none; color:var(--accent-ink) }
+
 /* Unfinished ETS practice */
 .ets-draft { display:flex; flex-flow:row wrap; align-items:center; justify-content:space-between; gap:12px; padding:16px 18px }
 

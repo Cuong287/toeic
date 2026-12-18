@@ -1,5 +1,5 @@
 // grammar-view.js - Core TOEIC Grammar Module (13 Topics)
-import { GRAMMAR_TOPICS } from './grammar-data.js?v=83';
+import { GRAMMAR_TOPICS } from './grammar-data.js?v=84';
 
 let appStore = null;
 let appEsc = null;

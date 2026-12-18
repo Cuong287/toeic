@@ -36,11 +36,30 @@ const state = {
   lastRouteTs: 0,
   lastWorkTs: 0,
   isApplyingRemoteNav: false,
+  remoteNavTimer: null,
   typingTimer: null,
   scrollTimer: null,
+  lastScrollEmitTs: 0,
+  lastWorkEmitTs: 0,
+  lastHoverEmitTs: 0,
   listenersBound: false,
   declinedRequestTs: 0,
   inFlight: false,
+  p2pConnected: false,
+  lastDockKey: '',
+};
+
+const ICE_SERVERS = [
+  { urls: 'stun:stun.l.google.com:19302' },
+  { urls: 'stun:stun1.l.google.com:19302' },
+];
+
+const rtc = {
+  pc: null,
+  dc: null,
+  sid: null,
+  answeredSid: null,
+  appliedAnswerSid: null,
 };
 
 let dockEl = null;
@@ -332,6 +351,8 @@ export async function startStudentLive({ acceptTeacher = null } = {}) {
       pointer: null,
       liveWork: null,
       messages: [],
+      rtcOffer: null,
+      rtcAnswer: null,
       updatedAt: serverTimestamp(),
     };
 
@@ -352,6 +373,7 @@ export async function startStudentLive({ acceptTeacher = null } = {}) {
     state.followEnabled = true;
     state.laserEnabled = false;
     state.dockMinimized = false;
+    state.activeTab = 'controls';
     state.unreadCount = 0;
     state.lastSeenMsgId = null;
     state.lastSeenMsgTs = 0;
@@ -463,6 +485,7 @@ export async function joinStudentLive(studentUid, studentName = 'Student') {
     state.followEnabled = true;
     state.laserEnabled = false;
     state.dockMinimized = false;
+    state.activeTab = 'controls';
     state.unreadCount = 0;
     state.lastSeenMsgId = lastExistingMsg ? lastExistingMsg.id : null;
     state.lastSeenMsgTs = lastExistingMsg ? (lastExistingMsg.ts || 0) : 0;
@@ -498,6 +521,7 @@ export async function leaveLiveSession({ silent = false, skipRemoteWrite = false
     try { state.unsub(); } catch (e) {}
     state.unsub = null;
   }
+  closeP2P();
   unbindLiveDomListeners();
   clearLaserAndSpotlight();
   clearMirrorBadges();
@@ -508,6 +532,8 @@ export async function leaveLiveSession({ silent = false, skipRemoteWrite = false
   state.sessionUid = null;
   state.sessionData = null;
   state.laserEnabled = false;
+  state.p2pConnected = false;
+  state.lastDockKey = '';
   document.body.classList.remove('live-laser-active');
   updateTopbarButton();
 
@@ -516,12 +542,14 @@ export async function leaveLiveSession({ silent = false, skipRemoteWrite = false
       const { doc, setDoc, serverTimestamp } = ctx.firestoreModules;
       const ref = doc(ctx.fbDb, 'live_sessions', prevUid);
       if (prevRole === 'student') {
-        await setDoc(ref, { status: 'ended', pointer: null, liveWork: null, updatedAt: serverTimestamp() }, { merge: true });
+        await setDoc(ref, { status: 'ended', pointer: null, liveWork: null, rtcOffer: null, rtcAnswer: null, updatedAt: serverTimestamp() }, { merge: true });
       } else if (prevRole === 'teacher' && prevStatus === 'requested') {
         // Teacher cancelled a pending request — NEVER open the student's room without consent!
         await setDoc(ref, {
           status: 'ended',
           requestedBy: null,
+          rtcOffer: null,
+          rtcAnswer: null,
           updatedAt: serverTimestamp(),
         }, { merge: true });
       } else if (prevRole === 'teacher' && prevStatus === 'active' && prevTeacherUid === ctx.currentUid) {
@@ -530,6 +558,8 @@ export async function leaveLiveSession({ silent = false, skipRemoteWrite = false
           teacherUid: null,
           teacherName: null,
           pointer: null,
+          rtcOffer: null,
+          rtcAnswer: null,
           updatedAt: serverTimestamp(),
         }, { merge: true });
       }
@@ -564,6 +594,244 @@ export async function fetchActiveLiveSessions() {
     // Graceful no-op if rules aren't deployed yet
   }
   return map;
+}
+
+// ============================================================================
+// WebRTC P2P DataChannel (~15-35ms Direct Sync, Graceful Firestore Fallback)
+// ============================================================================
+
+function isP2POpen() {
+  return Boolean(rtc.dc && rtc.dc.readyState === 'open');
+}
+
+function closeP2P() {
+  if (rtc.dc) {
+    try { rtc.dc.onopen = rtc.dc.onclose = rtc.dc.onerror = rtc.dc.onmessage = null; rtc.dc.close(); } catch (e) {}
+    rtc.dc = null;
+  }
+  if (rtc.pc) {
+    try { rtc.pc.oniceconnectionstatechange = rtc.pc.ondatachannel = null; rtc.pc.close(); } catch (e) {}
+    rtc.pc = null;
+  }
+  rtc.sid = null;
+  rtc.answeredSid = null;
+  rtc.appliedAnswerSid = null;
+  if (state.p2pConnected) {
+    state.p2pConnected = false;
+    if (state.active) renderDock();
+  }
+}
+
+function waitForIceGathering(pc, timeoutMs = 650) {
+  if (!pc || pc.iceGatheringState === 'complete') return Promise.resolve();
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      pc.removeEventListener?.('icegatheringstatechange', onState);
+      resolve();
+    };
+    const onState = () => {
+      if (pc.iceGatheringState === 'complete') done();
+    };
+    const timer = setTimeout(done, timeoutMs);
+    pc.addEventListener?.('icegatheringstatechange', onState);
+  });
+}
+
+function wireDataChannel(dc) {
+  if (!dc) return;
+  rtc.dc = dc;
+  dc.onopen = () => {
+    if (rtc.dc !== dc) return;
+    state.p2pConnected = true;
+    renderDock();
+  };
+  dc.onclose = () => {
+    if (rtc.dc !== dc) return;
+    state.p2pConnected = false;
+    renderDock();
+  };
+  dc.onerror = () => {
+    if (rtc.dc !== dc) return;
+    state.p2pConnected = false;
+    renderDock();
+  };
+  dc.onmessage = (ev) => {
+    try {
+      const pkt = JSON.parse(ev.data);
+      if (pkt && pkt.t) handleP2PMessage(pkt);
+    } catch (e) {}
+  };
+}
+
+function sendP2P(t, d) {
+  if (!isP2POpen()) return false;
+  try {
+    rtc.dc.send(JSON.stringify({ t, d }));
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+async function startP2POffer(sid) {
+  if (typeof RTCPeerConnection !== 'function' || !isFirestoreReady()) return;
+  closeP2P();
+  rtc.sid = sid;
+  let pc;
+  try {
+    pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+    rtc.pc = pc;
+    const dc = pc.createDataChannel('toeic-live', { ordered: true });
+    wireDataChannel(dc);
+    pc.oniceconnectionstatechange = () => {
+      if (rtc.pc !== pc) return;
+      if (pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'closed') {
+        state.p2pConnected = false;
+        renderDock();
+      }
+    };
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    await waitForIceGathering(pc, 650);
+    if (!state.active || rtc.sid !== sid || rtc.pc !== pc || !pc.localDescription?.sdp) return;
+    const { doc, setDoc } = ctx.firestoreModules;
+    await setDoc(doc(ctx.fbDb, 'live_sessions', state.sessionUid), {
+      rtcOffer: { sid, sdp: pc.localDescription.sdp, ts: Date.now() },
+      rtcAnswer: null,
+    }, { merge: true });
+  } catch (e) {
+    // Graceful fallback to Firestore sync
+  }
+}
+
+async function answerP2POffer(sid, offerSdp) {
+  if (typeof RTCPeerConnection !== 'function' || !isFirestoreReady()) return;
+  closeP2P();
+  rtc.sid = sid;
+  rtc.answeredSid = sid;
+  let pc;
+  try {
+    pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+    rtc.pc = pc;
+    pc.ondatachannel = (ev) => wireDataChannel(ev.channel);
+    pc.oniceconnectionstatechange = () => {
+      if (rtc.pc !== pc) return;
+      if (pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'closed') {
+        state.p2pConnected = false;
+        renderDock();
+      }
+    };
+    await pc.setRemoteDescription({ type: 'offer', sdp: offerSdp });
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    await waitForIceGathering(pc, 650);
+    if (!state.active || rtc.sid !== sid || rtc.pc !== pc || !pc.localDescription?.sdp) return;
+    const { doc, setDoc } = ctx.firestoreModules;
+    await setDoc(doc(ctx.fbDb, 'live_sessions', state.sessionUid), {
+      rtcAnswer: { sid, sdp: pc.localDescription.sdp, ts: Date.now() },
+    }, { merge: true });
+  } catch (e) {
+    // Graceful fallback to Firestore sync
+  }
+}
+
+function syncWebRTC(data) {
+  if (typeof RTCPeerConnection !== 'function') return;
+  if (!data || data.status !== 'active' || !data.teacherUid) {
+    if (rtc.pc) closeP2P();
+    return;
+  }
+  const sid = `${data.teacherUid}_${data.joinedAt || data.startedAt || 0}`;
+  if (state.role === 'student') {
+    if (rtc.sid !== sid) {
+      startP2POffer(sid);
+    } else if (
+      data.rtcAnswer &&
+      data.rtcAnswer.sid === sid &&
+      data.rtcAnswer.sdp &&
+      rtc.appliedAnswerSid !== sid &&
+      rtc.pc &&
+      rtc.pc.signalingState === 'have-local-offer'
+    ) {
+      rtc.appliedAnswerSid = sid;
+      rtc.pc.setRemoteDescription({ type: 'answer', sdp: data.rtcAnswer.sdp }).catch(() => {});
+    }
+  } else if (state.role === 'teacher') {
+    if (
+      data.rtcOffer &&
+      data.rtcOffer.sid === sid &&
+      data.rtcOffer.sdp &&
+      rtc.answeredSid !== sid
+    ) {
+      answerP2POffer(sid, data.rtcOffer.sdp);
+    }
+  }
+}
+
+function handleP2PMessage(pkt) {
+  if (!state.active || !pkt || !pkt.d) return;
+  const d = pkt.d;
+
+  if (pkt.t === 'scroll') {
+    if (d.ts && d.ts <= state.lastRouteTs) return;
+    state.lastRouteTs = d.ts || Date.now();
+    if (state.role === 'teacher' && state.followEnabled) {
+      const targetHash = d.hash ? (d.hash.startsWith('#') ? d.hash : `#${d.hash}`) : '';
+      if (!targetHash || location.hash === targetHash) {
+        applyRemoteScrollOnly(d.scrollPct);
+      } else {
+        applyRemoteRoute({ hash: targetHash, label: d.label || '', scrollPct: d.scrollPct });
+      }
+    }
+    return;
+  }
+
+  if (pkt.t === 'route') {
+    if (d.ts && d.ts <= state.lastRouteTs) return;
+    if (d.updatedBy === state.role) return;
+    state.lastRouteTs = d.ts || Date.now();
+    if (state.sessionData) state.sessionData.route = d;
+    const shouldFollow = Boolean(d.forcePull) || (state.role === 'teacher' && state.followEnabled);
+    if (shouldFollow) applyRemoteRoute(d);
+    renderDock();
+    return;
+  }
+
+  if (pkt.t === 'pointer') {
+    if (d.by === state.role) return;
+    if (d.ts && d.ts <= state.lastPointerTs) return;
+    state.lastPointerTs = d.ts || Date.now();
+    renderRemotePointer(d);
+    return;
+  }
+
+  if (pkt.t === 'work') {
+    if (state.role !== 'teacher') return;
+    if (d.ts && d.ts <= state.lastWorkTs) return;
+    state.lastWorkTs = d.ts || Date.now();
+    if (state.sessionData) state.sessionData.liveWork = d;
+    renderRemoteWorkMirror(d);
+    if (!updateLiveWorkBoxInPlace(d)) renderDock();
+    return;
+  }
+
+  if (pkt.t === 'chat') {
+    if (!d.id || d.by === state.role) return;
+    if (!state.sessionData) return;
+    const msgs = Array.isArray(state.sessionData.messages) ? state.sessionData.messages : [];
+    if (msgs.some(m => m && m.id === d.id)) return;
+    state.sessionData.messages = [...msgs, d].slice(-40);
+    if (state.activeTab !== 'chat' || state.dockMinimized) {
+      state.unreadCount += 1;
+    }
+    state.lastSeenMsgId = d.id;
+    state.lastSeenMsgTs = d.ts || Date.now();
+    renderDock();
+  }
 }
 
 // ============================================================================
@@ -614,6 +882,9 @@ function attachSessionListener(studentUid) {
       }
     }
 
+    // 1b. WebRTC P2P Signaling Handshake (non-blocking)
+    syncWebRTC(data);
+
     // 2. Route & Scroll Sync (Follow Mode or Force-Pull)
     if (data.route && data.route.ts && data.route.ts > state.lastRouteTs) {
       const fromPartner = data.route.updatedBy && data.route.updatedBy !== state.role;
@@ -640,9 +911,10 @@ function attachSessionListener(studentUid) {
     if (state.role === 'teacher' && data.liveWork && data.liveWork.ts && data.liveWork.ts > state.lastWorkTs) {
       state.lastWorkTs = data.liveWork.ts;
       renderRemoteWorkMirror(data.liveWork);
+      updateLiveWorkBoxInPlace(data.liveWork);
     }
 
-    // 5. Chat Messages & Unread Counter (accurate across multi-message bursts)
+    // 5. Chat Messages & Unread Counter (accurate across multi-message bursts & P2P dedupe)
     const msgs = Array.isArray(data.messages) ? data.messages : [];
     const lastMsg = msgs.length ? msgs[msgs.length - 1] : null;
     if (lastMsg && lastMsg.id !== state.lastSeenMsgId) {
@@ -679,18 +951,19 @@ export function notifyLiveRouteChange() {
   const routeInfo = ctx.getRouteSummary();
   const now = Date.now();
   state.lastRouteTs = now;
-  const { doc, setDoc, serverTimestamp } = ctx.firestoreModules;
+  const routePayload = {
+    hash: routeInfo.hash || '#home',
+    label: routeInfo.label || 'Home',
+    scrollPct: getScrollPct(),
+    updatedBy: 'student',
+    forcePull: false,
+    ts: now,
+  };
+  sendP2P('route', routePayload);
+  const { doc, setDoc } = ctx.firestoreModules;
   setDoc(doc(ctx.fbDb, 'live_sessions', state.sessionUid), {
-    route: {
-      hash: routeInfo.hash || '#home',
-      label: routeInfo.label || 'Home',
-      scrollPct: getScrollPct(),
-      updatedBy: 'student',
-      forcePull: false,
-      ts: now,
-    },
+    route: routePayload,
     liveWork: null,
-    updatedAt: serverTimestamp(),
   }, { merge: true }).catch(() => {});
 }
 
@@ -699,23 +972,39 @@ async function bringPartnerHere() {
   const routeInfo = ctx.getRouteSummary();
   const now = Date.now();
   state.lastRouteTs = now;
-  const { doc, setDoc, serverTimestamp } = ctx.firestoreModules;
+  const routePayload = {
+    hash: routeInfo.hash || '#home',
+    label: routeInfo.label || 'Home',
+    scrollPct: getScrollPct(),
+    updatedBy: state.role,
+    forcePull: true,
+    ts: now,
+  };
+  sendP2P('route', routePayload);
+  const { doc, setDoc } = ctx.firestoreModules;
   try {
     await setDoc(doc(ctx.fbDb, 'live_sessions', state.sessionUid), {
-      route: {
-        hash: routeInfo.hash || '#home',
-        label: routeInfo.label || 'Home',
-        scrollPct: getScrollPct(),
-        updatedBy: state.role,
-        forcePull: true,
-        ts: now,
-      },
-      updatedAt: serverTimestamp(),
+      route: routePayload,
     }, { merge: true });
     ctx.showToast(state.role === 'teacher' ? 'Pulled student to your current page.' : 'Synced instructor to your current page.');
   } catch (err) {
     handleFirestoreError(err, 'sync page');
   }
+}
+
+function applyRemoteScrollOnly(scrollPct) {
+  if (typeof scrollPct !== 'number') return;
+  const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  if (max <= 40) return;
+  const targetTop = Math.round(scrollPct * max);
+  if (Math.abs((window.scrollY || 0) - targetTop) < 3) return;
+  state.isApplyingRemoteNav = true;
+  if (state.remoteNavTimer) clearTimeout(state.remoteNavTimer);
+  window.scrollTo({ top: targetTop, behavior: 'auto' });
+  state.remoteNavTimer = setTimeout(() => {
+    state.isApplyingRemoteNav = false;
+    state.remoteNavTimer = null;
+  }, 90);
 }
 
 function applyRemoteRoute(route) {
@@ -729,20 +1018,29 @@ function applyRemoteRoute(route) {
     ctx.showToast(`Partner suggested opening ${route.label || targetHash}. Exit exam first to jump.`);
     return;
   }
+
+  // Fast path: already on the exact same page -> scroll immediately with zero flicker or delay!
+  if (location.hash === targetHash) {
+    applyRemoteScrollOnly(route.scrollPct);
+    return;
+  }
+
   clearMirrorBadges();
   state.isApplyingRemoteNav = true;
-  if (location.hash !== targetHash) {
-    ctx.navigateHash(targetHash);
-  }
+  if (state.remoteNavTimer) clearTimeout(state.remoteNavTimer);
+  ctx.navigateHash(targetHash);
   if (typeof route.scrollPct === 'number') {
     setTimeout(() => {
       const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
       if (max > 40) {
-        window.scrollTo({ top: Math.round(route.scrollPct * max), behavior: 'smooth' });
+        window.scrollTo({ top: Math.round(route.scrollPct * max), behavior: 'auto' });
       }
-    }, 260);
+    }, 120);
   }
-  setTimeout(() => { state.isApplyingRemoteNav = false; }, 450);
+  state.remoteNavTimer = setTimeout(() => {
+    state.isApplyingRemoteNav = false;
+    state.remoteNavTimer = null;
+  }, 240);
 }
 
 const ALLOWED_IDX_SELECTORS = new Set(['.vcard', '.tcard', '.gline', '.ipa-card', '.part1-scene-tab']);
@@ -790,36 +1088,45 @@ function resolveSemanticSelector(sel) {
 export async function sendLivePointer({ xPct = 0.5, yPct = 0.25, selector = '', text = '', type = 'spotlight' } = {}) {
   if (!state.active || !isFirestoreReady()) return;
   const now = Date.now();
-  if (now - state.lastPointerTs < 180) return;
+  const minGap = type === 'move' ? 30 : 80;
+  if (now - state.lastPointerTs < minGap) return;
   state.lastPointerTs = now;
-  const { doc, setDoc, serverTimestamp } = ctx.firestoreModules;
+
+  const ptr = {
+    by: state.role,
+    name: getDisplayName(),
+    type,
+    xPct: Math.max(0, Math.min(1, Number(xPct.toFixed(3)))),
+    yPct: Math.max(0, Math.min(1, Number(yPct.toFixed(3)))),
+    selector: String(selector || '').slice(0, 140),
+    text: String(text || '').trim().slice(0, 180),
+    hash: location.hash || '#home',
+    ts: now,
+  };
+
+  const sentDirect = sendP2P('pointer', ptr);
+  // Hover moves ONLY travel over P2P (zero Firestore write cost); clicks/callouts fall back to Firestore if P2P isn't open
+  if (type === 'move' || sentDirect) return;
+
+  const { doc, setDoc } = ctx.firestoreModules;
   try {
     await setDoc(doc(ctx.fbDb, 'live_sessions', state.sessionUid), {
-      pointer: {
-        by: state.role,
-        name: getDisplayName(),
-        type,
-        xPct: Math.max(0, Math.min(1, Number(xPct.toFixed(3)))),
-        yPct: Math.max(0, Math.min(1, Number(yPct.toFixed(3)))),
-        selector: String(selector || '').slice(0, 140),
-        text: String(text || '').trim().slice(0, 180),
-        hash: location.hash || '#home',
-        ts: now,
-      },
-      updatedAt: serverTimestamp(),
+      pointer: ptr,
     }, { merge: true });
   } catch (e) {}
 }
 
 function renderRemotePointer(ptr) {
-  clearLaserAndSpotlight();
+  const isMove = ptr.type === 'move';
   const panel = document.getElementById('panel');
-  const targetEl = resolveSemanticSelector(ptr.selector);
+  const targetEl = !isMove ? resolveSemanticSelector(ptr.selector) : null;
 
   let vx = window.innerWidth * 0.5;
   let vy = window.innerHeight * 0.35;
 
   if (targetEl) {
+    if (spotlightTimer) { clearTimeout(spotlightTimer); spotlightTimer = null; }
+    document.querySelectorAll('.live-spotlight-ring').forEach(el => el.classList.remove('live-spotlight-ring'));
     targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
     targetEl.classList.add('live-spotlight-ring');
     spotlightTimer = setTimeout(() => targetEl.classList.remove('live-spotlight-ring'), 4200);
@@ -832,20 +1139,31 @@ function renderRemotePointer(ptr) {
     vy = Math.max(72, Math.min(window.innerHeight - 60, r.top + r.height * (ptr.yPct || 0.25)));
   }
 
-  // Animated glowing laser dot + partner name pill
-  const dot = document.createElement('div');
-  dot.className = 'live-laser-dot';
-  dot.style.left = `${Math.round(vx)}px`;
-  dot.style.top = `${Math.round(vy)}px`;
-  dot.innerHTML = `<span class="live-laser-core"></span><span class="live-laser-tag">${ctx.esc(ptr.name || 'Partner')}</span>`;
-  document.body.appendChild(dot);
-  laserEl = dot;
+  // Reuse single GPU-composited laser dot (translate3d) for silky 30-60fps tracking with zero layout thrash
+  if (!laserEl) {
+    const dot = document.createElement('div');
+    dot.className = 'live-laser-dot';
+    dot.innerHTML = `<span class="live-laser-core"></span><span class="live-laser-tag">${ctx.esc(ptr.name || 'Partner')}</span>`;
+    document.body.appendChild(dot);
+    laserEl = dot;
+  } else {
+    const tag = laserEl.querySelector('.live-laser-tag');
+    if (tag && tag.textContent !== (ptr.name || 'Partner')) {
+      tag.textContent = ptr.name || 'Partner';
+    }
+  }
+  laserEl.style.transform = `translate3d(${Math.round(vx)}px, ${Math.round(vy)}px, 0)`;
+  laserEl.classList.toggle('is-click-pulse', !isMove);
+
+  if (laserHideTimer) clearTimeout(laserHideTimer);
   laserHideTimer = setTimeout(() => {
     if (laserEl) { laserEl.remove(); laserEl = null; }
-  }, 4200);
+  }, isMove ? 1800 : 4200);
 
   // If partner highlighted/pointed a specific text phrase, show a clean top-center callout chip
-  if (ptr.text) {
+  if (!isMove && ptr.text) {
+    if (calloutTimer) { clearTimeout(calloutTimer); calloutTimer = null; }
+    if (calloutEl) { calloutEl.remove(); calloutEl = null; }
     const chip = document.createElement('div');
     chip.className = 'live-callout-chip';
     chip.setAttribute('role', 'status');
@@ -879,29 +1197,58 @@ function publishLiveWork({ fieldKey, fieldType, label, value }) {
   if (!state.active || state.role !== 'student' || !isFirestoreReady()) return;
   const now = Date.now();
   state.lastWorkTs = now;
-  const { doc, setDoc, serverTimestamp } = ctx.firestoreModules;
+  const work = {
+    fieldKey: String(fieldKey || '').slice(0, 140),
+    fieldType: fieldType || 'text',
+    label: String(label || 'Current Answer').slice(0, 90),
+    value: String(value || '').slice(0, 600),
+    hash: location.hash || '#home',
+    ts: now,
+  };
+  const sentDirect = sendP2P('work', work);
+  // When P2P is connected, stream typing directly (~20ms) without hammering Firestore; persist choices or fallback to Firestore
+  if (sentDirect && fieldType === 'text') return;
+
+  const { doc, setDoc } = ctx.firestoreModules;
   setDoc(doc(ctx.fbDb, 'live_sessions', state.sessionUid), {
-    liveWork: {
-      fieldKey: String(fieldKey || '').slice(0, 140),
-      fieldType: fieldType || 'text',
-      label: String(label || 'Current Answer').slice(0, 90),
-      value: String(value || '').slice(0, 600),
-      hash: location.hash || '#home',
-      ts: now,
-    },
-    updatedAt: serverTimestamp(),
+    liveWork: work,
   }, { merge: true }).catch(() => {});
 }
 
+function updateLiveWorkBoxInPlace(work) {
+  if (!dockEl || state.dockMinimized || state.activeTab !== 'controls' || state.role !== 'teacher') return false;
+  const head = dockEl.querySelector('.live-work-head');
+  const val = dockEl.querySelector('.live-work-val');
+  if (!head || !val || !work || !work.value) return false;
+  head.textContent = `Live Answer · ${work.label || 'Input'}`;
+  val.textContent = work.value;
+  return true;
+}
+
 function renderRemoteWorkMirror(work) {
-  clearMirrorBadges();
-  if (!work || !work.fieldKey) return;
+  if (!work || !work.fieldKey) {
+    clearMirrorBadges();
+    return;
+  }
   const target = resolveSemanticSelector(work.fieldKey);
-  if (!target) return;
+  if (!target) {
+    clearMirrorBadges();
+    return;
+  }
+  // In-place update if badge already exists on the same card (zero flicker during live typing!)
+  const existing = target.querySelector('.live-mirror-pill');
+  if (existing && target.classList.contains('live-mirror-active')) {
+    const valNode = existing.querySelector('.live-mirror-val');
+    if (valNode) {
+      valNode.textContent = work.value || '(typing...)';
+      return;
+    }
+  }
+  clearMirrorBadges();
   target.classList.add('live-mirror-active');
   const badge = document.createElement('div');
   badge.className = 'live-mirror-pill';
-  badge.innerHTML = `<span class="live-pulse-dot" aria-hidden="true"></span><span><strong>Live from Student:</strong> ${ctx.esc(work.value || '(typing...)')}</span>`;
+  badge.innerHTML = `<span class="live-pulse-dot" aria-hidden="true"></span><span><strong>Live from Student:</strong> <span class="live-mirror-val">${ctx.esc(work.value || '(typing...)')}</span></span>`;
   target.appendChild(badge);
 }
 
@@ -973,6 +1320,20 @@ function onLiveKeydown(e) {
   }
 }
 
+function onPanelPointerMove(e) {
+  if (!state.active || !state.laserEnabled || !isP2POpen()) return;
+  const now = Date.now();
+  if (now - state.lastHoverEmitTs < 33) return;
+  const panel = document.getElementById('panel');
+  if (!panel || !panel.contains(e.target)) return;
+  state.lastHoverEmitTs = now;
+  const r = panel.getBoundingClientRect();
+  if (r.width <= 0 || r.height <= 0) return;
+  const xPct = (e.clientX - r.left) / r.width;
+  const yPct = (e.clientY - r.top) / r.height;
+  sendLivePointer({ xPct, yPct, type: 'move' });
+}
+
 function onPanelInput(e) {
   if (!state.active || state.role !== 'student') return;
   const panel = document.getElementById('panel');
@@ -982,42 +1343,74 @@ function onPanelInput(e) {
   if (tag !== 'INPUT' && tag !== 'TEXTAREA') return;
   if (t.type === 'password' || t.type === 'checkbox' || t.type === 'radio') return;
 
-  if (state.typingTimer) clearTimeout(state.typingTimer);
   const val = t.value || '';
   const selector = getSemanticSelector(t);
   const label = t.getAttribute('aria-label') || t.placeholder || 'Typing answer';
-  state.typingTimer = setTimeout(() => {
+  const interval = isP2POpen() ? 35 : 140;
+  const now = Date.now();
+  const elapsed = now - state.lastWorkEmitTs;
+
+  if (state.typingTimer) { clearTimeout(state.typingTimer); state.typingTimer = null; }
+  if (elapsed >= interval) {
+    state.lastWorkEmitTs = now;
     publishLiveWork({ fieldKey: selector, fieldType: 'text', label, value: val });
-  }, 380);
+  } else {
+    state.typingTimer = setTimeout(() => {
+      state.typingTimer = null;
+      state.lastWorkEmitTs = Date.now();
+      publishLiveWork({ fieldKey: selector, fieldType: 'text', label, value: t.value || '' });
+    }, interval - elapsed);
+  }
+}
+
+function emitScrollSync() {
+  if (!state.active || state.role !== 'student' || state.isApplyingRemoteNav) return;
+  const routeInfo = ctx.getRouteSummary();
+  const now = Date.now();
+  const scrollPct = getScrollPct();
+  state.lastRouteTs = now;
+
+  if (sendP2P('scroll', { hash: routeInfo.hash || '#home', label: routeInfo.label || 'Home', scrollPct, ts: now })) {
+    return; // Direct P2P: ~20ms latency, 0 Firestore writes!
+  }
+  if (!isFirestoreReady()) return;
+  const { doc, setDoc } = ctx.firestoreModules;
+  setDoc(doc(ctx.fbDb, 'live_sessions', state.sessionUid), {
+    route: {
+      hash: routeInfo.hash || '#home',
+      label: routeInfo.label || 'Home',
+      scrollPct,
+      updatedBy: 'student',
+      forcePull: false,
+      ts: now,
+    },
+  }, { merge: true }).catch(() => {});
 }
 
 function onWindowScroll() {
   if (!state.active || state.role !== 'student' || state.isApplyingRemoteNav) return;
-  if (state.scrollTimer) clearTimeout(state.scrollTimer);
-  state.scrollTimer = setTimeout(() => {
-    if (!state.active || state.role !== 'student' || !isFirestoreReady()) return;
-    const { doc, setDoc } = ctx.firestoreModules;
-    const routeInfo = ctx.getRouteSummary();
-    const now = Date.now();
-    state.lastRouteTs = now;
-    setDoc(doc(ctx.fbDb, 'live_sessions', state.sessionUid), {
-      route: {
-        hash: routeInfo.hash || '#home',
-        label: routeInfo.label || 'Home',
-        scrollPct: getScrollPct(),
-        updatedBy: 'student',
-        forcePull: false,
-        ts: now,
-      },
-    }, { merge: true }).catch(() => {});
-  }, 600);
+  const interval = isP2POpen() ? 35 : 150;
+  const now = Date.now();
+  const elapsed = now - state.lastScrollEmitTs;
+
+  if (state.scrollTimer) { clearTimeout(state.scrollTimer); state.scrollTimer = null; }
+  if (elapsed >= interval) {
+    state.lastScrollEmitTs = now;
+    emitScrollSync();
+  } else {
+    state.scrollTimer = setTimeout(() => {
+      state.scrollTimer = null;
+      state.lastScrollEmitTs = Date.now();
+      emitScrollSync();
+    }, interval - elapsed);
+  }
 }
 
 function onBeforeUnload() {
   if (state.active && state.role === 'student' && isFirestoreReady()) {
     try {
       const { doc, setDoc, serverTimestamp } = ctx.firestoreModules;
-      setDoc(doc(ctx.fbDb, 'live_sessions', state.sessionUid), { status: 'ended', updatedAt: serverTimestamp() }, { merge: true });
+      setDoc(doc(ctx.fbDb, 'live_sessions', state.sessionUid), { status: 'ended', rtcOffer: null, rtcAnswer: null, updatedAt: serverTimestamp() }, { merge: true });
     } catch (e) {}
   }
 }
@@ -1026,6 +1419,7 @@ function bindLiveDomListeners() {
   if (state.listenersBound) return;
   state.listenersBound = true;
   document.addEventListener('click', onPanelClick, true);
+  document.addEventListener('pointermove', onPanelPointerMove, { passive: true });
   document.addEventListener('input', onPanelInput, true);
   document.addEventListener('keydown', onLiveKeydown);
   window.addEventListener('scroll', onWindowScroll, { passive: true });
@@ -1036,12 +1430,15 @@ function unbindLiveDomListeners() {
   if (!state.listenersBound) return;
   state.listenersBound = false;
   document.removeEventListener('click', onPanelClick, true);
+  document.removeEventListener('pointermove', onPanelPointerMove);
   document.removeEventListener('input', onPanelInput, true);
   document.removeEventListener('keydown', onLiveKeydown);
   window.removeEventListener('scroll', onWindowScroll);
   window.removeEventListener('beforeunload', onBeforeUnload);
   if (state.typingTimer) { clearTimeout(state.typingTimer); state.typingTimer = null; }
   if (state.scrollTimer) { clearTimeout(state.scrollTimer); state.scrollTimer = null; }
+  if (state.remoteNavTimer) { clearTimeout(state.remoteNavTimer); state.remoteNavTimer = null; }
+  state.isApplyingRemoteNav = false;
 }
 
 // ============================================================================
@@ -1065,12 +1462,19 @@ async function sendChatMessage(text, { includePin = false } = {}) {
   state.lastSeenMsgId = msg.id;
   state.lastSeenMsgTs = msg.ts;
 
-  const { doc, setDoc, arrayUnion, serverTimestamp } = ctx.firestoreModules;
+  // 1. Instant delivery over P2P (~20ms) + immediate optimistic local render
+  sendP2P('chat', msg);
+  if (state.sessionData) {
+    state.sessionData.messages = [...existing, msg].slice(-40);
+    renderDock();
+  }
+
+  // 2. Persist to Firestore in background for history & reconnects
+  const { doc, setDoc, arrayUnion } = ctx.firestoreModules;
   const useAtomicAppend = typeof arrayUnion === 'function' && existing.length < 40;
   try {
     await setDoc(doc(ctx.fbDb, 'live_sessions', state.sessionUid), {
       messages: useAtomicAppend ? arrayUnion(msg) : [...existing, msg].slice(-40),
-      updatedAt: serverTimestamp(),
     }, { merge: true });
   } catch (err) {
     handleFirestoreError(err, 'send message');
@@ -1100,13 +1504,41 @@ function removeDock() {
     dockEl.remove();
     dockEl = null;
   }
+  state.lastDockKey = '';
 }
 
-function renderDock() {
+function renderDock(force = false) {
   if (!state.active) {
     removeDock();
     return;
   }
+  const data = state.sessionData || {};
+  const msgs = Array.isArray(data.messages) ? data.messages : [];
+  const lastMsgId = msgs.length ? (msgs[msgs.length - 1]?.id || '') : '';
+  const workKey = state.role === 'teacher' && state.activeTab === 'controls' && !state.dockMinimized
+    ? `${data.liveWork?.label || ''}:${data.liveWork?.value || ''}`
+    : '';
+  const dockKey = [
+    state.dockMinimized ? '1' : '0',
+    state.activeTab,
+    state.laserEnabled ? '1' : '0',
+    state.followEnabled ? '1' : '0',
+    state.p2pConnected ? '1' : '0',
+    data.status || '',
+    data.teacherUid || '',
+    data.teacherName || '',
+    data.studentName || '',
+    state.role === 'teacher' ? (data.route?.label || '') : '',
+    workKey,
+    msgs.length,
+    lastMsgId,
+    state.unreadCount,
+  ].join('|');
+
+  // Skip full innerHTML rebuild on scroll/pointer snapshots where Dock UI has zero visible change!
+  if (!force && dockEl && dockKey === state.lastDockKey) return;
+  state.lastDockKey = dockKey;
+
   if (!dockEl) {
     dockEl = document.createElement('aside');
     dockEl.className = 'live-dock';
@@ -1114,14 +1546,13 @@ function renderDock() {
     document.body.appendChild(dockEl);
   }
 
-  const data = state.sessionData || {};
   const isWaiting = (state.role === 'student' && data.status === 'open') || (state.role === 'teacher' && data.status === 'requested');
   const partnerName = state.role === 'student'
     ? (data.teacherName || 'Waiting for instructor...')
     : (data.studentName || 'Student');
   const statusLabel = state.role === 'teacher' && data.status === 'requested'
     ? 'Pending acceptance'
-    : (data.status === 'active' ? 'Connected' : 'Room open');
+    : (data.status === 'active' ? (state.p2pConnected ? 'Direct P2P' : 'Connected') : 'Room open');
   const endLabel = state.role === 'student'
     ? 'End Live Study'
     : (data.status === 'requested' ? 'Cancel Request' : 'Leave Live Study');
@@ -1145,13 +1576,12 @@ function renderDock() {
     dockEl.querySelector('#live-btn-expand')?.addEventListener('click', () => {
       state.dockMinimized = false;
       if (state.activeTab === 'chat') state.unreadCount = 0;
-      renderDock();
+      renderDock(true);
     });
     return;
   }
 
   dockEl.classList.remove('is-minimized');
-  const msgs = Array.isArray(data.messages) ? data.messages : [];
   const work = data.liveWork;
   const studentPageLabel = data.route?.label || 'Home';
 

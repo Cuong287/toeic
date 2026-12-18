@@ -99,7 +99,7 @@ service cloud.firestore {
         return request.resource.data.keys().hasOnly([
           'studentUid', 'studentName', 'status', 'teacherUid', 'teacherName',
           'requestedBy', 'startedAt', 'joinedAt', 'route', 'pointer',
-          'liveWork', 'messages', 'updatedAt'
+          'liveWork', 'messages', 'rtcOffer', 'rtcAnswer', 'updatedAt'
         ]);
       }
 
@@ -108,7 +108,9 @@ service cloud.firestore {
           && (!('studentUid' in request.resource.data) || request.resource.data.studentUid == studentUid)
           && (!('studentName' in request.resource.data) || (request.resource.data.studentName is string && request.resource.data.studentName.size() <= 80))
           && (!('teacherName' in request.resource.data) || request.resource.data.teacherName == null || (request.resource.data.teacherName is string && request.resource.data.teacherName.size() <= 80))
-          && (!('messages' in request.resource.data) || (request.resource.data.messages is list && request.resource.data.messages.size() <= 50));
+          && (!('messages' in request.resource.data) || (request.resource.data.messages is list && request.resource.data.messages.size() <= 50))
+          && (!('rtcOffer' in request.resource.data) || request.resource.data.rtcOffer == null || (request.resource.data.rtcOffer is map && request.resource.data.rtcOffer.sdp is string && request.resource.data.rtcOffer.sdp.size() <= 16000))
+          && (!('rtcAnswer' in request.resource.data) || request.resource.data.rtcAnswer == null || (request.resource.data.rtcAnswer is map && request.resource.data.rtcAnswer.sdp is string && request.resource.data.rtcAnswer.sdp.size() <= 16000));
       }
 
       allow read: if isOwner(studentUid) || isTeacher();

@@ -7178,13 +7178,16 @@ body.live-laser-active #panel {
 }
 .live-laser-dot {
   position: fixed;
+  top: 0;
+  left: 0;
   z-index: 870;
   pointer-events: none;
-  transform: translate(-50%, -50%);
+  margin: -7px 0 0 -7px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  animation: liveLaserPop 0.2s var(--ease);
+  will-change: transform;
+  transition: transform 48ms linear;
 }
 .live-laser-core {
   width: 14px;
@@ -7193,6 +7196,9 @@ body.live-laser-active #panel {
   background: #EF4444;
   border: 2px solid #FFFFFF;
   box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.35), 0 0 16px rgba(239, 68, 68, 0.75);
+}
+.live-laser-dot.is-click-pulse .live-laser-core {
+  animation: liveLaserPop 0.28s var(--ease);
 }
 .live-laser-tag {
   background: #0F172A;
@@ -7205,8 +7211,9 @@ body.live-laser-active #panel {
   box-shadow: var(--shadow-md);
 }
 @keyframes liveLaserPop {
-  from { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
-  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  0% { transform: scale(0.65); }
+  50% { transform: scale(1.45); }
+  100% { transform: scale(1); }
 }
 
 .live-spotlight-ring {

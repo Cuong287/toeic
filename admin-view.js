@@ -5,7 +5,7 @@ import {
   saveHomeworkAssignment,
   deleteHomeworkAssignment,
   getAssignmentSubmissions
-} from './homework-service.js?v=89';
+} from './homework-service.js?v=90';
 
 let store = null;
 let esc = s => s;
